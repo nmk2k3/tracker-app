@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Notebook, Many Trackers</title>
+<meta name="description" content="Keepsake of the 29 Nov 2026 brainstorming session for an extensible tracker app.">
+<style>
+:root{
+  --paper:#fbf8f1; --paper2:#f3eee2; --card:#fffdf8; --dot:#d8d0bf; --rule:#e4dccb;
+  --ink:#24221e; --muted:#6b655a; --faint:#9a9384;
+  --user:#1f4fb8; --user-bg:#e6edfb; --coach:#a3461a; --coach-bg:#f8e8de;
+  --ok:#2f7a4f; --no:#b0302a; --gold:#b58407;
+  --tape1:rgba(126,196,170,.55); --tape2:rgba(240,150,170,.5); --tape3:rgba(244,204,90,.6); --tape4:rgba(160,150,230,.45); --tape5:rgba(140,190,240,.5);
+  --shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px rgba(60,40,10,.07);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#1b1a17; --paper2:#23211d; --card:#252320; --dot:#3a372f; --rule:#37342d;
+    --ink:#ece6da; --muted:#b0a898; --faint:#857e70;
+    --user:#8db0ff; --user-bg:#1f2a45; --coach:#f2a073; --coach-bg:#3d2619;
+    --ok:#7fd1a0; --no:#ff8a80; --gold:#f2c45a;
+    --tape1:rgba(90,170,140,.4); --tape2:rgba(220,110,140,.38); --tape3:rgba(220,180,60,.4); --tape4:rgba(140,130,220,.4); --tape5:rgba(100,160,230,.38);
+    --shadow:0 1px 0 rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background-color:var(--paper);color:var(--ink);
+  background-image:radial-gradient(var(--dot) 1.1px,transparent 1.4px);background-size:22px 22px;
+  font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:hidden}
+.wrap{max-width:900px;margin:0 auto;padding:28px 16px 80px}
+h1,h2,h3,h4{line-height:1.25;margin:0}
+p{margin:.4em 0 .8em}
+small,.muted{color:var(--muted)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+.u{color:var(--user)} .c{color:var(--coach)}
+.vi{font-style:italic}
+.gloss{color:var(--muted);font-size:.9em}
+
+/* washi tape headings */
+.tape{display:inline-block;position:relative;padding:.35em 1.1em .35em .9em;margin:0 0 .9rem -4px;transform:rotate(-1.2deg);
+  background:repeating-linear-gradient(135deg,var(--tc,var(--tape1)) 0 12px,color-mix(in srgb,var(--tc,var(--tape1)) 70%,transparent) 12px 24px);
+  clip-path:polygon(0 8%,3% 0,6% 9%,9% 1%,100% 0,98% 50%,100% 100%,96% 92%,92% 100%,0 100%,2% 50%);
+  font-weight:750;letter-spacing:.01em}
+.tape.t2{--tc:var(--tape2);transform:rotate(.9deg)} .tape.t3{--tc:var(--tape3)} .tape.t4{--tc:var(--tape4);transform:rotate(1deg)} .tape.t5{--tc:var(--tape5)}
+h2.tape{font-size:1.4rem}
+.kicker{font-size:.78rem;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-weight:650}
+
+section{margin:56px 0}
+.page{background:var(--card);border:1px solid var(--rule);border-radius:6px;box-shadow:var(--shadow);padding:22px 20px;margin:18px 0;position:relative}
+.page.dot{background-color:var(--card);background-image:radial-gradient(var(--dot) 1px,transparent 1.3px);background-size:18px 18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+
+/* COVER */
+.cover{padding:10px 0 8px}
+.cover h1{font-size:clamp(2rem,6.4vw,3.4rem);font-weight:800;letter-spacing:-.02em;margin:.25em 0 .2em}
+.cover h1 span{background:linear-gradient(transparent 62%,var(--tape3) 62%)}
+.cover .lede{font-size:1.12rem;max-width:44em}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.88rem;color:var(--muted);margin-top:10px}
+
+/* key */
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 18px;font-size:.92rem;margin:0;padding:0;list-style:none}
+.key li{display:flex;gap:.6em;align-items:baseline}
+.sig{display:inline-block;width:1.2em;text-align:center;font-weight:800;flex:none}
+.inkkey{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0}
+.chip{display:inline-flex;align-items:center;gap:.45em;border-radius:999px;padding:.25em .8em;font-size:.88rem;font-weight:650;border:1.5px solid currentColor;background:transparent}
+.chip.u{background:var(--user-bg)} .chip.c{background:var(--coach-bg)}
+.chip b{font-size:1.05em}
+
+/* toolbar */
+.toolbar{display:none;position:sticky;top:8px;z-index:5;margin:14px 0;gap:6px;flex-wrap:wrap;align-items:center;
+  background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--rule);border-radius:999px;padding:6px 8px;box-shadow:var(--shadow);width:max-content;max-width:100%}
+.js .toolbar{display:flex}
+.toolbar span{font-size:.8rem;color:var(--muted);padding:0 6px}
+.toolbar button{font:inherit;font-size:.85rem;border:1px solid var(--rule);background:var(--paper);color:var(--ink);border-radius:999px;padding:.25em .8em;cursor:pointer}
+.toolbar button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+html[data-ink=user] .c:not(.keep),html[data-ink=user] li.c,html[data-ink=coach] li.u,html[data-ink=coach] .u:not(.keep){opacity:.16;transition:opacity .2s}
+html[data-ink=user] .chip.c,html[data-ink=coach] .chip.u{opacity:1}
+
+/* bujo lists */
+ul.bj{list-style:none;margin:.4em 0 .6em;padding:0}
+ul.bj li{position:relative;padding:.18em 0 .18em 1.7em}
+ul.bj li::before{position:absolute;left:.1em;top:.18em;width:1.2em;text-align:center;font-weight:800}
+li.i::before{content:"•"} li.n::before{content:"!"} li.d::before{content:"×"} li.q::before{content:"?"} li.r::before{content:"→"} li.m::before{content:">"}
+li.x{text-decoration:line-through;text-decoration-thickness:1.5px;opacity:.75}
+li.x::before{content:"×";text-decoration:none}
+ul.bj li.u{color:var(--user)} ul.bj li.c{color:var(--coach)}
+ul.bj li .t{color:var(--ink)}
+.by{font-size:.72em;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-left:.4em;opacity:.8;white-space:nowrap}
+
+/* heatmap */
+.heat{margin-top:14px}
+.hrow{display:grid;grid-template-columns:88px 1fr 30px;gap:8px;align-items:start;margin:4px 0}
+.hlab{font-size:.78rem;color:var(--muted);text-align:right;padding-top:1px;font-weight:650}
+.hcount{font-size:.75rem;color:var(--faint);padding-top:1px}
+html[data-ink=user] .hcells i[class^=c],html[data-ink=coach] .hcells i[class^=h]{opacity:.15}
+.hcells{display:flex;flex-wrap:wrap;gap:3px}
+.hcells i{width:13px;height:13px;border-radius:3px;display:block;border:1px solid transparent}
+i.hu{background:var(--user)} i.hn{background:color-mix(in srgb,var(--user) 45%,transparent)} i.hd{background:var(--paper);border:2.5px solid var(--user)}
+i.cu{background:var(--coach)} i.cn{background:color-mix(in srgb,var(--coach) 45%,transparent)} i.cd{background:var(--paper);border:2.5px solid var(--coach)}
+i.q{background:var(--faint)}
+.hlegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8rem;color:var(--muted);margin-top:10px}
+.hlegend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+@media (max-width:520px){.hrow{grid-template-columns:1fr 28px}.hlab{grid-column:1/-1;text-align:left}}
+
+/* migration log / turning points */
+.mlog{list-style:none;padding:0;margin:0;counter-reset:m}
+.mlog li{display:grid;grid-template-columns:2.1em 1fr;gap:10px;padding:10px 0;border-bottom:1px dashed var(--rule)}
+.mlog li:last-child{border-bottom:0}
+.mlog .ar{font-weight:900;font-size:1.25rem;color:var(--user);text-align:center;line-height:1.3}
+.mlog h4{font-size:1rem}
+.mlog p{margin:.15em 0 0;color:var(--muted);font-size:.93rem}
+.mlog .from{text-decoration:line-through;color:var(--faint)}
+
+/* technique pages */
+details.tech{background:var(--card);border:1px solid var(--rule);border-radius:6px;box-shadow:var(--shadow);margin:26px 0;padding:0}
+details.tech>summary{list-style:none;cursor:pointer;padding:20px 20px 6px;display:block}
+details.tech>summary::-webkit-details-marker{display:none}
+details.tech>summary .tape{margin-bottom:.4rem}
+details.tech>summary .sub{display:block;color:var(--muted);font-size:.95rem;padding-bottom:8px}
+details.tech>summary .tog{float:right;font-size:.8rem;color:var(--muted);border:1px solid var(--rule);border-radius:999px;padding:.1em .7em;margin-top:6px}
+details.tech[open]>summary .tog::after{content:"fold page"} details.tech:not([open])>summary .tog::after{content:"open page"}
+.tbody{padding:4px 20px 22px}
+.tbody h3{font-size:1.08rem;margin:22px 0 8px}
+.tbody h3:first-child{margin-top:8px}
+
+/* job card */
+.job{border-left:5px solid var(--user);background:var(--user-bg);padding:14px 16px;border-radius:0 6px 6px 0;font-size:1.08rem}
+.job .from{text-decoration:line-through;color:var(--faint)}
+
+/* collection pages: primitives */
+.coll{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.cp{background:var(--paper);border:1px solid var(--rule);border-radius:4px 10px 4px 4px;padding:28px 12px 12px;position:relative;min-height:150px;
+  background-image:linear-gradient(var(--rule) 1px,transparent 1px);background-size:100% 22px;background-position:0 46px}
+.cp::before{content:"";position:absolute;top:-7px;left:14px;width:58px;height:16px;background:var(--tc,var(--tape1));transform:rotate(-3deg)}
+.cp .no{position:absolute;top:6px;right:10px;font-size:.72rem;color:var(--faint);font-weight:700}
+.cp h4{font-size:.98rem;margin-bottom:4px}
+.cp .ex{font-size:.85rem;color:var(--muted)}
+.cp .viz{margin:8px 0 4px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+.bar{height:8px;border-radius:4px;background:var(--tape5);margin:5px 0}
+.streak{display:flex;gap:3px}.streak b{width:12px;height:12px;border-radius:50%;background:var(--ok)}.streak b.o{background:transparent;border:1.5px solid var(--faint)}
+.tree{border-left:2px solid var(--faint);padding-left:8px;margin-left:4px}
+
+/* network */
+.net{width:100%;max-width:560px;height:auto;display:block;margin:6px auto}
+.net text{font:600 13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--ink)}
+.net .edge{stroke:var(--user);stroke-width:2.4;fill:none}
+.net .edge.f{stroke-dasharray:6 5}
+.net .nd{fill:var(--card);stroke:var(--ink);stroke-width:1.6}
+.net .nd.ctx{stroke-dasharray:4 4;stroke:var(--coach)}
+.net .cnote{fill:var(--coach);font-size:11.5px;font-weight:600}
+
+/* habit grid */
+.hg{overflow:hidden}
+.hg table{border-collapse:collapse;font-size:.8rem;width:100%;table-layout:fixed}
+.hg th{font-weight:600;color:var(--muted);text-align:left;padding:3px 4px}
+.hg th.d{text-align:center;font-weight:500;padding:3px 0;font-size:.68rem}
+.hg td{border:1px solid var(--rule);height:20px;padding:0}
+.hg td.on{background:var(--user)}
+.hg td.fut{background:repeating-linear-gradient(45deg,transparent 0 4px,color-mix(in srgb,var(--faint) 18%,transparent) 4px 6px)}
+.hg col.lab{width:9.5em}
+@media (max-width:520px){.hg col.lab{width:6.5em}.hg .wide{display:none}}
+
+/* source cards for cross-pollination */
+.src{border:1px solid var(--rule);border-radius:6px;padding:14px;background:var(--paper)}
+.src .from{font-size:.75rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:700}
+.src h4{margin:.2em 0 .3em}
+
+/* notifications */
+.notif{display:flex;gap:10px;align-items:flex-start;background:var(--paper);border:1px solid var(--rule);border-radius:14px;padding:10px 12px;margin:8px 0;max-width:420px}
+.notif .ic{flex:none;width:28px;height:28px;border-radius:8px;background:var(--tape1);display:grid;place-items:center;font-weight:900;font-size:.8rem}
+.notif .vn{font-weight:650}
+.notif .en{display:block;color:var(--muted);font-size:.86rem}
+
+/* scamper */
+.letters{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.letters a{display:grid;place-items:center;width:40px;height:40px;border-radius:6px;font-weight:850;font-size:1.15rem;text-decoration:none;color:var(--ink);background:var(--tc);border:1px solid var(--rule)}
+.sc{border-top:2px dashed var(--rule);margin-top:24px;padding-top:16px}
+.sc .L{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:8px;font-weight:900;font-size:1.5rem;margin-right:12px;background:var(--tc);float:left}
+.sc h3{margin:2px 0 2px!important}
+.sc .lead{color:var(--muted);font-size:.93rem;margin:0 0 10px;min-height:1.4em}
+.clear{clear:both}
+
+/* rejected syntax */
+.syntax{position:relative;background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86rem;line-height:1.9;color:var(--coach);overflow:hidden}
+.syntax span{color:var(--muted);font-family:system-ui,-apple-system,sans-serif;font-size:.85em}
+.stamp{position:absolute;right:10px;top:50%;transform:translateY(-50%) rotate(-12deg);border:3px solid var(--no);color:var(--no);font:900 1.05rem/1 system-ui,sans-serif;letter-spacing:.12em;padding:.4em .6em;border-radius:6px;background:color-mix(in srgb,var(--card) 80%,transparent);text-transform:uppercase;text-align:center}
+@media (max-width:560px){.stamp{position:static;transform:rotate(-4deg);display:inline-block;margin-top:8px}}
+.stamp small{display:block;font-size:.6rem;letter-spacing:.05em;color:var(--no);font-weight:700;margin-top:3px}
+
+/* steps */
+.steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.88rem;margin:6px 0}
+.steps b{border:1.5px solid var(--faint);border-radius:6px;padding:.15em .6em;font-weight:600}
+.steps b.gone{text-decoration:line-through;opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips span{border-radius:999px;border:1.5px solid var(--coach);color:var(--coach);padding:.15em .75em;font-size:.86rem;font-weight:600}
+.chips span.sel{background:var(--coach);color:var(--card)}
+
+/* week grid */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0}
+.day{border:1.5px dashed var(--faint);border-radius:6px;min-height:92px;padding:5px 5px;font-size:.74rem;position:relative;background:var(--paper)}
+.day .dn{font-weight:800;font-size:.78rem;display:block;color:var(--muted)}
+.day .e{display:block;color:var(--coach);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.7rem;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day.filled{border-style:solid;border-color:var(--coach)}
+.day.sun{border:2px solid var(--user);background:var(--user-bg)}
+.day .bf{position:absolute;bottom:4px;right:5px;font-size:.66rem;color:var(--user);font-weight:800}
+.day.empty .e{color:var(--faint);font-style:italic}
+.wcap{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);flex-wrap:wrap;gap:4px}
+@media (max-width:520px){.day{min-height:78px}.day .e{font-size:.6rem}}
+
+/* goals bars */
+.goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:9px 0;font-size:.9rem}
+.goal .track{grid-column:1/-1;height:10px;border-radius:5px;background:var(--paper2);border:1px solid var(--rule);overflow:hidden}
+.goal .fill{height:100%;background:var(--tape1)}
+.goal .fill.warn{background:var(--tape3)}
+.goal .r{color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+
+/* personas */
+.persona{border:1px solid var(--rule);border-radius:6px;padding:10px 12px;background:var(--paper);font-size:.9rem;color:var(--coach)}
+.persona b{display:block;color:var(--ink)}
+.persona.star{border:2px solid var(--user);background:var(--user-bg)}
+.persona.star b::after{content:" ★ user's pick";color:var(--user);font-size:.8em}
+
+/* eliminate */
+.elim{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;list-style:none;padding:0;margin:8px 0}
+.elim li{border:1px solid var(--rule);border-radius:6px;padding:8px 10px;background:var(--paper);font-size:.88rem;color:var(--coach)}
+.elim li s{color:var(--ink);text-decoration-color:var(--no);text-decoration-thickness:2px;font-weight:650;display:block}
+
+/* reverse pairs */
+.pairs{display:grid;gap:10px}
+.pair{display:grid;grid-template-columns:1fr 34px 1fr;align-items:stretch;gap:0}
+.pair .fail,.pair .flip{border-radius:6px;padding:10px 12px;font-size:.92rem}
+.pair .fail{background:var(--paper2);border:1px solid var(--rule)}
+.pair .fail b{color:var(--no)}
+.pair .flip{background:var(--card);border:1.5px solid var(--ok)}
+.pair .flip b{color:var(--ok)}
+.pair .arr{display:grid;place-items:center;font-size:1.3rem;font-weight:900;color:var(--muted)}
+.pair .who{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:2px}
+@media (max-width:560px){.pair{grid-template-columns:1fr}.pair .arr{transform:rotate(90deg);height:26px}}
+
+/* clusters */
+.clusters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.cl{background:var(--paper);border:1px solid var(--rule);border-top:10px solid var(--tc);border-radius:4px;padding:10px 12px 12px}
+.cl .ltr{font-weight:900;font-size:1.3rem;margin-right:6px}
+.cl h4{display:inline;font-size:1rem}
+.cl p{font-size:.86rem;color:var(--muted);margin:.4em 0 0}
+.thread{margin:22px 0 0;padding:16px 18px;border:2px solid var(--coach);border-radius:8px;background:var(--coach-bg);font-size:1.05rem}
+.thread .kicker{color:var(--coach)}
+
+/* moscow */
+.mos{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.mcol{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:14px 14px 10px;box-shadow:var(--shadow)}
+.mcol h3{font-size:1.05rem;margin:0 0 2px}
+.mcol .tape{font-size:1.05rem;margin-bottom:6px}
+.mcol .hint{font-size:.82rem;color:var(--muted);margin:0 0 6px}
+.mcol ul.bj li{font-size:.92rem}
+.mv{font-size:.72rem;font-weight:800;border-radius:4px;padding:.05em .4em;margin-left:.35em;white-space:nowrap;vertical-align:1px}
+.mv.up{background:var(--user-bg);color:var(--user);border:1px solid var(--user)}
+.mv.dn{background:var(--paper2);color:var(--muted);border:1px solid var(--faint)}
+.mv.new{background:var(--coach-bg);color:var(--coach);border:1px solid var(--coach)}
+.must{grid-column:1/-1;border:2px solid var(--ink)}
+.must ul.bj{columns:2 280px;column-gap:28px}
+.must ul.bj li{break-inside:avoid}
+.deferred{border-style:dashed}
+
+/* research */
+.tags{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.price{position:relative;background:var(--paper);border:1.5px solid var(--faint);border-radius:4px 14px 14px 4px;padding:8px 14px 8px 22px;font-size:.88rem;min-width:150px;flex:1 1 150px}
+.price::before{content:"";position:absolute;left:8px;top:50%;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--faint);transform:translateY(-50%)}
+.price b{display:block;font-size:1.02rem}
+.price span{color:var(--muted)}
+.paid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.paid span{border:1px solid var(--rule);background:var(--paper);border-radius:4px;padding:.2em .6em;font-size:.86rem}
+.paid span.top{border:2px solid var(--gold);font-weight:700}
+.paid span.have{border-color:var(--ok);color:var(--ok)}
+.paid span.add{background:var(--user-bg);border-color:var(--user);color:var(--user);font-weight:650}
+
+/* climax */
+.climax{position:relative;margin:70px 0 40px;padding:34px 20px 30px;border-radius:10px;border:1px solid var(--rule);
+  background:radial-gradient(var(--dot) 1px,transparent 1.3px) 0 0/16px 16px,linear-gradient(180deg,var(--card),var(--paper2));box-shadow:var(--shadow)}
+.climax>.kicker{text-align:center;display:block}
+.climax h2{text-align:center;font-size:clamp(1.6rem,5vw,2.4rem);font-weight:850;margin:.15em 0 .2em;letter-spacing:-.01em}
+.climax .intro{text-align:center;color:var(--muted);max-width:36em;margin:0 auto 22px}
+.conn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cn{background:var(--card);border:1px solid var(--rule);border-top:6px solid var(--tc);border-radius:6px;padding:12px;font-size:.9rem;color:var(--coach)}
+.cn .nn{font-weight:900;font-size:1.6rem;color:var(--ink);line-height:1}
+.cn h4{color:var(--ink);font-size:.98rem;margin:4px 0 6px}
+.cn p{margin:0}
+.loom{display:block;width:100%;height:90px}
+.loom path{fill:none;stroke-width:3;stroke-linecap:round}
+.arrowdown{display:none;text-align:center;font-size:2rem;color:var(--muted);line-height:1;margin:8px 0}
+@media (max-width:760px){.conn{grid-template-columns:repeat(2,minmax(0,1fr))}.loom{display:none}.arrowdown{display:block}}
+@media (max-width:460px){.conn{grid-template-columns:1fr}}
+.dir{max-width:640px;margin:0 auto;background:var(--card);border:3px solid var(--user);border-radius:8px;padding:24px 20px 20px;position:relative;box-shadow:0 10px 30px color-mix(in srgb,var(--user) 22%,transparent)}
+.dir::before,.dir::after{content:"";position:absolute;top:-12px;width:90px;height:24px;background:var(--tape3);opacity:.95}
+.dir::before{left:18px;transform:rotate(-6deg)} .dir::after{right:18px;transform:rotate(5deg);background:var(--tape2)}
+.dir .kicker{color:var(--user)}
+.dir h3{font-size:1.35rem;margin:.2em 0 .6em}
+.dir ol{margin:0;padding-left:1.3em}
+.dir ol li{margin:.45em 0}
+.dir .sig2{margin-top:14px;font-size:.85rem;color:var(--muted);border-top:1px dashed var(--rule);padding-top:10px}
+
+footer{text-align:center;color:var(--faint);font-size:.85rem;margin-top:40px}
+a{color:var(--user)}
+@media (max-width:520px){
+  .wrap{padding:18px 16px 60px}
+  .page,.tbody{padding-left:14px;padding-right:14px}
+  details.tech>summary{padding:18px 14px 6px}
+  h2.tape{font-size:1.2rem}
+}
+@media print{.toolbar{display:none!important}details.tech>.tbody{display:block}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ============ COVER ============ -->
+<header class="cover">
+  <div class="kicker">Brainstorming keepsake · 29 November 2026 · partner mode</div>
+  <h1>One notebook, <span>many trackers</span></h1>
+  <p class="lede">A personal tracker app that starts with your own life — money, sleep, gym, habits — and is built so that adding a new kind of thing to track is as easy as starting a new page in a bullet journal. First for <b class="u">you</b>, later for the market.</p>
+  <div class="meta"><span>4 techniques + converge</span><span>198 logged entries</span><span>2 research passes</span><span>Status: complete</span></div>
+</header>
+
+<div class="page dot" style="margin-top:22px">
+  <div class="kicker" style="margin-bottom:8px">Key · how to read this notebook</div>
+  <ul class="key">
+    <li><span class="sig">•</span>idea</li>
+    <li><span class="sig">!</span>insight</li>
+    <li><span class="sig">×</span>decision</li>
+    <li><span class="sig">?</span>open question</li>
+    <li><span class="sig">→</span>direction</li>
+    <li><span class="sig">&gt;</span>migrated / moved</li>
+    <li><span class="sig"><s>ab</s></span>dropped later</li>
+  </ul>
+  <div class="inkkey">
+    <span class="chip u keep"><b>●</b> Your ink — 76 entries, 37 ideas, 20 decisions</span>
+    <span class="chip c keep"><b>●</b> Coach ink — 121 entries, 90 ideas</span>
+  </div>
+  <p class="muted" style="font-size:.88rem;margin:.8em 0 0">The coach brought volume; you steered. Almost every decision that changed the shape of the app was written in blue.</p>
+
+  <div class="heat" aria-label="Every logged entry, in order, as a habit grid">
+    <div class="kicker" style="margin:18px 0 6px">The session as a habit grid — one square per entry, in the order they happened</div>
+<div class="hrow"><span class="hlab">Setup</span><span class="hcells"><i class="hn" title="#1 direction · user"></i><i class="hd" title="#2 decision · user"></i></span><span class="hcount">2</span></div><div class="hrow"><span class="hlab">JTBD</span><span class="hcells"><i class="hn" title="#4 insight · user"></i><i class="hu" title="#5 idea · user"></i><i class="hu" title="#6 idea · user"></i><i class="hu" title="#7 idea · user"></i><i class="cu" title="#8 idea · coach"></i><i class="q" title="#9 question · open"></i><i class="cu" title="#10 idea · coach"></i><i class="hu" title="#11 idea · user"></i><i class="hu" title="#12 idea · user"></i><i class="hu" title="#13 idea · user"></i><i class="hu" title="#14 idea · user"></i><i class="hu" title="#15 idea · user"></i><i class="cn" title="#16 insight · coach"></i><i class="cu" title="#17 idea · coach"></i><i class="hu" title="#18 idea · user"></i><i class="hu" title="#19 idea · user"></i><i class="hu" title="#20 idea · user"></i><i class="hu" title="#21 idea · user"></i><i class="hu" title="#22 idea · user"></i><i class="hu" title="#23 idea · user"></i><i class="hu" title="#24 idea · user"></i><i class="hd" title="#25 decision · user"></i><i class="cn" title="#26 insight · coach"></i><i class="cu" title="#27 idea · coach"></i><i class="hn" title="#28 direction · user"></i></span><span class="hcount">25</span></div><div class="hrow"><span class="hlab">Cross-poll.</span><span class="hcells"><i class="cu" title="#30 idea · coach"></i><i class="hu" title="#31 idea · user"></i><i class="hu" title="#32 idea · user"></i><i class="hu" title="#33 idea · user"></i><i class="hu" title="#34 idea · user"></i><i class="hu" title="#35 idea · user"></i><i class="hu" title="#36 idea · user"></i><i class="cn" title="#37 insight · coach"></i><i class="cn" title="#38 insight · coach"></i><i class="cu" title="#39 idea · coach"></i><i class="hu" title="#40 idea · user"></i><i class="cu" title="#41 idea · coach"></i><i class="cu" title="#42 idea · coach"></i><i class="hd" title="#43 decision · user"></i><i class="hu" title="#44 idea · user"></i><i class="hu" title="#45 idea · user"></i><i class="cu" title="#46 idea · coach"></i><i class="hu" title="#47 idea · user"></i><i class="hu" title="#48 idea · user"></i><i class="hd" title="#49 decision · user"></i><i class="cn" title="#50 insight · coach"></i><i class="cu" title="#51 idea · coach"></i><i class="cu" title="#52 idea · coach"></i></span><span class="hcount">23</span></div><div class="hrow"><span class="hlab">SCAMPER</span><span class="hcells"><i class="cu" title="#54 idea · coach"></i><i class="hu" title="#55 idea · user"></i><i class="hn" title="#56 question · user"></i><i class="cn" title="#57 insight · coach"></i><i class="cu" title="#58 idea · coach"></i><i class="cu" title="#59 idea · coach"></i><i class="hd" title="#60 decision · user"></i><i class="hd" title="#61 decision · user"></i><i class="cu" title="#63 idea · coach"></i><i class="hn" title="#64 direction · user"></i><i class="cu" title="#65 idea · coach"></i><i class="cu" title="#66 idea · coach"></i><i class="cu" title="#67 idea · coach"></i><i class="cu" title="#68 idea · coach"></i><i class="cu" title="#69 idea · coach"></i><i class="hn" title="#70 insight · user"></i><i class="hd" title="#71 decision · user"></i><i class="cu" title="#72 idea · coach"></i><i class="hu" title="#74 idea · user"></i><i class="cn" title="#75 insight · coach"></i><i class="cu" title="#76 idea · coach"></i><i class="cu" title="#77 idea · coach"></i><i class="cu" title="#78 idea · coach"></i><i class="hd" title="#79 decision · user"></i><i class="hu" title="#80 idea · user"></i><i class="hu" title="#81 idea · user"></i><i class="hn" title="#82 direction · user"></i><i class="cu" title="#83 idea · coach"></i><i class="cu" title="#84 idea · coach"></i><i class="cu" title="#85 idea · coach"></i><i class="cu" title="#86 idea · coach"></i><i class="cu" title="#87 idea · coach"></i><i class="cu" title="#88 idea · coach"></i><i class="cu" title="#89 idea · coach"></i><i class="hn" title="#90 insight · user"></i><i class="hn" title="#91 insight · user"></i><i class="hd" title="#92 decision · user"></i><i class="cn" title="#93 insight · coach"></i><i class="cu" title="#94 idea · coach"></i><i class="cu" title="#95 idea · coach"></i><i class="cu" title="#96 idea · coach"></i><i class="cu" title="#97 idea · coach"></i><i class="hn" title="#98 insight · user"></i><i class="hn" title="#99 insight · user"></i><i class="cu" title="#100 idea · coach"></i><i class="cu" title="#101 idea · coach"></i><i class="cu" title="#102 idea · coach"></i><i class="cu" title="#103 idea · coach"></i><i class="cu" title="#104 idea · coach"></i><i class="hn" title="#106 question · user"></i><i class="cu" title="#107 idea · coach"></i><i class="cu" title="#108 idea · coach"></i><i class="cu" title="#109 idea · coach"></i><i class="cu" title="#110 idea · coach"></i><i class="cu" title="#111 idea · coach"></i><i class="hd" title="#112 decision · user"></i><i class="hn" title="#113 insight · user"></i><i class="hu" title="#114 idea · user"></i><i class="hu" title="#115 idea · user"></i><i class="cu" title="#116 idea · coach"></i><i class="cu" title="#117 idea · coach"></i><i class="cu" title="#118 idea · coach"></i><i class="cu" title="#119 idea · coach"></i><i class="cu" title="#120 idea · coach"></i><i class="cu" title="#121 idea · coach"></i><i class="cu" title="#122 idea · coach"></i><i class="cu" title="#123 idea · coach"></i><i class="hn" title="#124 insight · user"></i><i class="hd" title="#125 decision · user"></i><i class="cn" title="#126 insight · coach"></i><i class="cn" title="#127 insight · coach"></i><i class="cu" title="#128 idea · coach"></i><i class="hn" title="#130 direction · user"></i><i class="cu" title="#131 idea · coach"></i><i class="cu" title="#132 idea · coach"></i><i class="cu" title="#133 idea · coach"></i><i class="cu" title="#134 idea · coach"></i><i class="cu" title="#135 idea · coach"></i><i class="cu" title="#136 idea · coach"></i><i class="cu" title="#137 idea · coach"></i><i class="cu" title="#138 idea · coach"></i><i class="cu" title="#139 idea · coach"></i><i class="hd" title="#140 decision · user"></i><i class="cu" title="#141 idea · coach"></i><i class="cu" title="#142 idea · coach"></i><i class="hn" title="#144 direction · user"></i><i class="cu" title="#145 idea · coach"></i><i class="cu" title="#146 idea · coach"></i><i class="cu" title="#147 idea · coach"></i><i class="cu" title="#148 idea · coach"></i><i class="cu" title="#149 idea · coach"></i><i class="cu" title="#150 idea · coach"></i><i class="cu" title="#151 idea · coach"></i><i class="cu" title="#152 idea · coach"></i><i class="hd" title="#153 decision · user"></i><i class="cu" title="#155 idea · coach"></i><i class="cu" title="#156 idea · coach"></i><i class="cu" title="#157 idea · coach"></i><i class="cu" title="#158 idea · coach"></i><i class="cu" title="#159 idea · coach"></i><i class="hd" title="#160 decision · user"></i></span><span class="hcount">101</span></div><div class="hrow"><span class="hlab">Reverse</span><span class="hcells"><i class="hu" title="#162 idea · user"></i><i class="hu" title="#163 idea · user"></i><i class="hu" title="#164 idea · user"></i><i class="hu" title="#165 idea · user"></i><i class="cu" title="#166 idea · coach"></i><i class="cu" title="#167 idea · coach"></i><i class="cu" title="#168 idea · coach"></i><i class="cu" title="#169 idea · coach"></i><i class="cu" title="#170 idea · coach"></i><i class="cu" title="#171 idea · coach"></i><i class="cu" title="#172 idea · coach"></i><i class="cu" title="#173 idea · coach"></i><i class="cu" title="#174 idea · coach"></i><i class="cu" title="#175 idea · coach"></i><i class="hd" title="#176 decision · user"></i></span><span class="hcount">15</span></div><div class="hrow"><span class="hlab">Converge</span><span class="hcells"><i class="cd" title="#178 decision · coach"></i><i class="cn" title="#179 insight · coach"></i><i class="cd" title="#180 decision · coach"></i><i class="cd" title="#181 decision · coach"></i><i class="cd" title="#182 decision · coach"></i><i class="cd" title="#183 decision · coach"></i><i class="hn" title="#184 question · user"></i><i class="hu" title="#185 idea · user"></i><i class="hd" title="#186 decision · user"></i><i class="hd" title="#187 decision · user"></i><i class="cn" title="#188 insight · coach"></i><i class="cn" title="#189 insight · coach"></i><i class="cn" title="#190 insight · coach"></i><i class="cu" title="#191 idea · coach"></i><i class="hd" title="#192 decision · user"></i><i class="hn" title="#193 direction · user"></i><i class="cn" title="#194 insight · coach"></i><i class="cn" title="#195 insight · coach"></i><i class="cn" title="#196 insight · coach"></i><i class="cn" title="#197 insight · coach"></i><i class="cn" title="#198 insight · coach"></i><i class="cn" title="#199 insight · coach"></i><i class="cn" title="#200 insight · coach"></i><i class="cn" title="#201 insight · coach"></i><i class="hd" title="#202 decision · user"></i><i class="hn" title="#203 direction · user"></i><i class="cn" title="#204 insight · coach"></i><i class="cn" title="#205 insight · coach"></i><i class="cn" title="#206 insight · coach"></i><i class="cu" title="#207 idea · coach"></i><i class="hd" title="#208 decision · user"></i><i class="cd" title="#209 decision · coach"></i></span><span class="hcount">32</span></div>
+    <div class="hlegend">
+      <span><i style="background:var(--user)"></i>your idea</span>
+      <span><i style="background:color-mix(in srgb,var(--user) 45%,transparent)"></i>your insight / direction / question</span>
+      <span><i style="border:2.5px solid var(--user)"></i>your decision</span>
+      <span><i style="background:var(--coach)"></i>coach idea</span>
+      <span><i style="background:color-mix(in srgb,var(--coach) 45%,transparent)"></i>coach insight</span>
+      <span><i style="border:2.5px solid var(--coach)"></i>coach proposal</span>
+    </div>
+  </div>
+</div>
+
+<div class="toolbar" role="group" aria-label="Filter by ink">
+  <span>Ink:</span>
+  <button type="button" data-ink="all" aria-pressed="true">Both</button>
+  <button type="button" data-ink="user" aria-pressed="false" class="keep">Yours</button>
+  <button type="button" data-ink="coach" aria-pressed="false" class="keep">Coach's</button>
+  <button type="button" data-fold="1">Fold all</button>
+</div>
+
+<!-- ============ TURNING POINTS ============ -->
+<section id="turns">
+  <h2 class="tape t3">Migration log — the turns you took</h2>
+  <p>In a bullet journal, <b>&gt;</b> means “carried forward, changed.” These are the moments the plan moved because of something you said.</p>
+  <div class="page">
+  <ol class="mlog">
+    <li><span class="ar">&gt;</span><div><h4 class="u">The real job is control, not fear</h4><p>Not “avoid nasty surprises” — you want the whole picture so you can adjust yourself.</p></div></li>
+    <li><span class="ar">&gt;</span><div><h4 class="u">Meeting friends is not its own tracker</h4><p>It became a context <b>tag</b> on other entries (#bạn-bè, “#friends”). And the only context you need — so tags stay simple.</p></div></li>
+    <li><span class="ar">&gt;</span><div><h4 class="u">No AI persona</h4><p><span class="from">A friendly AI voice</span> → the Duolingo-style warmth lives in the <i>notifications</i>, not in a character.</p></div></li>
+    <li><span class="ar">&gt;</span><div><h4 class="u">Spending stays private</h4><p>Money never goes on a leaderboard or a share card. The coach turned this into a core rule: every tracker carries its own private/shared flag, money private by default.</p></div></li>
+    <li><span class="ar">&gt;</span><div><h4 class="u">Phone first — and no reading bank notifications</h4><p><span class="from">Auto-log spending from bank balance alerts</span> → dropped. You raised the legal worry yourself; the idea was set aside.</p></div></li>
+    <li><span class="ar">&gt;</span><div><h4 class="u">A note is a plan, not a done</h4><p>Ticking a checklist in a note should <i>not</i> count toward a streak. Plan and Done became two separate states.</p></div></li>
+    <li><span class="ar">&gt;</span><div><h4 class="u">Notebook look, readable type</h4><p>Dot-grid, monthly habit grid: yes. Hard-to-read handwriting fonts: no.</p></div></li>
+    <li><span class="ar">&gt;</span><div><h4 class="u">Typing syntax rejected</h4><p><span class="from">'-50k cafe', 'bench 60x8x3'</span> → you have never logged by typing; you juggle a separate spending app and gym app. Input should be <b>taps</b>, and the real value is <b>one app instead of many</b>.</p></div></li>
+    <li><span class="ar">&gt;</span><div><h4 class="u">You log in batches, at the weekend</h4><p>Usually once a week, every two weeks when busy. <span class="from">Step-by-step weekly backfill wizard</span> → dropped as clunky; the week/month <b>grid</b> stays.</p></div></li>
+    <li><span class="ar">&gt;</span><div><h4 class="u">Don’t over-fit to me</h4><p>Future users may log daily — so the app supports both rhythms, and budgets must be flexible, not one fixed scheme.</p></div></li>
+    <li><span class="ar">&gt;</span><div><h4 class="u">Students first, nobody excluded</h4><p>The most promising group when the app goes to market.</p></div></li>
+    <li><span class="ar">&gt;</span><div><h4 class="u">Finance first</h4><p>“Should I build the money part first and leave gym and habits for later?” — yes, on a generic tracker core. AI, tags and forecast moved <b>up</b>; backup/CSV moved <b>down</b>.</p></div></li>
+    <li><span class="ar">&gt;</span><div><h4 class="u">Let users vote on what comes next</h4><p>Future features decided by in-app survey — which became the fourth synthesis connection.</p></div></li>
+  </ol>
+  </div>
+</section>
+
+<!-- ============ JTBD ============ -->
+<section id="jtbd">
+<details class="tech" open>
+  <summary><span class="tog"></span><span class="kicker">Technique 1 of 4</span><br><h2 class="tape t1">Job to Be Done</h2><span class="sub">What are you really hiring this app to do?</span></summary>
+  <div class="tbody">
+    <div class="job"><span class="kicker u">The job, in your words</span><br><span class="from">Avoid being caught off guard.</span><br><b class="u">See the whole picture, and adjust myself.</b> — a job about <i>control</i>.</div>
+
+    <h3>What “control” looks like</h3>
+    <ul class="bj">
+      <li class="i u">Monthly overview: how much came in, how much went out<span class="by">you</span></li>
+      <li class="i u">Rank spending: biggest and smallest categories<span class="by">you</span></li>
+      <li class="i u">Spot what is suddenly spiking, so you can rein it in<span class="by">you</span></li>
+      <li class="i c">Spike detection is a <i>shared engine</i> for every tracker — spending, sleep, work hours — not just money<span class="by">coach</span></li>
+      <li class="q">After the app flags a spike, what do you do next? <span class="muted">(left open)</span></li>
+      <li class="i c">Drill-down: tap the spike alert to see the exact transactions behind it<span class="by">coach</span></li>
+    </ul>
+
+    <h3>Everything you want to track</h3>
+    <ul class="bj">
+      <li class="i u">Sleep · gaming time · studying · meeting friends · exercise<span class="by">you</span></li>
+    </ul>
+
+    <h3>! The five data primitives — every tracker is a “collection page”</h3>
+    <p class="c" style="font-size:.95rem">Coach insight: every tracker reduces to a few base data types. Adding a tracker = <b>pick a primitive + give it a name</b>. (The 5th type arrived during Cross-Pollination.)</p>
+    <div class="coll">
+      <div class="cp" style="--tc:var(--tape5)"><span class="no">01</span><h4>Duration</h4><div class="viz"><div class="bar" style="width:88%"></div><div class="bar" style="width:46%"></div><div class="bar" style="width:62%"></div></div><div class="ex">sleep · gaming · study</div></div>
+      <div class="cp" style="--tc:var(--tape3)"><span class="no">02</span><h4>Amount of money</h4><div class="viz">−35k cà phê<br>+15tr lương</div><div class="ex">spending, income</div></div>
+      <div class="cp" style="--tc:var(--tape2)"><span class="no">03</span><h4>Countable event</h4><div class="viz">卌 ||</div><div class="ex">meeting friends <span class="c">→ later a tag</span></div></div>
+      <div class="cp" style="--tc:var(--tape1)"><span class="no">04</span><h4>Yes / no + streak</h4><div class="viz streak"><b></b><b></b><b></b><b></b><b class="o"></b><b></b><b></b></div><div class="ex">exercise, reading</div></div>
+      <div class="cp" style="--tc:var(--tape4)"><span class="no">05</span><h4>Nested record</h4><div class="viz">session<div class="tree">exercise<div class="tree">set → rep · kg</div></div></div><div class="ex">gym log</div></div>
+    </div>
+
+    <h3>Which things move together? — your 7 correlation pairs</h3>
+    <p style="font-size:.95rem"><span class="c">Coach seeded the idea (gaming a lot → sleeping less).</span> <span class="u">You drew all seven lines.</span></p>
+    <svg class="net" viewBox="0 0 560 360" role="img" aria-label="Network of seven correlation pairs among spending, friends, gaming, study, sleep and exercise"><line class="edge f" x1="95" y1="105" x2="280" y2="45"/><line class="edge" x1="465" y1="105" x2="280" y2="315"/><line class="edge" x1="280" y1="315" x2="465" y2="255"/><line class="edge" x1="465" y1="105" x2="465" y2="255"/><line class="edge" x1="95" y1="255" x2="95" y2="105"/><line class="edge f" x1="95" y1="255" x2="280" y2="45"/><line class="edge" x1="95" y1="255" x2="280" y2="315"/><ellipse class="nd " cx="95" cy="105" rx="56" ry="22"/><text x="95" y="110" text-anchor="middle">Spending</text><ellipse class="nd ctx" cx="280" cy="45" rx="56" ry="22"/><text x="280" y="50" text-anchor="middle">Friends</text><ellipse class="nd " cx="465" cy="105" rx="56" ry="22"/><text x="465" y="110" text-anchor="middle">Gaming</text><ellipse class="nd " cx="465" cy="255" rx="56" ry="22"/><text x="465" y="260" text-anchor="middle">Sleep</text><ellipse class="nd " cx="280" cy="315" rx="56" ry="22"/><text x="280" y="320" text-anchor="middle">Study</text><ellipse class="nd " cx="95" cy="255" rx="56" ry="22"/><text x="95" y="260" text-anchor="middle">Exercise</text><text class="cnote" x="474" y="185">coach’s seed:</text><text class="cnote" x="474" y="200">gaming → sleep</text><text class="cnote" x="280" y="88" text-anchor="middle">context, not a metric</text></svg>
+    <p class="muted" style="font-size:.86rem;text-align:center;margin-top:0">Friends sits on 2 of the 7 lines without being worth tracking — <span class="c">so it is <b>context</b>, not a metric</span> → a tag like <code>#bạn-bè</code> on a spend, <code>#một-mình</code> (“#alone”) on a workout.</p>
+    <ul class="bj">
+      <li class="d u">Meeting friends doesn’t need its own tracker<span class="by">you</span></li>
+      <li class="r u">No other context comes to mind besides friends — tags can be simple<span class="by">you</span></li>
+    </ul>
+  </div>
+</details>
+</section>
+
+<!-- ============ CROSS-POLLINATION ============ -->
+<section id="cross">
+<details class="tech" open>
+  <summary><span class="tog"></span><span class="kicker">Technique 2 of 4</span><br><h2 class="tape t2">Cross-Pollination</h2><span class="sub">Borrow what already works in other apps.</span></summary>
+  <div class="tbody">
+    <div class="grid2">
+      <div class="src"><div class="from">from · banking apps</div><h4>A few big numbers, details on tap</h4>
+        <ul class="bj"><li class="i c">Home shows a handful of totals; tap for detail<span class="by">coach</span></li>
+        <li class="i u">Opening screen: money left + money spent<span class="by">you</span></li>
+        <li class="i u">Spending detail: simple, easy charts that assess each expense<span class="by">you</span></li></ul></div>
+      <div class="src"><div class="from">from · your gym app</div><h4>Log the workout properly</h4>
+        <ul class="bj"><li class="i u">Each exercise with sets, reps…<span class="by">you</span></li>
+        <li class="n c">That’s primitive #5: a nested record<span class="by">coach</span></li></ul></div>
+      <div class="src"><div class="from">from · a daily journal</div><h4>Day by day, watch the chain</h4>
+        <ul class="bj"><li class="i u">Habit diary: Day 1 gym + reading, Day 2 gym + learning AI, Day 3 gym + reading + astrology<span class="by">you</span></li>
+        <li class="i u">Free-form notes for work plans<span class="by">you</span></li>
+        <li class="i c">Notes link to trackers: a plan of “learn AI 3×/week” checks itself against the habit log<span class="by">coach</span></li></ul></div>
+      <div class="src"><div class="from">from · Duolingo</div><h4>Friendly, regular nudges</h4>
+        <ul class="bj"><li class="i u">Friendly-reminder voice, nudging regularly<span class="by">you</span></li>
+        <li class="i c">Streak freeze: freeze the chain for a sick or busy day<span class="by">coach</span></li>
+        <li class="i c">Context nudges in the evening<span class="by">coach</span></li>
+        <li class="d u">No separate AI persona — the friendliness lives in notifications<span class="by">you</span></li></ul></div>
+    </div>
+
+    <h3>Your habit diary, as a bujo month grid</h3>
+    <div class="page hg" style="padding:12px;margin:8px 0">
+      <table aria-label="Habit grid of the user's Day 1–3 example">
+        <colgroup><col class="lab"><col span="14"><col span="16" class="wide"></colgroup>
+        <thead><tr><th></th><th class="d">1</th><th class="d">2</th><th class="d">3</th><th class="d">4</th><th class="d">5</th><th class="d">6</th><th class="d">7</th><th class="d">8</th><th class="d">9</th><th class="d">10</th><th class="d">11</th><th class="d">12</th><th class="d">13</th><th class="d">14</th><th class="d wide">15</th><th class="d wide">16</th><th class="d wide">17</th><th class="d wide">18</th><th class="d wide">19</th><th class="d wide">20</th><th class="d wide">21</th><th class="d wide">22</th><th class="d wide">23</th><th class="d wide">24</th><th class="d wide">25</th><th class="d wide">26</th><th class="d wide">27</th><th class="d wide">28</th><th class="d wide">29</th><th class="d wide">30</th></tr></thead>
+        <tbody>
+<tr><th>Gym</th><td class="on"></td><td class="on"></td><td class="on"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td></tr>
+<tr><th>Reading</th><td class="on"></td><td></td><td class="on"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td></tr>
+<tr><th>Learning AI</th><td></td><td class="on"></td><td></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td></tr>
+<tr><th>Astrology</th><td></td><td></td><td class="on"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td><td class="fut wide"></td></tr>
+
+        </tbody>
+      </table>
+      <p class="muted" style="font-size:.8rem;margin:.6em 0 0">Days 1–3 are exactly as you described them; the hatched days are the rest of the month — habits arrive in a later phase.</p>
+    </div>
+
+    <h3>Notification voice</h3>
+    <div class="notif"><span class="ic">!</span><div><span class="vn">“Hôm nay tiêu gì chưa ghi nè?”</span><span class="en">“Spent anything today you haven’t logged?” — coach, evening context nudge</span></div></div>
+
+    <h3>Leaderboards — and where you drew the privacy line</h3>
+    <ul class="bj">
+      <li class="i u">Leaderboards<span class="by">you</span></li>
+      <li class="i c">Personal phase: compete with yourself (this week vs last, personal records); market phase: with friends<span class="by">coach</span></li>
+      <li class="i u">Friend-group board: who keeps the longest streak<span class="by">you</span></li>
+      <li class="i u">Gym board: who lifts the most<span class="by">you</span></li>
+      <li class="i c">“Most” = total volume (kg × rep × set) or % progress vs yourself, fair to strong and weak alike<span class="by">coach</span></li>
+      <li class="i c">Time-boxed group challenges (30 days of reading) <span class="muted">— no reply</span><span class="by">coach</span></li>
+      <li class="d u">Spending never goes on a leaderboard or gets shared — it’s personal<span class="by">you</span></li>
+      <li class="n c">Per-tracker privacy flag; money private by default — a property of the whole architecture<span class="by">coach</span></li>
+    </ul>
+  </div>
+</details>
+</section>
+
+<!-- ============ SCAMPER ============ -->
+<section id="scamper">
+<details class="tech" open>
+  <summary><span class="tog"></span><span class="kicker">Technique 3 of 4 · the longest chapter (101 entries)</span><br><h2 class="tape t3">SCAMPER</h2><span class="sub">Seven lenses, seven pages.</span></summary>
+  <div class="tbody">
+    <nav class="letters" aria-label="SCAMPER letters">
+      <a href="#sc-s" style="--tc:var(--tape1)">S</a><a href="#sc-c" style="--tc:var(--tape2)">C</a><a href="#sc-a" style="--tc:var(--tape3)">A</a><a href="#sc-m" style="--tc:var(--tape4)">M</a><a href="#sc-p" style="--tc:var(--tape5)">P</a><a href="#sc-e" style="--tc:var(--tape2)">E</a><a href="#sc-r" style="--tc:var(--tape1)">R</a>
+    </nav>
+
+    <!-- S -->
+    <div class="sc" id="sc-s"><span class="L" style="--tc:var(--tape1)">S</span><h3>Substitute</h3><p class="lead">Replace manual entry with something automatic?</p><div class="clear"></div>
+      <ul class="bj">
+        <li class="i c x"><span>Read bank SMS / notifications, or snap receipts</span><span class="by">coach</span></li>
+        <li class="i u x"><span>Auto-log from bank balance-change notifications</span><span class="by">you</span></li>
+        <li class="q u">Does reading bank notifications break any rules?<span class="by">you</span></li>
+        <li class="n c">Android allows it with Notification Listener permission (fine for personal use); Google Play polices SMS permission tightly; iOS forbids reading other apps’ notifications. For market: on-device processing + Vietnam’s Decree 13/2023 on personal data<span class="by">coach</span></li>
+        <li class="i c x">Safe path: parse on device, never upload, user confirms<span class="by">coach</span></li>
+        <li class="i c">iOS fallback: one-tap quick entry (widget / amount + suggested category)<span class="by">coach</span></li>
+        <li class="d u">Platform: phone app first<span class="by">you</span></li>
+        <li class="d u">Drop auto-logging from notifications / personal data<span class="by">you</span></li>
+      </ul>
+    </div>
+
+    <!-- C -->
+    <div class="sc" id="sc-c"><span class="L" style="--tc:var(--tape2)">C</span><h3>Combine</h3><p class="lead">You asked the coach to contribute more here.</p><div class="clear"></div>
+      <ul class="bj">
+        <li class="i c">Gym log auto-ticks “exercise” in the daily habit grid<span class="by">coach</span></li>
+        <li class="i c x">Checklist in a note (<code>- [ ] read</code>) counts toward the habit streak when ticked<span class="by">coach</span></li>
+        <li class="n u"><b>A note is only a plan — it may not happen.</b> Ticking it must not feed the streak.<span class="by">you</span></li>
+        <li class="i c">So: two clear states — Plan (note) vs Done (Today screen); compare them at week’s end<span class="by">coach</span></li>
+        <li class="d u">Spending + goals: a “spend on myself” budget (gym fees, books) separate from everyday spending ✓<span class="by">you</span></li>
+        <li class="d u">Sleep + gym: slept little → suggest a lighter workout ✓<span class="by">you</span></li>
+        <li class="d u">One unified <b>Today</b> screen: habit checklist, + spend, start gym, today’s note ✓<span class="by">you</span></li>
+        <li class="d u">Shareable weekly summary card — a mini “Spotify Wrapped” of the non-private bits ✓<span class="by">you</span></li>
+      </ul>
+    </div>
+
+    <!-- A -->
+    <div class="sc" id="sc-a"><span class="L" style="--tc:var(--tape3)">A</span><h3>Adapt</h3><p class="lead">Adapt the bullet journal — the aesthetic you loved.</p><div class="clear"></div>
+      <ul class="bj">
+        <li class="i u">Bullet-journal style, a monthly grid you colour in for habits — exactly right<span class="by">you</span></li>
+        <li class="n c">Bujo <i>collections</i> (pages made for anything) = precisely the extensible-tracker model<span class="by">coach</span></li>
+        <li class="i c">Bujo <i>migration</i>: unfinished plan items → at day’s end, move to tomorrow, drop, or keep?<span class="by">coach</span></li>
+        <li class="i c">Paper-notebook feel (dot grid) as identity<span class="by">coach</span></li>
+        <li class="d u">Notebook feel OK — but the font must be easy to read, no hard handwriting fonts<span class="by">you</span></li>
+        <li class="i u">Your real spending labels: “cf chú chiến” (coffee at Uncle Chiến’s), shopping, transfers to people, salary, “AI money (?)”<span class="by">you</span></li>
+        <li class="i u">Gym: max-rep record, reps × sets × weight<span class="by">you</span></li>
+      </ul>
+      <p style="font-size:.93rem;margin-top:14px"><b>Rapid logging</b> — you asked for syntax ideas, the coach filled a page…</p>
+      <div class="syntax" aria-label="Rejected typing syntax">
+        50k cf chú chiến <span>→ learns the label, files under Food</span><br>
+        +15tr lương <span>→ + means money in (15 million, salary)</span><br>
+        &gt;500k diệu linh <span>→ transfer to a person</span><br>
+        bench 60x8x3 <span>→ kg × rep × set, celebrates a PR</span><br>
+        sách 30p · ngủ 23:30-6:45 <span>→ reading 30 min · sleep = 7h15</span>
+        <div class="stamp">Rejected<small>as main input</small></div>
+      </div>
+      <ul class="bj">
+        <li class="n u">I’ve never logged by typing syntax; I use separate apps (one for spending, one for gym) — free typing is inconvenient<span class="by">you</span></li>
+        <li class="n u">Manual sleep tracking is hard; logging reading by hand is a chore too<span class="by">you</span></li>
+        <li class="n c"><b>Core value: one app instead of many.</b><span class="by">coach</span></li>
+        <li class="i c">Taps, not typing: preset buttons, number pad, one tap and done · sleep = one-tap Bed / Awake · reading = just “read today?”<span class="by">coach</span></li>
+      </ul>
+      <p style="font-size:.93rem;margin-top:12px"><b class="u">Your current spending flow</b> — and the annoyance: the date defaults to today, but you often log for an earlier day.</p>
+      <div class="steps"><b class="gone">income/expense</b>→<b>category</b>→<b>amount</b>→<b>date</b><span class="muted c">&nbsp;coach: infer in/out from category (Salary = in) → 2–3 steps</span></div>
+      <div class="chips" aria-label="Quick date chips"><span>Hôm nay <small>today</small></span><span class="sel">Hôm qua <small>yesterday</small></span><span>Hôm kia <small>day before</small></span><span>Lịch <small>calendar</small></span></div>
+      <ul class="bj">
+        <li class="i c">Quick date chips, right on the entry screen; swipe back a day on Today and + files there<span class="by">coach</span></li>
+        <li class="i c">Backfill nudge: <span class="vi">“Hôm qua chưa có khoản chi nào, ghi bù không?”</span> <span class="gloss">(“Nothing logged yesterday — fill it in?”)</span><span class="by">coach</span></li>
+        <li class="i c">Import history from your current apps via CSV<span class="by">coach</span></li>
+      </ul>
+    </div>
+
+    <!-- M -->
+    <div class="sc" id="sc-m"><span class="L" style="--tc:var(--tape4)">M</span><h3>Modify / Magnify</h3><p class="lead">You asked: what if I want to backfill from a week ago?</p><div class="clear"></div>
+      <div class="wcap"><span>A week the way you actually log it</span><span class="u">filled on Sunday, 20:00</span></div>
+      <div class="week" aria-label="Week grid showing entries backfilled on Sunday">
+        <div class="day filled"><span class="dn">Mon</span><span class="e">35k cf</span><span class="e">120k chợ</span><span class="bf">&lt; Sun</span></div>
+        <div class="day filled"><span class="dn">Tue</span><span class="e">40k cơm</span><span class="bf">&lt; Sun</span></div>
+        <div class="day empty"><span class="dn">Wed</span><span class="e">no spend</span></div>
+        <div class="day filled"><span class="dn">Thu</span><span class="e">~ăn ≈</span><span class="bf">&lt; Sun</span></div>
+        <div class="day filled"><span class="dn">Fri</span><span class="e">&gt;500k</span><span class="bf">&lt; Sun</span></div>
+        <div class="day filled"><span class="dn">Sat</span><span class="e">250k</span><span class="bf">&lt; Sun</span></div>
+        <div class="day sun"><span class="dn">Sun</span><span class="e" style="color:var(--user)">ghi sổ</span><span class="e" style="color:var(--user)">20:00</span></div>
+      </div>
+      <p class="muted" style="font-size:.82rem;margin-top:0">Empty cells stand out; tap a cell to log straight into that day. <b>&lt;</b> = entered later, bujo-style. “~ăn ≈” is an <i>estimated</i> entry.</p>
+      <ul class="bj">
+        <li class="i c x">“Weekly backfill” wizard: walk Mon→Sun, add items or tap “Nothing”, swipe on<span class="by">coach</span></li>
+        <li class="i c">Week/calendar grid: 7 days, empty days show blank, tap to log there<span class="by">coach</span></li>
+        <li class="i c">Estimated entries: “can’t remember — food that week was about 700k”, tagged as estimate<span class="by">coach</span></li>
+        <li class="i c">Start date + opening balance when first setting up · “sticky” date that holds until you change it<span class="by">coach</span></li>
+        <li class="d u">Drop the weekly wizard (clunky); keep the week/month grid<span class="by">you</span></li>
+        <li class="n u"><b>I log because I have no time: once a weekend, every 2 weeks when busy</b> → batch logging is the main behaviour<span class="by">you</span></li>
+        <li class="i u">Track cash and bank money separately<span class="by">you</span></li>
+        <li class="i u">Set a budget<span class="by">you</span></li>
+        <li class="i c">Sunday-evening reminder opens the week grid · multiple wallets with own balances · transfers between wallets ≠ spending · balance reconciliation with an “unknown” item<span class="by">coach</span></li>
+        <li class="i c">Category/month budget with progress bars and a friendly 80% warning · weekly budget · JARS (six jars) · rollover<span class="by">coach</span></li>
+        <li class="n u"><b>Don’t design too tightly around my batch habit</b> — future users may log daily<span class="by">you</span></li>
+        <li class="d u">Budgets must be flexible too, not one fixed style<span class="by">you</span></li>
+        <li class="n c">Principle: never force one rhythm — log-now (+ button) and log-later (grid) coexist; reminder frequency is yours<span class="by">coach</span></li>
+      </ul>
+      <p style="font-size:.93rem;margin:14px 0 4px"><b class="c">! Budget = a general “Goal”</b> <span class="muted">— ceiling or floor + period, on any tracker. One mechanism:</span></p>
+      <div class="page" style="padding:10px 14px;margin:6px 0">
+        <div class="goal"><span>Food ≤ 3tr / month</span><span class="r">2.5tr · 83%</span><div class="track"><div class="fill warn" style="width:83%"></div></div></div>
+        <div class="goal"><span>Gaming ≤ 10h / week</span><span class="r">6h</span><div class="track"><div class="fill" style="width:60%"></div></div></div>
+        <div class="goal"><span>Sleep ≥ 7h / day</span><span class="r">7h15</span><div class="track"><div class="fill" style="width:100%"></div></div></div>
+        <div class="goal"><span>Savings ≥ 5tr / month</span><span class="r">3tr</span><div class="track"><div class="fill" style="width:60%"></div></div></div>
+        <p class="muted" style="font-size:.78rem;margin:.4em 0 0">Illustrative values. Every new tracker gets goals, progress bars and alerts for free.</p>
+      </div>
+    </div>
+
+    <!-- P -->
+    <div class="sc" id="sc-p"><span class="L" style="--tc:var(--tape5)">P</span><h3>Put to other use</h3><p class="lead">Who else could use this? (Coach-led, at your request.)</p><div class="clear"></div>
+      <div class="grid3">
+        <div class="persona star"><b>Students</b>allowance from parents + study hours + deadlines · money cycles per transfer: “will this last till the next one?” · ready-made “Student” template</div>
+        <div class="persona"><b>Couples</b>shared home/grocery wallet, private wallets kept</div>
+        <div class="persona"><b>Travel groups</b>who paid what, who owes whom</div>
+        <div class="persona"><b>Freelancers</b>hours per project, income per client</div>
+        <div class="persona"><b>Gym-goers with a PT</b>trainer sees selected logs</div>
+        <div class="persona"><b>Parents</b>child spending, vaccinations, height & weight</div>
+        <div class="persona"><b>Quitting a bad habit</b>days without smoking / bubble tea + money saved</div>
+        <div class="persona"><b>Small online shops</b>wallets + categories as a simple ledger</div>
+        <div class="persona"><b>Community templates</b>“Quit bubble tea 30 days” — a growth channel</div>
+      </div>
+      <ul class="bj"><li class="d u">Most promising when expanding: students — but exclude nobody<span class="by">you</span></li></ul>
+    </div>
+
+    <!-- E -->
+    <div class="sc" id="sc-e"><span class="L" style="--tc:var(--tape2)">E</span><h3>Eliminate</h3><p class="lead">Coach proposed eight cuts; you agreed to all eight.</p><div class="clear"></div>
+      <ul class="elim">
+        <li><s>Forced sign-up</s>use offline at once; log in only to sync/share</li>
+        <li><s>Ads</s>none in the app</li>
+        <li><s>Endless default categories</s>start with ~6, add your own</li>
+        <li><s>Required fields</s>only the amount is required</li>
+        <li><s>Complex charts</s>keep 2–3 easy ones</li>
+        <li><s>Notification spam</s>max 1 per day by default</li>
+        <li><s>Long tutorial</s>learn by using</li>
+        <li><s>Giant exercise library</s>type a name; the app remembers</li>
+      </ul>
+    </div>
+
+    <!-- R -->
+    <div class="sc" id="sc-r"><span class="L" style="--tc:var(--tape1)">R</span><h3>Reverse</h3><p class="lead">Flip the usual direction. You accepted all five.</p><div class="clear"></div>
+      <ul class="bj">
+        <li class="i c">The app asks instead of you logging: one-tap cards — <span class="vi">“Hôm nay có tập không?”</span> <span class="gloss">(“Work out today?”)</span><span class="by">coach</span></li>
+        <li class="i c">Track days you <i>don’t</i> spend — a no-spend streak<span class="by">coach</span></li>
+        <li class="i c">Save first, spend the rest: payday sets savings aside before showing what’s spendable<span class="by">coach</span></li>
+        <li class="i c">Look forward: <span class="vi">“Với nhịp này, cuối tháng bạn còn ~1.5tr”</span> <span class="gloss">(“At this pace you’ll have ~1.5M left at month’s end”)</span><span class="by">coach</span></li>
+        <li class="i c">Record what went well: weekly summary opens with wins<span class="by">coach</span></li>
+      </ul>
+    </div>
+  </div>
+</details>
+</section>
+
+<!-- ============ REVERSE BRAINSTORMING ============ -->
+<section id="reverse">
+<details class="tech" open>
+  <summary><span class="tog"></span><span class="kicker">Technique 4 of 4</span><br><h2 class="tape t4">Reverse Brainstorming</h2><span class="sub">How would we make people quit this app? Then flip it.</span></summary>
+  <div class="tbody">
+    <div class="pairs">
+      <div class="pair"><div class="fail"><span class="who u">you</span><b>Ugly interface</b></div><div class="arr">→</div><div class="flip"><span class="who c">coach flip</span><b>Clean notebook style</b>, readable type, dark mode, consistent</div></div>
+      <div class="pair"><div class="fail"><span class="who u">you</span><b>Slow to open</b></div><div class="arr">→</div><div class="flip"><span class="who c">coach flip</span><b>Offline-first</b>, opens in &lt;1 s, sync in background</div></div>
+      <div class="pair"><div class="fail"><span class="who u">you</span><b>Too many steps</b></div><div class="arr">→</div><div class="flip"><span class="who c">coach flip</span>Every entry <b>≤ 3 taps</b>; home-screen widget logs without opening</div></div>
+      <div class="pair"><div class="fail"><span class="who u">you</span><b>Not personal enough</b></div><div class="arr">→</div><div class="flip"><span class="who c">coach flip</span>Choose trackers on Today, colours/icons, reminder times, card order</div></div>
+      <div class="pair"><div class="fail"><span class="who c">coach</span><b>Lose all data when changing phones</b></div><div class="arr">→</div><div class="flip"><span class="who c">coach flip</span>Automatic backup + CSV export any time</div></div>
+      <div class="pair"><div class="fail"><span class="who c">coach</span><b>Miss one day, lose a 50-day streak, give up</b></div><div class="arr">→</div><div class="flip"><span class="who c">coach flip</span>Streak freeze + <span class="vi">“không sao, làm lại nào”</span> <span class="gloss">(“no worries, let’s go again”)</span></div></div>
+      <div class="pair"><div class="fail"><span class="who c">coach</span><b>Wrong numbers (forgotten items) kill trust</b></div><div class="arr">→</div><div class="flip"><span class="who c">coach flip</span>Balance reconciliation + “unknown” item</div></div>
+      <div class="pair"><div class="fail"><span class="who c">coach</span><b>Guilt-trip reminders</b></div><div class="arr">→</div><div class="flip"><span class="who c">coach flip</span>Cheerful voice, praise first then nudge, easy to switch off</div></div>
+      <div class="pair"><div class="fail"><span class="who c">coach</span><b>Basics locked behind a paywall</b></div><div class="arr">→</div><div class="flip"><span class="who c">coach flip</span>Core tracking free forever; charge only for advanced (AI, groups)</div></div>
+      <div class="pair"><div class="fail"><span class="who c">coach</span><b>Complete app, no reason to reopen</b></div><div class="arr">→</div><div class="flip"><span class="who c">coach flip</span>Each open shows something new — an insight, goal progress</div></div>
+    </div>
+  </div>
+</details>
+</section>
+
+<!-- ============ CONVERGE ============ -->
+<section id="converge">
+  <h2 class="tape t5">Converge — index of collections</h2>
+  <p>Affinity clustering sorted everything into nine collections, then MoSCoW decided what goes in the first notebook.</p>
+  <div class="clusters">
+    <div class="cl" style="--tc:var(--tape1)"><span class="ltr">A</span><h4>Extensible foundation</h4><p>data primitives, create-a-tracker, goals, per-tracker privacy</p></div>
+    <div class="cl" style="--tc:var(--tape3)"><span class="ltr">B</span><h4>Finance</h4><p>in/out, wallets, transfers, budget, reconciliation, forecast</p></div>
+    <div class="cl" style="--tc:var(--tape2)"><span class="ltr">C</span><h4>Habits &amp; health</h4><p>streaks, month grid, gym log, sleep, reading</p></div>
+    <div class="cl" style="--tc:var(--tape5)"><span class="ltr">D</span><h4>Fast input</h4><p>≤3 taps, date chips, week grid, estimates, widget</p></div>
+    <div class="cl" style="--tc:var(--tape4)"><span class="ltr">E</span><h4>Plans &amp; notes</h4><p>plan vs done, migration</p></div>
+    <div class="cl" style="--tc:var(--tape1)"><span class="ltr">F</span><h4>Notifications &amp; motivation</h4><p>friendly nudges, streak freeze, wins first</p></div>
+    <div class="cl" style="--tc:var(--tape3)"><span class="ltr">G</span><h4>Insight &amp; AI</h4><p>spikes, drill-down, correlation, AI review</p></div>
+    <div class="cl" style="--tc:var(--tape2)"><span class="ltr">H</span><h4>Social &amp; market</h4><p>leaderboards, shared wallets, personas, templates</p></div>
+    <div class="cl" style="--tc:var(--tape5)"><span class="ltr">I</span><h4>Experience principles</h4><p>offline-first, no sign-up, no ads, no forced rhythm</p></div>
+  </div>
+  <div class="thread"><span class="kicker">! The through-line</span><br>One app that gathers <b>spending + gym + habits</b>, built on a few <b>data primitives</b> plus <b>shared goals</b>, with <b>very fast input</b>, and <b>no forced rhythm of use</b>.</div>
+
+  <h3 style="margin:34px 0 4px;font-size:1.2rem">The final MoSCoW</h3>
+  <p class="muted" style="margin-top:0">The coach proposed; you migrated items. <span class="mv up">↑ you</span> moved up · <span class="mv dn">↓ you</span> moved down · <span class="mv new">+ research</span> added late.</p>
+  <div class="mos">
+    <div class="mcol must">
+      <h2 class="tape t3">Must — version 1: a finance app on a generic tracker core</h2>
+      <ul class="bj">
+        <li class="i">Data primitives + create-your-own tracker — the generic core, so gym and habits later are <i>additions, not rewrites</i></li>
+        <li class="i">Unified <b>Today</b> screen</li>
+        <li class="i">Basic finance: income/expense, multiple wallets (cash vs bank), wallet transfers not counted as spending, ~6 starter categories</li>
+        <li class="i">Monthly overview (in/out, left + spent) and simple charts</li>
+        <li class="i">Entry in ≤3 taps + quick date chips + week grid for backfill</li>
+        <li class="i">Offline-first, no forced sign-up</li>
+      </ul>
+    </div>
+    <div class="mcol">
+      <h2 class="tape t1">Should</h2>
+      <ul class="bj">
+        <li class="i">General goals / flexible budget <span class="mv up">↑ you</span></li>
+        <li class="i">AI spending review <span class="mv up">↑ from Won’t</span></li>
+        <li class="i">Context tags <span class="mv up">↑ you</span></li>
+        <li class="i">Month-end forecast <span class="mv up">↑ you</span></li>
+        <li class="i">Spike detection + drill-down</li>
+        <li class="i">Top / bottom spending ranking</li>
+        <li class="i">Balance reconciliation + “unknown” item</li>
+        <li class="i">Self-set reminders, ≤1 a day</li>
+        <li class="i">Weekly summary, wins first</li>
+        <li class="i">Recurring transactions / bill reminders <span class="mv new">+ research</span></li>
+        <li class="i">Learn from category corrections <span class="mv new">+ research</span></li>
+      </ul>
+    </div>
+    <div class="mcol">
+      <h2 class="tape t2">Could</h2>
+      <ul class="bj">
+        <li class="m">Backup + CSV export <span class="mv dn">↓ you</span></li>
+        <li class="m">CSV import from old apps <span class="mv dn">↓ you</span></li>
+        <li class="i">Receipt photo <span class="mv new">+ research</span></li>
+        <li class="i">No-spend-day streak</li>
+        <li class="i">Pay yourself first</li>
+        <li class="i">JARS · budget rollover</li>
+        <li class="i">Estimated entries</li>
+        <li class="i">App-asks one-tap cards</li>
+        <li class="i">Home-screen widget</li>
+        <li class="i">Theming / personalisation</li>
+        <li class="i">In-app feature survey <span class="mv up">you</span></li>
+      </ul>
+      <p class="hint" style="margin-top:8px">Coach’s warning, on record: offline-first without backup means a lost phone loses everything — your call.</p>
+    </div>
+    <div class="mcol deferred">
+      <h2 class="tape t4">Later phases — added as trackers, by survey</h2>
+      <ul class="bj">
+        <li class="m">Gym log + personal records</li>
+        <li class="m">Habits + streaks + month grid</li>
+        <li class="m">Streak freeze</li>
+        <li class="m">Sleep (one-tap) · reading (tick)</li>
+        <li class="m">Notes / plan-vs-done · migration</li>
+        <li class="m">Cross-tracker correlation</li>
+      </ul>
+    </div>
+    <div class="mcol deferred">
+      <h2 class="tape t5">Won’t — this time</h2>
+      <ul class="bj">
+        <li class="x">Social leaderboards &amp; group challenges</li>
+        <li class="x">Shared wallets / group bill-splitting</li>
+        <li class="x">Community templates</li>
+        <li class="x">Health Connect / Apple Health</li>
+        <li class="x">Web version</li>
+        <li class="x">Charging money — for now</li>
+      </ul>
+      <p class="hint" style="margin-top:8px"><b>Parked:</b> a freemium tier limited by number of trackers — “to decide later.”</p>
+    </div>
+  </div>
+  <ul class="bj" style="margin-top:16px">
+    <li class="q u">Should I build income/expense first, and leave gym and habits for later?<span class="by">you</span></li>
+    <li class="n c">Yes — small, usable early, and it feeds the AI with data. <b>But</b> the core must be generic. Risk: a money-only app competes with many free ones, so the edge is fast input, batch backfill, and the multi-tracker roadmap.<span class="by">coach</span></li>
+    <li class="d u">Locked: v1 = finance app on the shared core; backup/CSV stays in Could<span class="by">you</span></li>
+  </ul>
+</section>
+
+<!-- ============ RESEARCH ============ -->
+<section id="research">
+  <h2 class="tape t1">Research — two errands you sent the coach on</h2>
+  <div class="page">
+    <span class="kicker u">→ You asked: how do spending apps make money today?</span>
+    <div class="tags">
+      <div class="price"><b>MISA Sổ Thu Chi</b><span>~149k/yr · 699k lifetime</span></div>
+      <div class="price"><b>Money Lover</b><span>~599k lifetime · bank-linked wallet ~349k/yr · themes</span></div>
+      <div class="price"><b>YNAB</b><span>~$109/yr</span></div>
+      <div class="price"><b>Monarch</b><span>~$100–200/yr</span></div>
+      <div class="price"><b>Copilot</b><span>~$95–119/yr</span></div>
+    </div>
+    <ul class="bj">
+      <li class="n c"><b>Vietnam:</b> freemium + yearly or lifetime Premium, plus selling single features<span class="by">coach</span></li>
+      <li class="n c"><b>International:</b> pure subscription, no ads; the 2026 trend is putting AI behind the paywall; freemium converts ~3–8% (estimate)<span class="by">coach</span></li>
+      <li class="n c"><b>Other model:</b> the app as a funnel for financial products (banks/wallets like MoMo, Timo; card/loan/investment affiliates). Risk: Vietnamese users expect free, and push back when a once-free feature (Budget) moves to Premium<span class="by">coach</span></li>
+      <li class="n c"><b>For tracker-app:</b> core tracking free; Premium = AI, advanced multi-tracker, cloud sync/backup; a VN-style lifetime plan; never lock what was once free<span class="by">coach</span></li>
+    </ul>
+  </div>
+  <div class="page">
+    <span class="kicker u">→ You asked: which features do people use most, or pay for?</span>
+    <div class="paid">
+      <span class="top">bank sync — #1 paid reason abroad, often buggy</span><span class="have">multiple wallets</span><span class="have">detailed category budgets</span><span>shared family/group wallets</span><span>Excel/CSV export</span><span class="add">receipt photos</span><span>multi-device sync</span><span>ad removal</span><span>AI assistant</span><span>financial forecast</span><span class="add">recurring bill reminders</span><span>net worth / investments</span>
+    </div>
+    <p class="muted" style="font-size:.8rem;margin:0 0 6px"><span style="color:var(--ok)">green</span> = already in tracker-app · <span class="u">blue</span> = added to scope after this research</p>
+    <ul class="bj">
+      <li class="n c">What users value most: a clean, easy UI &gt; price; automatic logging; goal-setting tools. Copilot is praised for looks + AI that learns from every category correction<span class="by">coach</span></li>
+      <li class="n c">Habit apps (Habitify): free = 3 habits; Premium = unlimited + heatmap/calendar/deep stats + Apple Health/Watch; lifetime plan. A “limit the count” model suits an extensible tracker<span class="by">coach</span></li>
+      <li class="d u">Add recurring items / bill reminders, receipt photos, learn-from-category-corrections; tracker-count freemium — decide later<span class="by">you</span></li>
+      <li class="d c">Placed: recurring = Should; learn-from-corrections = Should; receipt photo = Could<span class="by">coach</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ CLIMAX ============ -->
+<section class="climax" id="synthesis">
+  <span class="kicker">Synthesis · the last page of the notebook</span>
+  <h2>Four threads, one direction</h2>
+  <p class="intro">Near the end, the coach pulled four connections out of everything above. Each one ties ideas from different techniques together — and together they explain why this app is worth building.</p>
+  <div class="conn">
+    <div class="cn" style="--tc:var(--tape1)"><span class="nn">1</span><h4>Imperfect data is welcome</h4><p>Batch backfill + balance reconciliation + estimated entries are one idea wearing three hats. <b>This is the main difference from other spending apps.</b></p></div>
+    <div class="cn" style="--tc:var(--tape3)"><span class="nn">2</span><h4>Three services of the core</h4><p>General goals (budget) + spike detection + per-tracker privacy. Every new tracker gets all three — <b>that is the extensible architecture.</b></p></div>
+    <div class="cn" style="--tc:var(--tape2)"><span class="nn">3</span><h4>Free on the phone, Premium in the cloud</h4><p>Backup moved to Could + the monetization research → local storage free; cloud sync and AI as Premium. Never lock what was free (the Money Lover lesson).</p></div>
+    <div class="cn" style="--tc:var(--tape4)"><span class="nn">4</span><h4>The app asks what to build next</h4><p>Your feature-survey idea + extensible trackers → the app asks which tracker you want next. <b>Roadmap and market research in one.</b></p></div>
+  </div>
+  <svg class="loom" viewBox="0 0 800 90" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M100 0 C100 50,400 40,400 90" style="stroke:var(--tape1)"/>
+    <path d="M300 0 C300 45,400 50,400 90" style="stroke:var(--tape3)"/>
+    <path d="M500 0 C500 45,400 50,400 90" style="stroke:var(--tape2)"/>
+    <path d="M700 0 C700 50,400 40,400 90" style="stroke:var(--tape4)"/>
+  </svg>
+  <div class="arrowdown" aria-hidden="true">↓</div>
+  <div class="dir">
+    <span class="kicker">× Your decision · the chosen direction</span>
+    <h3>A spending app you can fill in fast — even a week late — standing on a tracker core that can grow into anything.</h3>
+    <ol>
+      <li><b>Version 1:</b> income &amp; spending with quick entry and easy batch backfill, built on the generic tracker core.</li>
+      <li><b>Next:</b> gym and habits arrive as new trackers, in the order users ask for in the survey.</li>
+      <li><b>Business:</b> freemium — the core is free.</li>
+    </ol>
+    <div class="sig2">Written in your ink. Everything on the previous pages was the brainstorm; this is the plan.</div>
+  </div>
+</section>
+
+<footer>Brainstorm · extensible tracker app · 29 Nov 2026 · translated from the Vietnamese session log</footer>
+</div>
+<script>
+(function(){
+  var d=document.documentElement; d.classList.add('js');
+  var bs=document.querySelectorAll('.toolbar button[data-ink]');
+  bs.forEach(function(b){b.addEventListener('click',function(){
+    var v=b.getAttribute('data-ink');
+    if(v==='all'){d.removeAttribute('data-ink')}else{d.setAttribute('data-ink',v)}
+    bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+  })});
+  var f=document.querySelector('.toolbar button[data-fold]');
+  if(f){f.addEventListener('click',function(){
+    var ds=document.querySelectorAll('details.tech'); var anyOpen=[].some.call(ds,function(x){return x.open});
+    ds.forEach(function(x){x.open=!anyOpen}); f.textContent=anyOpen?'Open all':'Fold all';
+  })}
+  document.querySelectorAll('.letters a').forEach(function(a){a.addEventListener('click',function(){
+    var t=document.querySelector(a.getAttribute('href')); if(!t)return; var p=t.closest('details'); if(p)p.open=true;
+  })});
+})();
+</script>
+</body>
+</html>

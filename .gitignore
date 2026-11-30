@@ -1,0 +1,37 @@
+# Dependencies & build output
+node_modules/
+.expo/
+dist/
+web-build/
+coverage/
+*.tsbuildinfo
+
+# Expo managed workflow: native folders are generated, never committed (AD-1)
+/ios/
+/android/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Local tooling
+.DS_Store
+*.log
+npm-debug.*
+.claude/settings.local.json
+
+# BMAD personal config and render cache
+_bmad/config.user.toml
+_bmad/custom/config.user.toml
+_bmad/render/
+
+# Cloudflare worker local state
+.wrangler/
+.dev.vars

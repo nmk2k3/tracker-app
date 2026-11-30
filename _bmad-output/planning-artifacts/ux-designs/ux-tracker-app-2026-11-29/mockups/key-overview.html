@@ -1,0 +1,100 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trabit — Overview</title><style>
+/* Governing spine sections: DESIGN.md (Colors, Typography, Layout & Spacing, Shapes, Components);
+   EXPERIENCE.md (IA, Component Patterns, State Patterns, Key Flows). Spines win on conflict. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#d9d4c9;color:#1F1D1A;padding:24px 16px}
+h1.cap{font-size:16px;font-weight:600;margin:0 auto 4px;max-width:820px}
+p.cap{font-size:13px;color:#5F584D;margin:0 auto 20px;max-width:820px}
+.row{display:flex;gap:32px;justify-content:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;align-items:center;gap:8px}
+.col>span{font-size:12px;color:#5F584D}
+.phone{
+ --base:#FBF8F1;--raised:#FFFFFF;--sunken:#F3EEE3;--ink:#1F1D1A;--ink2:#5F584D;--dis:#A8A091;--hair:#E6E0D4;--dot:#D6CEBE;
+ --accent:#2F5D8A;--on-accent:#FFFFFF;--inc:#2E7451;--exp:#A8402F;--xfer:#5F584D;--empty:#B7791F;--emptyfill:#FBEFD9;--shadow:0 2px 12px rgba(31,29,26,.12);
+ width:360px;height:740px;border-radius:36px;border:10px solid #111;overflow:hidden;position:relative;background:var(--base);color:var(--ink);
+ background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:16px 16px;font-variant-numeric:tabular-nums}
+.phone.dark{--base:#1A1917;--raised:#24221F;--sunken:#141311;--ink:#EFEAE0;--ink2:#A59E92;--dis:#5E5950;--hair:#34312C;--dot:#3A3631;
+ --accent:#8DB4DB;--on-accent:#10202F;--inc:#74C69D;--exp:#EE9585;--xfer:#A59E92;--empty:#E0AE5C;--emptyfill:#3A2E1A;--shadow:none}
+.status{height:28px;display:flex;justify-content:space-between;padding:6px 20px;font-size:12px;color:var(--ink2)}
+.hdr{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 0}
+.title{font-size:20px;line-height:28px;font-weight:600}
+.gear{width:32px;height:32px;display:grid;place-items:center;color:var(--ink2);font-size:18px}
+.banner{margin:8px 0 0;background:var(--emptyfill);padding:8px 16px;font-size:14px;font-weight:500;display:flex;justify-content:space-between}
+.banner b{color:var(--accent);font-weight:600}
+.heads{display:flex;gap:16px;padding:16px 16px 24px}
+.hf{flex:1}.hf .l{font-size:14px;font-weight:500;color:var(--ink2);line-height:20px}
+.hf .v{font-size:28px;line-height:40px;font-weight:600;letter-spacing:-.5px;white-space:nowrap}
+.list{background:var(--raised);margin:0 0 0;border-top:1px solid var(--hair)}
+.dgh{display:flex;justify-content:space-between;padding:12px 16px 4px;font-size:14px;font-weight:500;background:var(--base)}
+.dgh span{font-size:12px;color:var(--ink2);font-weight:400}
+.er{height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--hair);background:var(--raised)}
+.er .ic{width:24px;text-align:center;color:var(--ink2)}
+.er .tx{flex:1;line-height:18px}.er .tx div{font-size:16px}.er .tx small{font-size:12px;color:var(--ink2)}
+.er .am{font-size:16px;font-weight:500}.inc{color:var(--inc)}.exp{color:var(--exp)}.xf{color:var(--xfer)}
+.fab{position:absolute;right:16px;bottom:84px;width:56px;height:56px;border-radius:9999px;background:var(--accent);color:var(--on-accent);
+ display:grid;place-items:center;font-size:30px;box-shadow:var(--shadow)}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:68px;background:var(--base);border-top:1px solid var(--hair);display:flex}
+.tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--ink2)}
+.tabs div i{font-style:normal;font-size:18px}.tabs .on{color:var(--ink);font-weight:600}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--raised);border-radius:20px 20px 0 0;padding:8px 16px 16px;box-shadow:var(--shadow)}
+.grab{width:36px;height:4px;border-radius:4px;background:var(--hair);margin:0 auto 12px}
+.amt{font-size:34px;line-height:40px;font-weight:600;letter-spacing:-.5px;text-align:center;margin-bottom:12px}
+.amt small{font-size:20px;color:var(--ink2);font-weight:500}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.dc{height:32px;padding:0 12px;border-radius:9999px;border:1px solid var(--hair);font-size:14px;font-weight:500;display:flex;align-items:center}
+.dc.sel{background:var(--ink);color:var(--base);border-color:var(--ink)}
+.ws{font-size:14px;font-weight:500;color:var(--ink2);margin-bottom:12px}.ws b{color:var(--ink)}
+.cc{height:40px;padding:0 12px;border-radius:9999px;border:1px solid var(--hair);background:var(--raised);font-size:14px;font-weight:500;display:flex;align-items:center;gap:6px}
+.cc.sel{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+.pad div{height:48px;border-radius:12px;background:var(--sunken);display:grid;place-items:center;font-size:24px;font-weight:500}
+.save{height:48px;border-radius:12px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:16px;font-weight:600}
+.seg{display:flex;margin:12px 16px 0;border:1px solid var(--hair);border-radius:12px;overflow:hidden;width:max-content}
+.seg div{padding:6px 16px;font-size:14px;font-weight:500;color:var(--ink2)}.seg .on{background:var(--ink);color:var(--base)}
+.ms{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 4px;font-size:20px;font-weight:600}
+.ms span{color:var(--ink2);font-weight:400}
+.sum{padding:0 16px 8px;font-size:14px;color:var(--ink2)}
+.sum b{color:var(--empty);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(7,44px);gap:4px;justify-content:center;padding:0 8px}
+.wd{font-size:12px;color:var(--ink2);text-align:center;height:20px}
+.dcell{width:44px;height:48px;border-radius:6px;background:var(--raised);border:1px solid var(--hair);padding:3px 4px;position:relative;font-size:12px}
+.dcell .d{font-size:12px;color:var(--ink2)}.dcell .s{font-size:11px;font-weight:500;color:var(--exp);position:absolute;bottom:3px;right:4px}
+.dcell.empty{background:var(--emptyfill);border-color:transparent}
+.dcell.empty:after{content:'';position:absolute;width:6px;height:6px;border-radius:9px;background:var(--empty);bottom:6px;left:19px}
+.dcell.today{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.dcell.fut{background:transparent;border-color:transparent}.dcell.fut .d{color:var(--dis)}
+.legend{display:flex;gap:16px;padding:12px 16px;font-size:12px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+.sec{padding:16px 16px 8px;font-size:14px;font-weight:600;color:var(--ink2)}
+.card{background:var(--raised);margin:0 16px;border-radius:12px;padding:12px 16px;border:1px solid var(--hair)}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.bar .lb{width:44px;color:var(--ink2)}.bar .tr{flex:1;height:12px;background:var(--sunken);border-radius:9999px;overflow:hidden}
+.bar .fi{height:100%;border-radius:9999px}.bar .vv{width:96px;text-align:right;font-weight:500;font-size:13px}
+.rk{padding:8px 0;border-bottom:1px solid var(--hair)}.rk:last-child{border-bottom:none}
+.rk .t{display:flex;justify-content:space-between;font-size:15px}.rk .t span{font-weight:500}.rk .t small{color:var(--ink2);font-size:12px;margin-left:6px}
+.rk .tr{height:8px;background:var(--sunken);border-radius:9999px;margin-top:6px}.rk .fi{height:8px;background:var(--exp);border-radius:9999px}
+.trend{display:flex;align-items:flex-end;gap:2px;height:64px}.trend div{flex:1;background:var(--exp);border-radius:2px 2px 0 0;opacity:.85}
+.trend .td{background:transparent;outline:1.5px solid var(--exp);opacity:1}.trend .fu{background:var(--sunken);opacity:1}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2);margin-top:4px}
+.total{padding:8px 16px 16px}.total .l{font-size:14px;font-weight:500;color:var(--ink2)}.total .v{font-size:34px;line-height:40px;font-weight:600;letter-spacing:-.5px}
+.wc{display:flex;align-items:center;gap:12px;background:var(--raised);border:1px solid var(--hair);border-radius:12px;padding:16px;margin:0 16px 8px}
+.wc .ic{width:24px;text-align:center;color:var(--ink2)}.wc .n{flex:1}.wc .n small{display:block;font-size:12px;color:var(--ink2)}.wc .b{font-weight:500}
+.btns{display:flex;gap:8px;padding:4px 16px 12px}.btn2{flex:1;height:44px;border-radius:12px;border:1px solid var(--hair);background:var(--raised);display:grid;place-items:center;font-size:14px;font-weight:600}
+.btn2.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.arch{margin:8px 16px;font-size:14px;color:var(--ink2);padding:12px 0;border-top:1px solid var(--hair)}
+.xrow{display:flex;align-items:center;gap:8px;margin-bottom:8px}.xrow .w{flex:1;border:1px solid var(--hair);border-radius:12px;padding:10px 12px;font-size:14px}
+.xrow .w small{display:block;font-size:12px;color:var(--ink2)}.xrow .ar{font-size:18px;color:var(--ink2)}
+.help{font-size:12px;color:var(--ink2);text-align:center;margin:-4px 0 10px}
+.step{padding:24px 16px 0;height:calc(100% - 28px);display:flex;flex-direction:column}
+.step .k{font-size:12px;color:var(--ink2);margin-bottom:8px}.step h2{font-size:20px;line-height:28px;font-weight:600;margin-bottom:16px}
+.sr{height:56px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--hair);background:var(--raised);padding:0 12px;font-size:16px}
+.sr .rad{width:20px;height:20px;border-radius:9999px;border:2px solid var(--ink2)}.sr .rad.on{border:6px solid var(--accent)}
+.sr .n{flex:1}.sr small{color:var(--ink2);font-size:13px}
+.grp{border:1px solid var(--hair);border-radius:12px;overflow:hidden;margin-bottom:16px}.grp .sr:last-child{border-bottom:none}
+.lbl{font-size:14px;font-weight:500;color:var(--ink2);margin:4px 0 8px}
+.foot{margin-top:auto;padding-bottom:20px}.skip{text-align:center;font-size:14px;font-weight:600;color:var(--accent);margin-top:12px}
+</style></head><body>
+<h1 class="cap">Trabit — Overview</h1><p class="cap">Overview for November: in-out-bars (income vs spending, transfers excluded), spending ranking by category (Ăn uống on top at 46%), daily trend with unlogged days at zero and today outlined. Light and dark. Illustrates EXPERIENCE Flow 4.</p><div class="row"><div class="col"><div class="phone"><div class="status"><span>20:04</span><span>▮▮ 82%</span></div><div class="hdr"><div class="title">Tổng quan</div></div><div class="ms">‹ Tháng 11, 2026 <span>›</span></div><div class="sec">Thu và chi</div><div class="card"><div class="bar"><div class="lb">Thu</div><div class="tr"><div class="fi" style="width:100%;background:var(--inc)"></div></div><div class="vv inc">15.000.000 ₫</div></div><div class="bar"><div class="lb">Chi</div><div class="tr"><div class="fi" style="width:41%;background:var(--exp)"></div></div><div class="vv exp">6.215.000 ₫</div></div></div><div class="sec">Chi theo danh mục</div><div class="card" style="padding:4px 16px"><div class="rk"><div class="t">🍜 Ăn uống<span>2.860.000 ₫<small>46%</small></span></div><div class="tr"><div class="fi" style="width:92%"></div></div></div><div class="rk"><div class="t">🧾 Hóa đơn<span>1.500.000 ₫<small>24%</small></span></div><div class="tr"><div class="fi" style="width:48%"></div></div></div><div class="rk"><div class="t">🛵 Đi lại<span>780.000 ₫<small>13%</small></span></div><div class="tr"><div class="fi" style="width:26%"></div></div></div><div class="rk"><div class="t">🛍 Mua sắm<span>650.000 ₫<small>10%</small></span></div><div class="tr"><div class="fi" style="width:20%"></div></div></div><div class="rk"><div class="t">🎮 Giải trí<span>425.000 ₫<small>7%</small></span></div><div class="tr"><div class="fi" style="width:14%"></div></div></div></div><div class="sec">Chi theo ngày</div><div class="card"><div class="trend"><div style="height:87%"></div><div style="height:40%"></div><div style="height:0"></div><div style="height:53%"></div><div style="height:75%"></div><div style="height:11%"></div><div style="height:67%"></div><div style="height:39%"></div><div style="height:0"></div><div style="height:14%"></div><div style="height:28%"></div><div style="height:22%"></div><div style="height:55%"></div><div style="height:68%"></div><div style="height:39%"></div><div style="height:0"></div><div style="height:56%"></div><div style="height:0"></div><div style="height:0"></div><div style="height:77%"></div><div style="height:21%"></div><div style="height:0"></div><div style="height:81%"></div><div style="height:39%"></div><div style="height:9%"></div><div style="height:0"></div><div style="height:35%"></div><div style="height:60%"></div><div class="td" style="height:22%"></div><div class="fu" style="height:3%"></div></div><div class="axis"><span>1</span><span>15</span><span>30</span></div></div><div class="tabs"><div class=""><i>⌂</i>Trang chủ</div><div class=""><i>▦</i>Lịch</div><div class="on"><i>◔</i>Tổng quan</div><div class=""><i>▭</i>Ví</div></div></div><span>Light</span></div><div class="col"><div class="phone dark"><div class="status"><span>20:04</span><span>▮▮ 82%</span></div><div class="hdr"><div class="title">Tổng quan</div></div><div class="ms">‹ Tháng 11, 2026 <span>›</span></div><div class="sec">Thu và chi</div><div class="card"><div class="bar"><div class="lb">Thu</div><div class="tr"><div class="fi" style="width:100%;background:var(--inc)"></div></div><div class="vv inc">15.000.000 ₫</div></div><div class="bar"><div class="lb">Chi</div><div class="tr"><div class="fi" style="width:41%;background:var(--exp)"></div></div><div class="vv exp">6.215.000 ₫</div></div></div><div class="sec">Chi theo danh mục</div><div class="card" style="padding:4px 16px"><div class="rk"><div class="t">🍜 Ăn uống<span>2.860.000 ₫<small>46%</small></span></div><div class="tr"><div class="fi" style="width:92%"></div></div></div><div class="rk"><div class="t">🧾 Hóa đơn<span>1.500.000 ₫<small>24%</small></span></div><div class="tr"><div class="fi" style="width:48%"></div></div></div><div class="rk"><div class="t">🛵 Đi lại<span>780.000 ₫<small>13%</small></span></div><div class="tr"><div class="fi" style="width:26%"></div></div></div><div class="rk"><div class="t">🛍 Mua sắm<span>650.000 ₫<small>10%</small></span></div><div class="tr"><div class="fi" style="width:20%"></div></div></div><div class="rk"><div class="t">🎮 Giải trí<span>425.000 ₫<small>7%</small></span></div><div class="tr"><div class="fi" style="width:14%"></div></div></div></div><div class="sec">Chi theo ngày</div><div class="card"><div class="trend"><div style="height:87%"></div><div style="height:40%"></div><div style="height:0"></div><div style="height:53%"></div><div style="height:75%"></div><div style="height:11%"></div><div style="height:67%"></div><div style="height:39%"></div><div style="height:0"></div><div style="height:14%"></div><div style="height:28%"></div><div style="height:22%"></div><div style="height:55%"></div><div style="height:68%"></div><div style="height:39%"></div><div style="height:0"></div><div style="height:56%"></div><div style="height:0"></div><div style="height:0"></div><div style="height:77%"></div><div style="height:21%"></div><div style="height:0"></div><div style="height:81%"></div><div style="height:39%"></div><div style="height:9%"></div><div style="height:0"></div><div style="height:35%"></div><div style="height:60%"></div><div class="td" style="height:22%"></div><div class="fu" style="height:3%"></div></div><div class="axis"><span>1</span><span>15</span><span>30</span></div></div><div class="tabs"><div class=""><i>⌂</i>Trang chủ</div><div class=""><i>▦</i>Lịch</div><div class="on"><i>◔</i>Tổng quan</div><div class=""><i>▭</i>Ví</div></div></div><span>Dark</span></div></div></body></html>

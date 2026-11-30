@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UX Design Validation: Trabit</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --border: #e7e5e4;
+    --text: #1c1917;
+    --muted: #78716c;
+
+    --verdict-strong: #16a34a;
+    --verdict-adequate: #65a30d;
+    --verdict-thin: #d97706;
+    --verdict-broken: #dc2626;
+
+    --sev-low: #64748b;
+    --sev-medium: #ca8a04;
+    --sev-high: #ea580c;
+    --sev-critical: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+  .container { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; }
+
+  header.report-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .title h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .title .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+
+  .synthesis {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--muted);
+    border-radius: 8px;
+    padding: 18px 22px;
+    margin-bottom: 24px;
+    font-size: 15.5px;
+  }
+  .synthesis p { margin: 0 0 10px; }
+  .synthesis p:last-child { margin-bottom: 0; }
+
+  .dimension-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .dim-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .dim-card .dim-name { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .dim-card .dim-verdict { font-size: 14px; font-weight: 600; }
+
+  section.dimension, section.reviewer-section { margin-bottom: 14px; }
+  section.dimension details, section.reviewer-section details {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  section summary {
+    padding: 14px 20px;
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  section summary::-webkit-details-marker { display: none; }
+  section summary::before {
+    content: "▸";
+    display: inline-block;
+    color: var(--muted);
+    transition: transform 0.15s ease;
+  }
+  section details[open] summary::before { transform: rotate(90deg); }
+  section summary h2 {
+    display: inline;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    flex: 1;
+  }
+  .verdict-pill {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: white;
+  }
+  .verdict-strong { background: var(--verdict-strong); }
+  .verdict-adequate { background: var(--verdict-adequate); }
+  .verdict-thin { background: var(--verdict-thin); }
+  .verdict-broken { background: var(--verdict-broken); }
+
+  .dim-body { padding: 4px 20px 18px; }
+  .dim-judgment { color: var(--text); font-size: 14.5px; }
+  .dim-judgment p { margin: 0 0 10px; }
+
+  .findings-list { padding: 0 20px 4px; }
+  article.finding {
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+  }
+  article.finding:first-child { border-top: none; }
+  article.finding header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .badge {
+    font-size: 10.5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+  }
+  .badge-sev-low { background: rgba(100, 116, 139, 0.12); color: var(--sev-low); }
+  .badge-sev-medium { background: rgba(202, 138, 4, 0.14); color: var(--sev-medium); }
+  .badge-sev-high { background: rgba(234, 88, 12, 0.14); color: var(--sev-high); }
+  .badge-sev-critical { background: rgba(220, 38, 38, 0.14); color: var(--sev-critical); }
+  .finding-title { margin: 0; font-size: 15px; font-weight: 500; flex: 1; min-width: 200px; }
+  .finding-location { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; color: var(--muted); }
+  .finding-note, .finding-fix { margin-top: 6px; font-size: 14px; }
+  .finding-fix strong { color: var(--muted); font-weight: 500; }
+
+  .reviewer-source {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  .mechanical {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 24px;
+    font-size: 14px;
+  }
+  .mechanical h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .mechanical ul { margin: 0; padding-left: 20px; }
+  .mechanical li { margin-bottom: 4px; color: var(--text); }
+
+  footer.report-footer {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  footer .meta { display: flex; gap: 24px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header class="report-header">
+      <div class="title">
+        <h1>Trabit — UX Design Validation Report</h1>
+        <div class="subtitle">/home/tracker-app/_bmad-output/planning-artifacts/ux-designs/ux-tracker-app-2026-11-29/DESIGN.md · /home/tracker-app/_bmad-output/planning-artifacts/ux-designs/ux-tracker-app-2026-11-29/EXPERIENCE.md</div>
+      </div>
+    </header>
+    <div class="synthesis">
+      <p>The pair is a lean, well-shaped fast-path draft. Every <code>{token}</code> reference resolves, light/dark hex pairs are complete, sections follow canonical order, and eight of nine capabilities have a Key Flow with a climax. It is not yet a clean contract. The &quot;Money left&quot; definition conflicts with the CAP-7 success criterion and with DESIGN&#x27;s own label. Several CAP-4/CAP-6 editing surfaces (wallet form, category editor, inline date picker, PIN setup, confirm dialog) have no component spec. A few states that affect correctness or data are also undefined: archived wallets in totals, a forgotten PIN, and decimal input for non-VND currencies. Each of these forces story-dev to invent behavior.</p>
+      <p>Resolution: both user-owned high findings were decided on 2026-11-29 (no app-specific PIN; app lock uses device authentication only. Currencies with minor units get a decimal key). The other high, medium and low findings were fixed in DESIGN.md and EXPERIENCE.md on 2026-11-30, including two new flows (Day detail; wallet and category setup), a glossary, archive rules, nine new component specs and linked mockups. The only finding left open is the optional low-severity bloat trim. Two SPEC follow-ups (CAP-7 wording, app-lock wording) are listed under Open Questions in EXPERIENCE.md.</p>
+      <p>Severity counts at review time: critical 0 · high 5 · medium 12 · low 7.</p>
+    </div>
+    <div class="dimension-summary">
+      <div class="dim-card">
+        <div class="dim-name">Flow coverage</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Token completeness</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Component coverage</div>
+        <div class="dim-verdict" style="color: var(--verdict-thin)">thin</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">State coverage</div>
+        <div class="dim-verdict" style="color: var(--verdict-thin)">thin</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Visual reference coverage</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Bloat & overspecification</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Inheritance discipline</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Shape fit</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+    </div>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>1. Flow coverage</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Checked CAP-1..CAP-9 (SPEC.md) against the Key Flows: CAP-1 → Flow 2, CAP-2/CAP-3 → Flow 1, CAP-4 → Flows 5 and 3, CAP-5 → Flow 3, CAP-6 → Flow 2 variant, CAP-7 → Flow 4, CAP-9 → Flow 6, app lock → Flow 7. Every flow has a named protagonist, numbered steps and a climax beat.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">The IA claims &quot;Every surface is reached by at least one Key Flow below&quot; (EXPERIENCE.md §Information Architecture, line 46), but <strong>Day detail</strong>, <strong>Wallet detail</strong> and <strong>Categories</strong> appear in no flow.</h3>
+              <span class="finding-location">EXPERIENCE.md §Information Architecture, line 46</span>
+            </header>
+            <div class="finding-note">The IA claims &quot;Every surface is reached by at least one Key Flow below&quot; (EXPERIENCE.md §Information Architecture, line 46), but <strong>Day detail</strong>, <strong>Wallet detail</strong> and <strong>Categories</strong> appear in no flow. CAP-6 &quot;add their own&quot; is shown only as inline &quot;+ Mới&quot;. Its success clause, &quot;counted on the correct side of the overview&quot;, is never demonstrated.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add a short flow, or extend Flow 4/5, that covers Day detail (Calendar → filled cell), Wallet detail (add wallet with opening balance and start date) and Categories (rename/archive, income-typed category showing up in in-out-bars). Otherwise drop the claim.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Flow 1 uses the category &quot;Cà phê&quot; (line 166), which is not one of the confirmed defaults (Ăn uống, Đi lại, Mua sắm, Hóa đơn, Giải trí, Lương / Thu nhập, Khác; memlog line 19).</h3>
+              <span class="finding-location">line 166</span>
+            </header>
+            <div class="finding-note">Flow 1 uses the category &quot;Cà phê&quot; (line 166), which is not one of the confirmed defaults (Ăn uống, Đi lại, Mua sắm, Hóa đơn, Giải trí, Lương / Thu nhập, Khác; memlog line 19). Flow 1&#x27;s climax also has Minh see &quot;the week&#x27;s spending ranked&quot; in Overview (line 169), but Overview is month-only (IA line 35, month-switcher).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Use &quot;Ăn uống&quot;. Either rephrase the climax as the month ranking or specify a week scope for Overview.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">CAP-8 has no flow and no explicit &quot;no UX surface&quot; note.</h3>
+              <span class="finding-location">Flow coverage</span>
+            </header>
+            <div class="finding-note">CAP-8 has no flow and no explicit &quot;no UX surface&quot; note. Foundation §Extensibility covers it only partly.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add one line in Foundation: &quot;CAP-8 is internal; v1 has no UI for it.&quot;</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">Flow 2 and Flow 7 have no failure path.</h3>
+              <span class="finding-location">Flow coverage</span>
+            </header>
+            <div class="finding-note">Flow 2 and Flow 7 have no failure path. Applicable cases are Flow 7 (biometric fails or PIN forgotten) and Flow 2 (sticky date is still a past day when Lan logs).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add one-line failure paths that point to the State Patterns rows.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>2. Token completeness</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Extracted 33 color tokens (16 light and 16 <code>-dark</code> pairs, plus the mode-neutral set; all hex), 7 typography roles, 4 radii, 10 spacing tokens and 15 frontmatter components. All 38 <code>{…}</code> references in DESIGN.md and the one in EXPERIENCE.md (<code>{spacing.tap-min}</code>) resolve. Recomputed contrast matches the stated figures: light text 5.3–16.8:1, dark text 5.97–14.65:1, empty-day 3.2:1 / 6.55:1. Toast undo pairs are 7.75:1 and 5.74:1.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Component token mappings and prose reference only light tokens.</h3>
+              <span class="finding-location">Token completeness</span>
+            </header>
+            <div class="finding-note">Component token mappings and prose reference only light tokens. None of the 16 <code>-dark</code> tokens is referenced anywhere, so the light→dark mapping rule is implicit.</div>
+            <div class="finding-fix"><strong>Fix:</strong> State once in §Colors that every <code>{colors.X}</code> resolves to <code>{colors.X-dark}</code> in dark mode. Note the exceptions: toast inverts (fill <code>ink-primary-dark</code>, undo <code>accent</code>), and the shadow is none in dark.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">The frontmatter <code>components</code> lists 15 entries, but the Components table specifies 23.</h3>
+              <span class="finding-location">Token completeness</span>
+            </header>
+            <div class="finding-note">The frontmatter <code>components</code> lists 15 entries, but the Components table specifies 23. Missing from frontmatter: day-group-header, transfer-sheet, date-banner, wallet-selector, month-switcher, ranking-row (frontmatter has <code>ranking-bar</code>), trend-chart, empty-state, toast.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add frontmatter entries (at least fill, text and typography refs) so token extraction is complete. Name the ranking entry <code>ranking-row</code>, with the bar as a sub-key.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title"><code>focus-ring</code> / <code>focus-ring-dark</code> are defined, but no component spec says how focus renders (width, offset).</h3>
+              <span class="finding-location">Token completeness</span>
+            </header>
+            <div class="finding-note"><code>focus-ring</code> / <code>focus-ring-dark</code> are defined, but no component spec says how focus renders (width, offset). The shadow is a literal (<code>0 2px 12px rgba(...)</code>), not a token.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add a <code>focus</code> note to the interactive components, or a one-line global focus rule, and optionally an <code>elevation</code> token.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+    <section class="dimension">
+      <details open>
+        <summary>
+          <h2>3. Component coverage</h2>
+          <span class="verdict-pill verdict-thin">thin</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>All 23 DESIGN.md components have a matching EXPERIENCE.md Component Patterns row with real rules, and the names are identical. The gaps are components that both spines use but neither specifies.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">Components needed for CAP-2/CAP-4/CAP-6 and app lock have no visual or behavioral spec: <strong>wallet form</strong> (name, type, opening balance, start date; Flow 5 note, Wallet detail edit).</h3>
+              <span class="finding-location">name, income/expense type, icon picker; &quot;+ Mới&quot; inline and Categories surface</span>
+            </header>
+            <div class="finding-note">Components needed for CAP-2/CAP-4/CAP-6 and app lock have no visual or behavioral spec: <strong>wallet form</strong> (name, type, opening balance, start date; Flow 5 note, Wallet detail edit). Wallet &quot;type&quot; values and icons are not enumerated. <strong>category editor</strong> (name, income/expense type, icon picker; &quot;+ Mới&quot; inline and Categories surface). <strong>inline month picker</strong> behind the &quot;Lịch&quot; chip. <strong>confirm dialog</strong> (&quot;Bỏ khoản này?&quot;, archive wallet). <strong>note field</strong>. <strong>PIN setup/entry dots</strong>. <strong>Settings rows and toggles</strong>. <strong>first-launch step screens</strong> (language/currency picker). <strong>week/month view toggle</strong> on Calendar (CAP-3 says &quot;week or month&quot;; no default and no toggle is specified).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add rows to both Components tables for each, or declare which ones inherit native platform controls (confirm dialog, toggles, pickers) in Foundation §UI system.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">The danger color contradicts behavior.</h3>
+              <span class="finding-location">line 197</span>
+            </header>
+            <div class="finding-note">The danger color contradicts behavior. DESIGN §Colors reserves <code>danger</code> for &quot;delete entry, delete wallet&quot; confirmations (line 197). EXPERIENCE says entry delete has no confirm dialog (undo toast) and wallets with entries are archived, not deleted (lines 69, 105).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Align. For example, danger applies to the Delete action in edit mode and to deleting an empty wallet.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">survey-card has two roles.</h3>
+              <span class="finding-location">radio rows plus submit, line 263</span>
+            </header>
+            <div class="finding-note">survey-card has two roles. In DESIGN it is the voting form (radio rows plus submit, line 263). In EXPERIENCE and Flow 6 it is a Home teaser that opens the Vote surface (lines 42, 213–214).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Split into <code>survey-card</code> (Home teaser, with dismiss) and a <code>vote-form</code>, or make the card the form and drop the Vote navigation.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">The day-cell hit area cannot meet <code>{spacing.tap-min}</code> on a 360dp phone: 7 × 48 = 336dp, against 328dp available after 2 × 16 margins.</h3>
+              <span class="finding-location">line 126</span>
+            </header>
+            <div class="finding-note">The day-cell hit area cannot meet <code>{spacing.tap-min}</code> on a 360dp phone: 7 × 48 = 336dp, against 328dp available after 2 × 16 margins. Accessibility Floor says the hit area meets it (line 126).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Allow reduced margins on the Calendar grid, or accept 44dp/46dp with spacing, and state the rule.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">No icon family is named, although category icons, wallet type icons, the tab-bar and the gear all depend on one.</h3>
+              <span class="finding-location">Component coverage</span>
+            </header>
+            <div class="finding-note">No icon family is named, although category icons, wallet type icons, the tab-bar and the gear all depend on one.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Name the icon set (or <code>[ASSUMPTION]</code> one) in DESIGN §Brand &amp; Style or §Components.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+    <section class="dimension">
+      <details open>
+        <summary>
+          <h2>4. State coverage</h2>
+          <span class="verdict-pill verdict-thin">thin</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Walked all 14 IA surfaces. Strong on Home, Entry sheet, Calendar empties, Overview empty month, Vote offline and cold open. The gaps follow.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">&quot;Money left&quot; conflicts with its sources and with DESIGN.</h3>
+              <span class="finding-location">line 68; user-confirmed, memlog line 17</span>
+            </header>
+            <div class="finding-note">&quot;Money left&quot; conflicts with its sources and with DESIGN. EXPERIENCE defines it as the sum of all wallet balances (line 68; user-confirmed, memlog line 17). CAP-7&#x27;s success criterion says &quot;home figures … match the sum of the month&#x27;s entries, excluding transfers&quot;. DESIGN labels the figure &quot;Còn lại tháng này&quot; (&quot;left this month&quot;, line 244).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Change the DESIGN label to &quot;Còn lại&quot; / &quot;Money left&quot; without &quot;this month&quot;. Record the interpretation as a resolved deviation and propose a SPEC CAP-7 wording update so test-design doesn&#x27;t fail it.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">Archived wallets are undefined in the math.</h3>
+              <span class="finding-location">line 105</span>
+            </header>
+            <div class="finding-note">Archived wallets are undefined in the math. It is not stated whether an archived wallet with a non-zero balance counts toward the Wallets total and &quot;Money left&quot; (CAP-4 success: total = sum of wallet balances), or where archived wallets can be viewed or restored (line 105).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add a State Patterns row covering archived wallet inclusion in totals, visibility (collapsed &quot;Đã lưu trữ&quot; section in Wallets) and unarchive. Do the same for archived categories (still shown in historic ranking and Category entries; &quot;Khác&quot; cannot be archived).</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">A forgotten PIN is unspecified.</h3>
+              <span class="finding-location">State coverage</span>
+            </header>
+            <div class="finding-note">A forgotten PIN is unspecified. There is no backup in v1, and biometric may be unavailable or not enrolled, so a forgotten PIN either locks the user out of all data or needs a defined reset.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Decide and state the rule, for example &quot;reset requires device biometric/passcode; otherwise clearing app data is the only path&quot;. Cover the &quot;biometric not enrolled / permission denied&quot; state as well.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">The numpad has no decimal key, and amount formatting covers only VND (DESIGN lines 217, 251), yet the user picks any app-wide currency at first launch (SPEC Assumptions).</h3>
+              <span class="finding-location">DESIGN lines 217, 251</span>
+            </header>
+            <div class="finding-note">The numpad has no decimal key, and amount formatting covers only VND (DESIGN lines 217, 251), yet the user picks any app-wide currency at first launch (SPEC Assumptions). USD/EUR users cannot enter cents.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Show a decimal key when the chosen currency has minor units, or restrict v1 currencies to zero-decimal ones. Add the formatting rule per currency.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Transfers are shown as entry-rows, but tapping one (edit → which sheet?) and swipe-deleting one are not specified.</h3>
+              <span class="finding-location">State coverage</span>
+            </header>
+            <div class="finding-note">Transfers are shown as entry-rows, but tapping one (edit → which sheet?) and swipe-deleting one are not specified.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Specify in entry-row that tapping a transfer opens transfer-sheet in edit mode and that delete uses the same undo toast.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Transfer with only one wallet: the default after Flow 5 is a single &quot;Cash&quot; wallet, and the state of &quot;Chuyển tiền&quot; is undefined.</h3>
+              <span class="finding-location">State coverage</span>
+            </header>
+            <div class="finding-note">Transfer with only one wallet: the default after Flow 5 is a single &quot;Cash&quot; wallet, and the state of &quot;Chuyển tiền&quot; is undefined.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Disable the button with a hint, or route to add-wallet.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">No local write-failure state (Save fails, storage full).</h3>
+              <span class="finding-location">State coverage</span>
+            </header>
+            <div class="finding-note">No local write-failure state (Save fails, storage full).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add one State Patterns row: keep the sheet open, show inline message, no data loss.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">Vote card dismissal (can the user close it without voting?) and deleting the last entry inside Day detail are not covered.</h3>
+              <span class="finding-location">State coverage</span>
+            </header>
+            <div class="finding-note">Vote card dismissal (can the user close it without voting?) and deleting the last entry inside Day detail are not covered.</div>
+            <div class="finding-fix"><strong>Fix:</strong> One line each.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>5. Visual reference coverage</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p><code>imports/</code> is empty. <code>mockups/</code> and <code>wireframes/</code> do not exist. <code>.working/</code> is empty because renders are in progress.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">No visual references are linked yet, and the &quot;spines win on conflict&quot; statement is absent.</h3>
+              <span class="finding-location">Visual reference coverage</span>
+            </header>
+            <div class="finding-note">No visual references are linked yet, and the &quot;spines win on conflict&quot; statement is absent.</div>
+            <div class="finding-fix"><strong>Fix:</strong> When the mocks land, link each one inline at its IA/Components section, naming what it illustrates, and add the spines-win line once (see the example at experience-example-mobile.md line 28).</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>6. Bloat & overspecification</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Both files are compact and table-first. EXPERIENCE prose is behavioral. Inspiration restates rejected-alternatives but is required-when-applicable.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">A few literals sit where tokens exist or are trivial: the 24px category icon, the 1.5px today ring, the literal shadow.</h3>
+              <span class="finding-location">Bloat &amp; overspecification</span>
+            </header>
+            <div class="finding-note">A few literals sit where tokens exist or are trivial: the 24px category icon, the 1.5px today ring, the literal shadow. &quot;Lifted from Duolingo (tone only, later)&quot; ties to deferred notifications, not to a v1 decision.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Optional. Tokenize or trim.</div>
+            <div class="finding-fix"><strong>Status:</strong> Open (optional trim; not applied).</div>
+          </article>
+        </div>
+      </details>
+    </section>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>7. Inheritance discipline</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>All four <code>sources:</code> paths in both spines resolve from the workspace folder: brief.md, addendum.md, SPEC.md and brainstorm-intent.md all exist. CAP IDs are used verbatim. Component names are identical across both Components tables. The one EXPERIENCE token reference resolves. No glossary exists in the spines or the SPEC.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Key terms drift: &quot;Money left&quot; / &quot;Còn lại&quot; (EXPERIENCE line 60) vs &quot;Còn lại tháng này&quot; (DESIGN line 244).</h3>
+              <span class="finding-location">EXPERIENCE line 60</span>
+            </header>
+            <div class="finding-note">Key terms drift: &quot;Money left&quot; / &quot;Còn lại&quot; (EXPERIENCE line 60) vs &quot;Còn lại tháng này&quot; (DESIGN line 244). <code>ranking-bar</code> (frontmatter) vs <code>ranking-row</code> (tables). The &quot;Cà phê&quot; category is not in the defaults.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add a short shared glossary (Money left, Money spent, Wallet, Transfer, Category, Sticky date, Empty day) to EXPERIENCE and use identical labels in DESIGN.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">The memlog lists <code>brainstorm.html</code> and the SPEC companions (rejected-alternatives, tracker-core, finance-rules) as sources.</h3>
+              <span class="finding-location">Inheritance discipline</span>
+            </header>
+            <div class="finding-note">The memlog lists <code>brainstorm.html</code> and the SPEC companions (rejected-alternatives, tracker-core, finance-rules) as sources. Neither spine lists them, although EXPERIENCE draws on rejected-alternatives.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add them to <code>sources:</code>, or note that the companions are inherited through SPEC.md.</div>
+            <div class="finding-fix"><strong>Status:</strong> Resolved in the spines on 2026-11-30.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>8. Shape fit</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>DESIGN.md sections are in canonical order: Brand &amp; Style → Colors → Typography → Layout &amp; Spacing → Elevation &amp; Depth → Shapes → Components → Do&#x27;s and Don&#x27;ts. EXPERIENCE.md has every required default. Responsive &amp; Platform is present (two platforms). Inspiration is present (reference products and rejects in the sources). Privacy &amp; Trust is invented and earns its place given private financial data. Open Questions is useful.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+
+        </div>
+      </details>
+    </section>
+    <div class="mechanical">
+      <h3>Mechanical notes</h3>
+      <ul>
+        <li>Frontmatter: DESIGN has name, description, status, updated, sources and all token groups. EXPERIENCE has no <code>description</code> (optional).</li>
+        <li>Token references: 38/38 resolve in DESIGN and 1/1 in EXPERIENCE. 16 <code>-dark</code> color tokens and <code>focus-ring</code> are defined but never referenced.</li>
+        <li>Name inconsistencies: <code>ranking-bar</code> vs <code>ranking-row</code>. The frontmatter components omit 9 table components.</li>
+        <li>Cross-ref: Overview is reached by tapping either headline figure. Because &quot;Money left&quot; is an all-wallet balance, tapping it might fit Wallets better (Component Patterns line 68).</li>
+        <li>No Mermaid diagrams present.</li>
+        <li>Severity counts: critical 0 · high 5 · medium 13 · low 8.</li>
+      </ul>
+    </div>
+    <footer class="report-footer">
+      <div class="meta">
+        <span>Rubric: /home/tracker-app/_bmad-output/planning-artifacts/ux-designs/ux-tracker-app-2026-11-29/review-rubric.md</span>
+        <span>Generated: 2026-11-30T00:01</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
