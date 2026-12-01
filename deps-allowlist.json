@@ -1,0 +1,38 @@
+{
+  "$comment": "Runtime dependencies allowed by the architecture spine (AD-11). Adding a package here is a spine change. Checked by `npm run check:deps`.",
+  "stack": [
+    "expo",
+    "react-native",
+    "react",
+    "typescript",
+    "expo-router",
+    "expo-sqlite",
+    "drizzle-orm",
+    "drizzle-kit",
+    "i18next",
+    "react-i18next",
+    "expo-localization",
+    "zustand",
+    "uuid",
+    "react-native-get-random-values",
+    "react-native-gifted-charts",
+    "react-native-svg",
+    "expo-font",
+    "@expo-google-fonts/inter",
+    "phosphor-react-native",
+    "expo-haptics",
+    "jest-expo",
+    "wrangler"
+  ],
+  "expoRouterPeers": [
+    "@expo/log-box",
+    "@expo/metro-runtime",
+    "expo-constants",
+    "expo-linking",
+    "react-native-safe-area-context",
+    "react-native-screens"
+  ],
+  "buildProfiles": [
+    "expo-dev-client"
+  ]
+}

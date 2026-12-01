@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: Quality gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Each step fails the job on a non-zero exit, so any one failing gate fails CI.
+      - name: Type-check
+        run: npm run typecheck
+      - name: Lint (boundaries, network ban, icon imports)
+        run: npm run lint
+      - name: Tests with coverage thresholds
+        run: npm test -- --ci
+      - name: Dependency allowlist
+        run: npm run check:deps
+      - name: vi/en locale parity
+        run: npm run check:locales
+      - name: Gates fail on known-bad fixtures
+        run: npm run check:gates
