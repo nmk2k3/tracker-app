@@ -1,0 +1,7 @@
+{
+  "core": {
+    "save": "Save",
+    "nav": { "home": "Home" },
+    "cancel": "Cancel"
+  }
+}

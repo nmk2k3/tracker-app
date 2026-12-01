@@ -3,7 +3,7 @@ node_modules/
 .expo/
 dist/
 web-build/
-coverage/
+/coverage/
 *.tsbuildinfo
 
 # Expo managed workflow: native folders are generated, never committed (AD-1)
@@ -35,3 +35,8 @@ _bmad/render/
 # Cloudflare worker local state
 .wrangler/
 .dev.vars
+
+# Expo / Metro generated
+expo-env.d.ts
+.kotlin/
+.metro-health-check*
