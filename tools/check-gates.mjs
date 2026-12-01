@@ -70,6 +70,24 @@ function checkLocales() {
   ];
 }
 
+function checkMigrations() {
+  const runFixture = (dir) =>
+    run(path.join(ROOT, 'tools', 'check-migrations.mjs'), [
+      '--out',
+      path.relative(ROOT, path.join(FIXTURES, 'migrations', dir)),
+    ]);
+  return [
+    expectFailure('check:migrations (snapshot collision)', runFixture('collision'), [
+      /0001_snapshot\.json, .*0002_snapshot\.json\] are pointing to a parent snapshot/,
+      /drizzle-kit check exited 1/,
+    ]),
+    expectFailure('check:migrations (journal out of order)', runFixture('out-of-order'), [
+      /0001_late .* its timestamp is not greater/,
+      /reported a journal warning/,
+    ]),
+  ];
+}
+
 function parseHeader(source, file) {
   const lintAs = source.match(/^\/\/ @lint-as: (\S+)$/m)?.[1];
   const expect = source.match(/^\/\/ @expect: (\S+)(?: x(\d+))?$/m);
@@ -110,6 +128,7 @@ async function main() {
     ...checkCoverage(),
     ...checkDeps(),
     ...checkLocales(),
+    ...checkMigrations(),
   ];
 
   let failed = 0;

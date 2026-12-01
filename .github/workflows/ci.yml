@@ -38,5 +38,7 @@ jobs:
         run: npm run check:deps
       - name: vi/en locale parity
         run: npm run check:locales
+      - name: Migrations (drizzle-kit check, strict journal)
+        run: npm run check:migrations
       - name: Gates fail on known-bad fixtures
         run: npm run check:gates

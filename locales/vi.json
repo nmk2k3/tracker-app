@@ -1,1 +1,9 @@
-{}
+{
+  "core": {
+    "dbError": {
+      "title": "Chưa mở được dữ liệu",
+      "body": "Đã có lỗi khi mở dữ liệu. Hãy thử lại.",
+      "retry": "Thử lại"
+    }
+  }
+}
