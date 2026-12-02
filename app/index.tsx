@@ -1,10 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useT } from '@/platform/i18n';
+
 // Placeholder Home route; real composition arrives with later stories (AD-21).
 export default function Home() {
+  const t = useT();
   return (
     <View style={styles.container}>
-      <Text>Trabit</Text>
+      <Text>{t('core.appName')}</Text>
     </View>
   );
 }

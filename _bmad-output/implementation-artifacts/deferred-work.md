@@ -23,3 +23,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-2-local-db-migrations.md`
   summary: Give a user stuck on the blocking database-error screen a way out (restore from `trabit.db.bak`, export, or a support path).
   evidence: A corrupt `trabit.db` or a migration that always fails blocks the app on every retry. AD-19 defines only the retry screen, so this is a product and spine decision.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-3-language-formatting.md`
+  summary: Story 1.3 part 2, visual foundation and app shell: DESIGN.md color, typography, spacing and radius tokens (light and dark, following the system plus the `core.theme` override), Inter 400/500/600 embedded through the expo-font plugin, the platform-native tab bar with the Home tab on the dot-grid canvas, portrait edge-to-edge safe areas, native sheets one level deep, and the 2px focus ring with accessible roles.
+  evidence: Story 1.3 has two independently shippable goals; under the user's standing instruction the recommended split was taken on 2026-12-02. Part 1 (i18n runtime, platform/format, strings checklist) ships first. Part 2 still has to settle how Phosphor icons appear in the native tab bar, because NativeTabs accepts only image, SF Symbol or Material icons.

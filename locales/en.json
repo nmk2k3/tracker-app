@@ -1,5 +1,6 @@
 {
   "core": {
+    "appName": "Trabit",
     "dbError": {
       "title": "Couldn't open your data",
       "body": "Something went wrong while opening your data. Please try again.",
@@ -8,6 +9,68 @@
     "trackerNameRequired": "Give the tracker a name.",
     "trackerPrivacyLocked": "This tracker's privacy can't be changed.",
     "trackerNotFound": "That tracker no longer exists.",
-    "settingKeyUnknown": "That setting isn't available."
+    "settingKeyUnknown": "That setting isn't available.",
+    "money": {
+      "sign": {
+        "expense": "spent",
+        "income": "received",
+        "negative": "minus"
+      },
+      "spoken": {
+        "signed": "{{sign}} {{amount}} {{currency}}",
+        "unsigned": "{{amount}} {{currency}}"
+      },
+      "currency": {
+        "VND_one": "dong",
+        "VND_other": "dong",
+        "USD_one": "US dollar",
+        "USD_other": "US dollars"
+      }
+    },
+    "format": {
+      "date": {
+        "short": "{{monthShort}} {{day}}",
+        "long": "{{weekday}}, {{monthLong}} {{day}}, {{year}}"
+      },
+      "month": {
+        "short": {
+          "1": "Jan",
+          "2": "Feb",
+          "3": "Mar",
+          "4": "Apr",
+          "5": "May",
+          "6": "Jun",
+          "7": "Jul",
+          "8": "Aug",
+          "9": "Sep",
+          "10": "Oct",
+          "11": "Nov",
+          "12": "Dec"
+        },
+        "long": {
+          "1": "January",
+          "2": "February",
+          "3": "March",
+          "4": "April",
+          "5": "May",
+          "6": "June",
+          "7": "July",
+          "8": "August",
+          "9": "September",
+          "10": "October",
+          "11": "November",
+          "12": "December"
+        }
+      },
+      "weekday": {
+        "0": "Sunday",
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday"
+      }
+    }
   }
 }

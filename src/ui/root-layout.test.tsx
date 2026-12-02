@@ -5,12 +5,15 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 // eslint-disable-next-line import/no-restricted-paths -- the test of the root route itself
 import RootLayout from '../../app/_layout';
-import { tracker } from '../core/infra/schema';
+import { setting, tracker } from '../core/infra/schema';
 import type { AppDatabase } from '../platform/db';
 import { setDatabase } from '../platform/db/database';
+import { newId, nowIso } from '../platform/db/ids';
 import { openMigratedTestDatabase, type NodeDatabase } from '../platform/db/node';
+import { currentLanguage, i18n } from '../platform/i18n';
 
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'en-US' }] }));
+let mockDeviceTag = 'en-US';
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: mockDeviceTag }] }));
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
   return { Stack: () => <Text testID="stack">stack</Text> };
@@ -32,10 +35,16 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  mockDeviceTag = 'en-US';
   db.$client.close();
   setDatabase(null);
   jest.clearAllMocks();
 });
+
+const storeLanguage = (value: string) => {
+  const now = nowIso();
+  db.insert(setting).values({ id: newId(), key: 'core.language', value, createdAt: now, updatedAt: now }).run();
+};
 
 const financeTrackers = () => db.select().from(tracker).all().filter((t) => t.moduleKey === 'finance');
 
@@ -86,5 +95,26 @@ describe('RootLayout', () => {
     expect(startAppDatabase).toHaveBeenCalledTimes(1);
     expect(financeTrackers()).toHaveLength(1);
     consoleError.mockRestore();
+  });
+
+  // AD-12: i18n runs in the device language from module load, then the stored language wins.
+  it('initialises i18n in the device language before the gate runs', () => {
+    expect(i18n.isInitialized).toBe(true);
+    expect(currentLanguage()).toBe('en');
+  });
+
+  it.each([
+    ['vi-VN', 'en', 'en'],
+    ['en-US', 'vi', 'vi'],
+    ['vi-VN', 'fr', 'vi'],
+    ['en-US', null, 'en'],
+  ])('on a %s device with stored core.language %s, the UI language is %s after startup', async (tag, stored, expected) => {
+    mockDeviceTag = tag;
+    if (stored) storeLanguage(stored);
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.getByTestId('stack')).toBeTruthy();
+    expect(currentLanguage()).toBe(expected);
   });
 });
