@@ -15,30 +15,42 @@
     "test": "jest",
     "check:deps": "node tools/check-deps.mjs",
     "check:locales": "node tools/check-locales.mjs",
-    "check:gates": "node tools/check-gates.mjs"
+    "check:migrations": "node tools/check-migrations.mjs",
+    "check:gates": "node tools/check-gates.mjs",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",
+    "drizzle-orm": "0.45.4",
     "expo": "58.1.0",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.22",
     "expo-linking": "~58.0.17",
+    "expo-localization": "58.0.5",
     "expo-router": "58.0.33",
+    "expo-sqlite": "58.0.18",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-get-random-values": "2.1.0",
     "react-native-safe-area-context": "~5.11.1",
-    "react-native-screens": "~4.30.1"
+    "react-native-screens": "~4.30.1",
+    "uuid": "14.0.3"
   },
   "devDependencies": {
+    "@testing-library/react-native": "14.1.1",
+    "@types/better-sqlite3": "9.6.0",
     "@types/jest": "30.0.0",
     "@types/node": "^22.20.7",
     "@types/react": "~19.3.0",
+    "babel-plugin-inline-import": "3.0.0",
+    "better-sqlite3": "13.2.0",
+    "drizzle-kit": "0.31.11",
     "eslint": "^9",
     "eslint-config-expo": "~58.0.4",
     "eslint-import-resolver-typescript": "^3.10.1",
     "jest": "~30.5.2",
     "jest-expo": "58.0.16",
+    "test-renderer": "1.3.1",
     "typescript": "~6.0.3"
   },
   "overrides": {

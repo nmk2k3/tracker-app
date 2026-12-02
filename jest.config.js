@@ -17,6 +17,16 @@ function hasSourceFile(dir) {
   });
 }
 
+// jest-expo's transformIgnorePatterns, extended (not replaced) with packages that ship
+// ESM only: uuid 14 has no CommonJS build.
+const ESM_PACKAGES = ['uuid'];
+function transformIgnorePatterns() {
+  const [first, ...rest] = require('jest-expo/jest-preset').transformIgnorePatterns;
+  const allowList = first.replace('/node_modules/(?!(', `/node_modules/(?!(${ESM_PACKAGES.map((name) => `${name}/`).join('|')}|`);
+  if (allowList === first) throw new Error('jest.config.js: unexpected jest-expo transformIgnorePatterns');
+  return [allowList, ...rest];
+}
+
 function createJestConfig(rootDir = __dirname) {
   const coverageThreshold = { global: { lines: 80 } };
   for (const dir of DOMAIN_DIRS) {
@@ -31,6 +41,7 @@ function createJestConfig(rootDir = __dirname) {
     collectCoverage: true,
     collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.{test,spec}.{ts,tsx}', '!src/**/*.d.ts'],
     coverageThreshold,
+    transformIgnorePatterns: transformIgnorePatterns(),
     testPathIgnorePatterns: ['/node_modules/', '<rootDir>/tools/gate-fixtures/'],
     modulePathIgnorePatterns: ['<rootDir>/tools/gate-fixtures/'],
   };
