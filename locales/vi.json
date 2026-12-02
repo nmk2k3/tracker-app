@@ -1,6 +1,9 @@
 {
   "core": {
     "appName": "Trabit",
+    "nav": {
+      "home": "Trang chủ"
+    },
     "dbError": {
       "title": "Chưa mở được dữ liệu",
       "body": "Đã có lỗi khi mở dữ liệu. Hãy thử lại.",

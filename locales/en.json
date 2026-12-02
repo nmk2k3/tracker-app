@@ -1,6 +1,9 @@
 {
   "core": {
     "appName": "Trabit",
+    "nav": {
+      "home": "Home"
+    },
     "dbError": {
       "title": "Couldn't open your data",
       "body": "Something went wrong while opening your data. Please try again.",

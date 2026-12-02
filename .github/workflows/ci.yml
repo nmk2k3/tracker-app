@@ -40,5 +40,7 @@ jobs:
         run: npm run check:locales
       - name: Migrations (drizzle-kit check, strict journal)
         run: npm run check:migrations
+      - name: Tab icons (regenerate and diff)
+        run: npm run check:icons
       - name: Gates fail on known-bad fixtures
         run: npm run check:gates

@@ -88,6 +88,15 @@ function checkMigrations() {
   ];
 }
 
+// A committed tab icon edited by hand: the generator's output no longer matches it.
+function checkIcons() {
+  const result = run(path.join(ROOT, 'tools', 'generate-tab-icons.mjs'), [
+    '--check',
+    path.join(FIXTURES, 'icons'),
+  ]);
+  return [expectFailure('check:icons', result, [/differs: android\/tab_home\.xml/])];
+}
+
 function parseHeader(source, file) {
   const lintAs = source.match(/^\/\/ @lint-as: (\S+)$/m)?.[1];
   const expect = source.match(/^\/\/ @expect: (\S+)(?: x(\d+))?$/m);
@@ -129,6 +138,7 @@ async function main() {
     ...checkDeps(),
     ...checkLocales(),
     ...checkMigrations(),
+    ...checkIcons(),
   ];
 
   let failed = 0;
