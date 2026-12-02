@@ -4,6 +4,10 @@
       "title": "Chưa mở được dữ liệu",
       "body": "Đã có lỗi khi mở dữ liệu. Hãy thử lại.",
       "retry": "Thử lại"
-    }
+    },
+    "trackerNameRequired": "Hãy đặt tên cho mục theo dõi.",
+    "trackerPrivacyLocked": "Không thể đổi quyền riêng tư của mục này.",
+    "trackerNotFound": "Mục theo dõi này không còn nữa.",
+    "settingKeyUnknown": "Cài đặt này không có sẵn."
   }
 }

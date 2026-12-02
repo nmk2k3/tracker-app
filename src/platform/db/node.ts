@@ -25,13 +25,19 @@ export function openNodeDatabase(file: string): NodeDatabase {
   return drizzle(client);
 }
 
+/** A fresh in-memory database with every real migration applied, not installed. */
+export function openMigratedTestDatabase(migrationsFolder: string = MIGRATIONS_FOLDER): NodeDatabase {
+  const db = openNodeDatabase(':memory:');
+  migrate(db, { migrationsFolder });
+  return db;
+}
+
 /**
  * A fresh in-memory database with every real migration applied, installed as the app
  * database so `runInTransaction` uses it. Call per test; `close()` when done.
  */
 export function createTestDatabase(migrationsFolder: string = MIGRATIONS_FOLDER): NodeDatabase {
-  const db = openNodeDatabase(':memory:');
-  migrate(db, { migrationsFolder });
+  const db = openMigratedTestDatabase(migrationsFolder);
   setDatabase(db);
   return db;
 }

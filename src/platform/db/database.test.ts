@@ -75,4 +75,41 @@ describe('ensureDatabase', () => {
     await expect(ensureDatabase(start)).resolves.toBe(db);
     expect(start).toHaveBeenCalledTimes(2);
   });
+
+  it('runs init with the database installed before resolving', async () => {
+    const db = {} as NodeDatabase;
+    const seen: unknown[] = [];
+    const init = jest.fn(() => {
+      seen.push(getDatabase());
+    });
+    const [a, b] = await Promise.all([ensureDatabase(() => Promise.resolve(db), init), ensureDatabase(() => Promise.resolve(db), init)]);
+    expect(a).toBe(db);
+    expect(b).toBe(db);
+    expect(seen).toEqual([db]);
+    expect(init).toHaveBeenCalledTimes(1);
+  });
+
+  it('uninstalls the database when init fails, and a retry re-runs init on the same database', async () => {
+    const db = {} as NodeDatabase;
+    const start = jest.fn(() => Promise.resolve(db));
+    const init = jest.fn().mockImplementationOnce(() => {
+      throw new Error('seed failed');
+    });
+    await expect(ensureDatabase(start, init)).rejects.toThrow('seed failed');
+    expect(() => getDatabase()).toThrow('Database is not open');
+
+    await expect(ensureDatabase(start, init)).resolves.toBe(db);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(init).toHaveBeenCalledTimes(2);
+    expect(getDatabase()).toBe(db);
+  });
+
+  it('forgets a half-started database when another is installed', async () => {
+    const stale = {} as NodeDatabase;
+    const fresh = {} as NodeDatabase;
+    const init = jest.fn().mockRejectedValueOnce(new Error('seed failed'));
+    await expect(ensureDatabase(() => Promise.resolve(stale), init)).rejects.toThrow('seed failed');
+    setDatabase(null);
+    await expect(ensureDatabase(() => Promise.resolve(fresh), init)).resolves.toBe(fresh);
+  });
 });

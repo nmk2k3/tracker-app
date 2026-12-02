@@ -10,11 +10,13 @@ export type DatabaseStartupState =
   | { status: 'error'; error: unknown; retry: () => void };
 
 /**
- * Runs the startup routine once per attempt and reports `loading | ready | error` (AD-19).
- * `retry` re-runs the whole routine after a failure.
+ * Runs the startup routine, then `init` (module seeding), once per attempt and reports
+ * `loading | ready | error` (AD-19). Either failing reports `error`; `retry` re-runs
+ * whatever has not yet succeeded.
  */
 export function useDatabaseStartup(
   start: () => Promise<AppDatabase> = startAppDatabase,
+  init?: () => void | Promise<void>,
 ): DatabaseStartupState {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ status: 'loading' | 'ready' } | { status: 'error'; error: unknown }>({
@@ -27,7 +29,7 @@ export function useDatabaseStartup(
 
   useEffect(() => {
     let active = true;
-    ensureDatabase(start).then(
+    ensureDatabase(start, init).then(
       () => {
         if (active) setState({ status: 'ready' });
       },
@@ -40,7 +42,7 @@ export function useDatabaseStartup(
     return () => {
       active = false;
     };
-  }, [attempt, start]);
+  }, [attempt, start, init]);
 
   return { ...state, retry };
 }

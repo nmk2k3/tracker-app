@@ -4,6 +4,10 @@
       "title": "Couldn't open your data",
       "body": "Something went wrong while opening your data. Please try again.",
       "retry": "Try again"
-    }
+    },
+    "trackerNameRequired": "Give the tracker a name.",
+    "trackerPrivacyLocked": "This tracker's privacy can't be changed.",
+    "trackerNotFound": "That tracker no longer exists.",
+    "settingKeyUnknown": "That setting isn't available."
   }
 }
