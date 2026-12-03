@@ -10,7 +10,14 @@ import vi from '../../locales/vi.json';
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'vi-VN' }] }));
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
-  return { Stack: () => <Text testID="stack">stack</Text> };
+  const Stack = () => <Text testID="stack">stack</Text>;
+  Stack.Protected = function Protected() {
+    return null;
+  };
+  Stack.Screen = function Screen() {
+    return null;
+  };
+  return { Stack };
 });
 jest.mock('../platform/db/expo', () => ({
   startAppDatabase: jest.fn(() => Promise.reject(new Error('cannot open'))),

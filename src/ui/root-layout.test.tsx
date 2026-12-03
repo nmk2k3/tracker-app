@@ -10,7 +10,9 @@ import type { AppDatabase } from '../platform/db';
 import { setDatabase } from '../platform/db/database';
 import { newId, nowIso } from '../platform/db/ids';
 import { openMigratedTestDatabase, type NodeDatabase } from '../platform/db/node';
+import { appCurrencyCode, configureFormat } from '../platform/format';
 import { currentLanguage, i18n } from '../platform/i18n';
+import { resetSetupStatus } from '../core/app/app-settings';
 import { getThemePreference, setThemePreference } from './theme';
 
 let mockDeviceTag = 'en-US';
@@ -18,14 +20,25 @@ jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: mockDe
 // The OS scheme is light throughout.
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => 'light' }));
 let mockStackOptions: { contentStyle?: { backgroundColor?: string } } | undefined;
+// The Stack renders only the screens whose Protected guard is true, as expo-router does.
 jest.mock('expo-router', () => {
-  const { Text } = jest.requireActual('react-native');
-  return {
-    Stack: ({ screenOptions }: { screenOptions: typeof mockStackOptions }) => {
-      mockStackOptions = screenOptions;
-      return <Text testID="stack">stack</Text>;
-    },
+  const { Text, View } = jest.requireActual('react-native');
+  const Stack = ({ screenOptions, children }: { screenOptions: typeof mockStackOptions; children: unknown }) => {
+    mockStackOptions = screenOptions;
+    return (
+      <View testID="stack">
+        <Text>stack</Text>
+        {children}
+      </View>
+    );
   };
+  Stack.Protected = function Protected({ guard, children }: { guard: boolean; children: unknown }) {
+    return guard ? children : null;
+  };
+  Stack.Screen = function Screen({ name }: { name: string }) {
+    return <Text testID={`screen.${name}`}>{name}</Text>;
+  };
+  return { Stack };
 });
 jest.mock('../platform/db/expo', () => ({ startAppDatabase: jest.fn() }));
 // Fault injection for seeding: the real seed unless a test says otherwise.
@@ -46,6 +59,8 @@ beforeEach(() => {
 afterEach(() => {
   mockDeviceTag = 'en-US';
   setThemePreference('system');
+  configureFormat({ currency: 'VND' });
+  resetSetupStatus();
   db.$client.close();
   setDatabase(null);
   jest.clearAllMocks();
@@ -156,5 +171,27 @@ describe('RootLayout', () => {
     await act(async () => {});
     expect(screen.getByTestId('stack')).toBeTruthy();
     expect(mockStackOptions?.contentStyle?.backgroundColor).toBe(background);
+  });
+
+  // AD-18: first launch shows iff core.setupDoneAt is absent; AD-5: the stored currency formats money.
+  it('routes to setup on first open, with nothing stored and VND formatting', async () => {
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.getByTestId('screen.setup')).toBeTruthy();
+    expect(screen.queryByTestId('screen.(tabs)')).toBeNull();
+    expect(appCurrencyCode()).toBe('VND');
+    expect(db.select().from(setting).all()).toEqual([]);
+  });
+
+  it('on a second launch, goes to Home and applies the stored currency', async () => {
+    storeSetting('core.currency', '{"code":"USD","exponent":2}');
+    storeSetting('core.setupDoneAt', '2026-12-03T02:00:00.000Z');
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.getByTestId('screen.(tabs)')).toBeTruthy();
+    expect(screen.queryByTestId('screen.setup')).toBeNull();
+    expect(appCurrencyCode()).toBe('USD');
   });
 });

@@ -13,6 +13,8 @@
     "trackerPrivacyLocked": "This tracker's privacy can't be changed.",
     "trackerNotFound": "That tracker no longer exists.",
     "settingKeyUnknown": "That setting isn't available.",
+    "settingReadOnly": "This setting can't be changed.",
+    "setupAlreadyDone": "Setup is already done.",
     "money": {
       "sign": {
         "expense": "spent",
@@ -74,6 +76,53 @@
         "5": "Friday",
         "6": "Saturday"
       }
+    }
+  },
+  "finance": {
+    "wallet": {
+      "cash": "Cash"
+    },
+    "walletType": {
+      "cash": "Cash",
+      "bank": "Bank",
+      "ewallet": "E-wallet"
+    },
+    "languageUnknown": "That language isn't available.",
+    "currencyUnknown": "That currency isn't available.",
+    "openingBalanceInvalid": "That amount isn't valid.",
+    "startDateInvalid": "That date isn't valid.",
+    "startDateInFuture": "Pick today or an earlier day.",
+    "setupFailed": "Couldn't save. Try again.",
+    "setup": {
+      "step1": "Step 1 of 2",
+      "welcome": "Welcome to Trabit",
+      "language": "Language",
+      "currency": "Currency",
+      "currencyHelp": "Used for every wallet. Your data stays on this phone.",
+      "next": "Next",
+      "step2": "Step 2 of 2 · optional",
+      "cashQuestion": "How much cash do you have?",
+      "startToday": "Starting: Today",
+      "done": "Done",
+      "skip": "Skip",
+      "back": "Back",
+      "languageName": {
+        "vi": "Tiếng Việt",
+        "en": "English"
+      },
+      "currencyName": {
+        "VND": "Vietnamese dong",
+        "USD": "US dollar"
+      }
+    },
+    "numpad": {
+      "backspace": "Delete",
+      "decimal": "Decimal point",
+      "thousand": "Three zeros",
+      "clear": "Clear all"
+    },
+    "home": {
+      "empty": "Log your first entry"
     }
   }
 }

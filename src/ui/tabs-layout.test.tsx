@@ -69,4 +69,13 @@ describe('Home', () => {
     expect(screen.getByTestId('dot-grid', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Trabit' })).toBeTruthy();
   });
+
+  it.each([
+    ['vi', 'Ghi khoản đầu tiên'],
+    ['en', 'Log your first entry'],
+  ] as const)('shows the empty state in %s', async (language, text) => {
+    await render(<Home />);
+    await act(async () => setLanguage(language));
+    expect(screen.getByTestId('home.empty').props.children).toBe(text);
+  });
 });
