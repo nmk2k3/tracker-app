@@ -13,7 +13,8 @@
     ],
     "ios": {
       "bundleIdentifier": "app.trabit",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {}
     },
     "android": {
       "package": "app.trabit",
@@ -64,6 +65,17 @@
         }
       ],
       "./plugins/with-tab-icons.js"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "cb55529f-afba-43ab-88d0-c2af25a0ec8e"
+      }
+    },
+    "owner": "nmk2k3"
   }
 }
