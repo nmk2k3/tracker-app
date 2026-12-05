@@ -18,6 +18,16 @@ describe('PrimaryButton and TextButton', () => {
     expect(screen.getByTestId('b').props.accessibilityState).toMatchObject({ disabled: true });
   });
 
+  it('a text button is accent by default and ink with tone="ink"', async () => {
+    const view = await render(<TextButton label="Bỏ qua" onPress={() => {}} />);
+    const color = () => StyleSheet.flatten(screen.getByText('Bỏ qua').props.style).color;
+    expect(color()).toBe(colors.light.accent);
+    await view.rerender(<TextButton label="Bỏ qua" onPress={() => {}} tone="ink" />);
+    expect(color()).toBe(colors.light.inkPrimary);
+    await view.rerender(<TextButton label="Bỏ qua" onPress={() => {}} tone="ink" disabled />);
+    expect(color()).toBe(colors.light.inkDisabled);
+  });
+
   it('the primary button is 48 high on accent, sunken when disabled', async () => {
     const view = await render(<PrimaryButton label="Lưu" onPress={() => {}} testID="b" />);
     expect(StyleSheet.flatten(screen.getByTestId('b').props.style)).toMatchObject({ height: 48, backgroundColor: colors.light.accent });

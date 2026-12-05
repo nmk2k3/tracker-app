@@ -1,6 +1,8 @@
 // The shared numpad reducer and parseMoney (AD-5, TEA P0-003, P0-004).
 import {
+  addMinorUnits,
   bufferToDisplay,
+  DENOMINATIONS,
   decimalSeparator,
   EMPTY_BUFFER,
   MAX_MINOR_UNITS,
@@ -158,5 +160,64 @@ describe('display helpers', () => {
   it('labels the decimal key with the locale separator', () => {
     expect(decimalSeparator('vi')).toBe(',');
     expect(decimalSeparator('en')).toBe('.');
+  });
+});
+
+describe('addMinorUnits (denomination chips)', () => {
+  it('adds to an empty VND buffer and to a typed one', () => {
+    const fiveHundred = addMinorUnits(EMPTY_BUFFER, 500_000, VND);
+    expect(fiveHundred).toEqual({ int: '500000', frac: null });
+    const typed = press(['1', '5', '000'], VND);
+    expect(addMinorUnits(typed, 200_000, VND)).toEqual({ int: '215000', frac: null });
+    expect(bufferToDisplay(addMinorUnits(fiveHundred, 500_000, VND), { language: 'vi', currency: 'VND' })).toBe(`1.000.000${NBSP}₫`);
+  });
+
+  it('keeps the numpad usable after an add', () => {
+    const added = addMinorUnits(EMPTY_BUFFER, 10_000, VND);
+    expect(press(['5'], VND, added)).toEqual({ int: '100005', frac: null });
+    expect(press(['backspace'], VND, added)).toEqual({ int: '1000', frac: null });
+  });
+
+  it('adds whole dollars without showing a fraction that was never typed', () => {
+    expect(addMinorUnits(EMPTY_BUFFER, 10_000, USD)).toEqual({ int: '100', frac: null });
+    expect(addMinorUnits({ int: '0', frac: null }, 100, USD)).toEqual({ int: '1', frac: null });
+    expect(bufferToDisplay(addMinorUnits(EMPTY_BUFFER, 2_000, USD), { language: 'en', currency: 'USD' })).toBe('$20');
+  });
+
+  it('keeps a typed fraction, padded to the exponent', () => {
+    const typed = press(['1', '2', 'decimal', '5'], USD);
+    const added = addMinorUnits(typed, 500, USD);
+    expect(added).toEqual({ int: '17', frac: '50' });
+    expect(parseMoney(added, USD)).toBe(1750);
+    expect(addMinorUnits(press(['decimal', '0', '5'], USD), 100, USD)).toEqual({ int: '1', frac: '05' });
+    expect(addMinorUnits(press(['3', 'decimal'], USD), 100, USD)).toEqual({ int: '4', frac: '00' });
+  });
+
+  it('ignores an add that would pass 12 digits, returning the same buffer', () => {
+    const nearMax = press(['9', '9', '9', '9', '9', '9', '9', '9', '000', '0'], VND);
+    expect(nearMax).toEqual({ int: '999999990000', frac: null });
+    expect(addMinorUnits(nearMax, 10_000, VND)).toBe(nearMax);
+    expect(addMinorUnits(nearMax, 500_000, VND)).toBe(nearMax);
+    const exact = { int: '999999499999', frac: null };
+    expect(addMinorUnits(exact, 500_000, VND)).toEqual({ int: String(MAX_MINOR_UNITS), frac: null });
+    const usdFull = { int: '9999999999', frac: '99' };
+    expect(addMinorUnits(usdFull, 100, USD)).toBe(usdFull);
+  });
+
+  it('ignores a malformed buffer and a non-positive or fractional amount', () => {
+    const bad = { int: '1a', frac: null };
+    expect(addMinorUnits(bad, 100, VND)).toBe(bad);
+    expect(addMinorUnits(EMPTY_BUFFER, 0, VND)).toBe(EMPTY_BUFFER);
+    expect(addMinorUnits(EMPTY_BUFFER, -100, VND)).toBe(EMPTY_BUFFER);
+    expect(addMinorUnits(EMPTY_BUFFER, 1.5, VND)).toBe(EMPTY_BUFFER);
+  });
+
+  it('lists positive whole denominations, largest first, for every currency', () => {
+    expect(DENOMINATIONS.VND).toEqual([500_000, 200_000, 100_000, 50_000, 20_000, 10_000]);
+    expect(DENOMINATIONS.USD).toEqual([10_000, 5_000, 2_000, 1_000, 500, 100]);
+    for (const list of Object.values(DENOMINATIONS)) {
+      expect([...list].sort((a, b) => b - a)).toEqual(list);
+      for (const value of list) expect(Number.isSafeInteger(value) && value > 0).toBe(true);
+    }
   });
 });

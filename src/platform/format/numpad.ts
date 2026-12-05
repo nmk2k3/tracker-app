@@ -82,6 +82,27 @@ export function parseMoney(buffer: NumpadBuffer, exponent: number, { allowZero =
   return minor;
 }
 
+/**
+ * Adds `minor` units to the buffer, as a denomination chip does. The result is the
+ * canonical buffer of the new total: no fraction for a zero-exponent currency, and for
+ * the others the fraction stays hidden only when it was never typed and the total is
+ * whole. Ignored (same buffer object) when the buffer is malformed, `minor` is not a
+ * positive integer, or the total would pass `MAX_MINOR_UNITS` (the numpad's 12 digits).
+ */
+export function addMinorUnits(buffer: NumpadBuffer, minor: number, exponent: number): NumpadBuffer {
+  if (!Number.isSafeInteger(minor) || minor <= 0) return buffer;
+  const current = parseMoney(buffer, exponent, { allowZero: true });
+  if (current === null) return buffer;
+  const total = current + minor;
+  if (total > MAX_MINOR_UNITS) return buffer;
+  if (exponent === 0) return { int: String(total), frac: null };
+  const scale = 10 ** exponent;
+  const fraction = total % scale;
+  const int = String((total - fraction) / scale);
+  if (buffer.frac === null && fraction === 0) return { int, frac: null };
+  return { int, frac: String(fraction).padStart(exponent, '0') };
+}
+
 function group(int: string, separator: string): string {
   return int.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
 }

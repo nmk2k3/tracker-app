@@ -2,6 +2,7 @@
 // before completion, Done writes everything at once, and the guard and currency update.
 // Lives here, not in app/, so expo-router does not treat it as a route.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StatusBar } from 'react-native';
 
 // eslint-disable-next-line import/no-restricted-paths -- the test of the setup route itself
 import Setup from '../../app/setup';
@@ -39,7 +40,9 @@ afterEach(() => {
 
 it('Done writes the cash wallet and settings together, then flips the guard and the currency', async () => {
   await render(<Setup />);
+  await press('setup.language');
   await press('setup.language.en');
+  await press('setup.currency');
   await press('setup.currency.USD');
   await press('setup.next');
   for (const key of ['2', '0', 'decimal', '5']) await press(`setup.numpad.${key}`);
@@ -61,6 +64,7 @@ it('Done writes the cash wallet and settings together, then flips the guard and 
 
 it('killed mid-setup: unmounting leaves no wallet, currency or settings', async () => {
   const view = await render(<Setup />);
+  await press('setup.currency');
   await press('setup.currency.USD');
   await press('setup.next');
   await press('setup.numpad.5');
@@ -69,8 +73,12 @@ it('killed mid-setup: unmounting leaves no wallet, currency or settings', async 
   expect(rows('fin_wallet')).toEqual([]);
   expect(refreshSetupStatus()).toBe(false);
 
-  // The next start shows step 1 again, VND preselected.
+  // The next start shows step 1 again, VND preselected, with dark status bar content on paper.
   await render(<Setup />);
   expect(screen.getByTestId('setup.step1')).toBeTruthy();
+  const stack = (StatusBar as unknown as { _propsStack: { barStyle: { value: string } }[] })._propsStack;
+  expect(stack[stack.length - 1].barStyle.value).toBe('dark-content');
+  expect(screen.getByTestId('setup.currency.name')).toHaveTextContent('Việt Nam đồng · VND');
+  await press('setup.currency');
   expect(screen.getByTestId('setup.currency.VND').props.accessibilityState).toMatchObject({ checked: true });
 });

@@ -32,3 +32,13 @@ export const DEFAULT_CURRENCY: CurrencyCode = 'VND';
 export function isCurrencyCode(value: unknown): value is CurrencyCode {
   return typeof value === 'string' && Object.hasOwn(CURRENCIES, value);
 }
+
+/**
+ * The notes people count cash in, largest first, in minor units. First launch offers
+ * them as "add" chips for the opening balance of the cash wallet. Keyed by every
+ * currency, so adding a currency without its denominations fails typecheck.
+ */
+export const DENOMINATIONS = {
+  VND: [500_000, 200_000, 100_000, 50_000, 20_000, 10_000],
+  USD: [10_000, 5_000, 2_000, 1_000, 500, 100],
+} as const satisfies Record<CurrencyCode, readonly number[]>;

@@ -1,13 +1,21 @@
-// First launch, step 1 (UX-DR26): language and currency radios. Picking a language
-// switches the UI immediately; nothing persists until setup completes (AD-18).
+// First launch, step 1 (UX-DR26, surface brief): the device language and VND already
+// chosen, each shown as a value card that opens a native picker sheet listing every
+// option from data (LANGUAGES, CURRENCIES). Picking a language switches the UI at
+// once; nothing persists until setup completes (AD-18).
+import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { CURRENCIES, type CurrencyCode } from '../../../../platform/format';
-import { useT, type Language } from '../../../../platform/i18n';
+import { LANGUAGES, useT, type Language } from '../../../../platform/i18n';
 import { PrimaryButton } from '../../../../ui/buttons';
-import { RadioGroup, RadioRow } from '../../../../ui/radio-row';
+import { PickerSheet, type PickerOption } from '../../../../ui/picker-sheet';
 import { useTheme } from '../../../../ui/theme';
-import { SetupHeading } from './setup-heading';
+import { SetupTitle, SetupTopBar } from './setup-heading';
+import { ValueCard } from './value-card';
+
+const CURRENCY_CODES = Object.keys(CURRENCIES) as CurrencyCode[];
+
+type Sheet = 'language' | 'currency' | null;
 
 export function LanguageCurrencyStep({
   language,
@@ -24,52 +32,80 @@ export function LanguageCurrencyStep({
 }) {
   const t = useT();
   const { colors, spacing, typography } = useTheme();
-  const languages: { value: Language; label: string }[] = [
-    { value: 'vi', label: t('finance.setup.languageName.vi') },
-    { value: 'en', label: t('finance.setup.languageName.en') },
-  ];
-  const currencies: { value: CurrencyCode; label: string }[] = [
-    { value: 'VND', label: t('finance.setup.currencyName.VND') },
-    { value: 'USD', label: t('finance.setup.currencyName.USD') },
-  ];
-  const groupLabel = [typography.label, { color: colors.inkSecondary, marginBottom: spacing[2] }];
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const close = () => setSheet(null);
+
+  // Language names are endonyms, the same in every UI language.
+  const languageName = (code: Language) => t(`finance.setup.languageName.${code}`);
+  const currencyName = (code: CurrencyCode) => t(`finance.setup.currencyName.${code}`);
+  const symbol = (code: CurrencyCode) => CURRENCIES[code].display[language].symbol;
+
+  const languageOptions: PickerOption<Language>[] = LANGUAGES.map((code) => ({
+    value: code,
+    glyph: code.toUpperCase(),
+    name: languageName(code),
+    accessibilityLabel: languageName(code),
+  }));
+  const currencyOptions: PickerOption<CurrencyCode>[] = CURRENCY_CODES.map((code) => ({
+    value: code,
+    glyph: symbol(code),
+    name: currencyName(code),
+    detail: code,
+    accessibilityLabel: t('finance.setup.currencyOptionSpoken', { name: currencyName(code), code }),
+  }));
 
   return (
     <View style={{ flex: 1 }} testID="setup.step1">
-      <ScrollView contentContainerStyle={{ padding: spacing.margin, paddingTop: spacing[5] }}>
-        <SetupHeading kicker={t('finance.setup.step1')} title={t('finance.setup.welcome')} />
-        <Text style={groupLabel}>{t('finance.setup.language')}</Text>
-        <RadioGroup label={t('finance.setup.language')}>
-          {languages.map((option, i) => (
-            <RadioRow
-              key={option.value}
-              label={option.label}
-              selected={language === option.value}
-              onPress={() => onLanguage(option.value)}
-              last={i === languages.length - 1}
-              testID={`setup.language.${option.value}`}
-            />
-          ))}
-        </RadioGroup>
-        <Text style={[groupLabel, { marginTop: spacing[4] }]}>{t('finance.setup.currency')}</Text>
-        <RadioGroup label={t('finance.setup.currency')}>
-          {currencies.map((option, i) => (
-            <RadioRow
-              key={option.value}
-              label={option.label}
-              detail={`${option.value} ${CURRENCIES[option.value].display[language].symbol}`}
-              selected={currency === option.value}
-              onPress={() => onCurrency(option.value)}
-              last={i === currencies.length - 1}
-              testID={`setup.currency.${option.value}`}
-            />
-          ))}
-        </RadioGroup>
-        <Text style={[typography.meta, { color: colors.inkSecondary, marginTop: spacing[2] }]}>{t('finance.setup.currencyHelp')}</Text>
+      <SetupTopBar step={1} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.margin, paddingBottom: spacing[5] }}>
+        <SetupTitle>{t('finance.setup.welcome')}</SetupTitle>
+        <View style={{ gap: spacing[3] }}>
+          <ValueCard
+            label={t('finance.setup.language')}
+            glyph={language.toUpperCase()}
+            name={languageName(language)}
+            accessibilityLabel={t('finance.setup.languageCard', { name: languageName(language) })}
+            onPress={() => setSheet('language')}
+            testID="setup.language"
+          />
+          <ValueCard
+            label={t('finance.setup.currency')}
+            glyph={symbol(currency)}
+            name={t('finance.setup.currencyOption', { name: currencyName(currency), code: currency })}
+            accessibilityLabel={t('finance.setup.currencyCard', { name: currencyName(currency), code: currency })}
+            onPress={() => setSheet('currency')}
+            testID="setup.currency"
+          />
+        </View>
+        <Text style={[typography.meta, { color: colors.inkSecondary, marginTop: spacing[3] }]}>{t('finance.setup.currencyHelp')}</Text>
       </ScrollView>
-      <View style={{ padding: spacing.margin, paddingBottom: spacing[5] }}>
+      <View style={{ paddingHorizontal: spacing.margin, paddingTop: spacing[3], paddingBottom: spacing[4] }}>
         <PrimaryButton label={t('finance.setup.next')} onPress={onNext} testID="setup.next" />
       </View>
+      <PickerSheet
+        visible={sheet === 'language'}
+        title={t('finance.setup.language')}
+        cancelLabel={t('finance.setup.cancel')}
+        closeLabel={t('finance.setup.close')}
+        options={languageOptions}
+        selected={language}
+        onSelect={onLanguage}
+        onClose={close}
+        testID="setup.languageSheet"
+        rowTestIDPrefix="setup.language"
+      />
+      <PickerSheet
+        visible={sheet === 'currency'}
+        title={t('finance.setup.currency')}
+        cancelLabel={t('finance.setup.cancel')}
+        closeLabel={t('finance.setup.close')}
+        options={currencyOptions}
+        selected={currency}
+        onSelect={onCurrency}
+        onClose={close}
+        testID="setup.currencySheet"
+        rowTestIDPrefix="setup.currency"
+      />
     </View>
   );
 }

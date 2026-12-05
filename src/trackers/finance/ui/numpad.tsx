@@ -7,6 +7,7 @@ import { Text, View } from 'react-native';
 
 import { decimalSeparator, type NumpadKey } from '../../../platform/format';
 import { useT, type Language } from '../../../platform/i18n';
+import { Icon } from '../../../ui/icons';
 import { TapTarget } from '../../../ui/tap-target';
 import { useTheme } from '../../../ui/theme';
 
@@ -34,7 +35,7 @@ export function Numpad({
     ['7', '8', '9'],
     [exponent === 0 ? '000' : 'decimal', '0', 'backspace'],
   ];
-  const glyph = (key: PadKey) => (key === 'decimal' ? decimalSeparator(language) : key === 'backspace' ? '⌫' : key);
+  const glyph = (key: Exclude<PadKey, 'backspace'>) => (key === 'decimal' ? decimalSeparator(language) : key);
   const label = (key: PadKey) =>
     key === 'backspace' ? t('finance.numpad.backspace') : key === 'decimal' ? t('finance.numpad.decimal') : key === '000' ? t('finance.numpad.thousand') : key;
 
@@ -60,7 +61,11 @@ export function Numpad({
               testID={`${testIDPrefix}.${key}`}
               style={{ flex: 1, height: KEY_HEIGHT, borderRadius: radius.md, backgroundColor: colors.surfaceSunken }}
             >
-              <Text style={[typography.numpad, { color: colors.inkPrimary }]}>{glyph(key)}</Text>
+              {key === 'backspace' ? (
+                <Icon name="backspace" color={colors.inkPrimary} size={26} />
+              ) : (
+                <Text style={[typography.numpad, { color: colors.inkPrimary }]}>{glyph(key)}</Text>
+              )}
             </TapTarget>
           ))}
         </View>
