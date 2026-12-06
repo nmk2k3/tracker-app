@@ -6,10 +6,14 @@ export type SymbolPlacement = 'prefix' | 'suffix';
 
 export type CurrencyDisplay = { symbol: string; placement: SymbolPlacement };
 
+/** The round flag mark drawn beside a currency (src/ui/flag.tsx). */
+export type FlagId = 'vn' | 'us';
+
 export type Currency = {
   code: string;
   exponent: number;
   display: Record<Language, CurrencyDisplay>;
+  flag: FlagId;
 };
 
 export const CURRENCIES = {
@@ -17,11 +21,13 @@ export const CURRENCIES = {
     code: 'VND',
     exponent: 0,
     display: { vi: { symbol: '₫', placement: 'suffix' }, en: { symbol: '₫', placement: 'prefix' } },
+    flag: 'vn',
   },
   USD: {
     code: 'USD',
     exponent: 2,
     display: { vi: { symbol: 'US$', placement: 'suffix' }, en: { symbol: '$', placement: 'prefix' } },
+    flag: 'us',
   },
 } as const satisfies Record<string, Currency>;
 
@@ -32,3 +38,4 @@ export const DEFAULT_CURRENCY: CurrencyCode = 'VND';
 export function isCurrencyCode(value: unknown): value is CurrencyCode {
   return typeof value === 'string' && Object.hasOwn(CURRENCIES, value);
 }
+

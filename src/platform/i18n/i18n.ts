@@ -10,6 +10,18 @@ import { type Language } from './device-language';
 
 export const LANGUAGES: readonly Language[] = ['vi', 'en'];
 
+/** The drawn landmarks a language can be shown with; each id has a sketch in src/ui. */
+export type LandmarkId = 'one-pillar-pagoda' | 'big-ben';
+
+/**
+ * Each language's first-launch tile illustration: a landmark from a place the language
+ * is spoken. Keyed by every language, so adding one without its landmark fails typecheck.
+ */
+export const LANGUAGE_LANDMARKS = {
+  vi: 'one-pillar-pagoda',
+  en: 'big-ben',
+} as const satisfies Record<Language, LandmarkId>;
+
 export const i18n = createInstance();
 i18n.use(initReactI18next);
 

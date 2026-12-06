@@ -2,7 +2,9 @@
 import 'react-native-get-random-values';
 
 import { Stack } from 'expo-router';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { applyStoredCurrency, refreshSetupStatus, useSetupDone } from '@/core/app/app-settings';
 import { getSetting } from '@/core/app/setting-commands';
 import { deviceLanguage, initI18n, resolveLanguage, setLanguage } from '@/platform/i18n';
 import { seedFinance } from '@/trackers/finance/app/ensure-seeded';
@@ -14,28 +16,50 @@ import { resolveThemePreference, setThemePreference, ThemeProvider, useTheme } f
 initI18n(deviceLanguage());
 
 // Module seeding (AD-18), run by the gate after migrations in the same startup attempt,
-// then the user's stored language and theme. An unknown stored language keeps the device
-// language; an unknown stored theme follows the OS scheme.
+// then the user's stored language, theme and currency, and whether first launch is done.
+// An unknown stored language keeps the device language; an unknown stored theme follows
+// the OS scheme; an absent or unknown currency keeps VND.
 function seedModules() {
   seedFinance();
   const language = getSetting('core.language');
   setLanguage(resolveLanguage(language.ok ? language.value : null, deviceLanguage()));
   const theme = getSetting('core.theme');
   setThemePreference(resolveThemePreference(theme.ok ? theme.value : null));
+  applyStoredCurrency();
+  refreshSetupStatus();
 }
 
+// First launch shows iff `core.setupDoneAt` is absent (AD-18): only one of the two
+// branches is reachable, and when the guard flips expo-router redirects to the other.
 function Routes() {
   const { colors } = useTheme();
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surfaceBase } }} />;
+  const setupDone = useSetupDone();
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surfaceBase } }}>
+      <Stack.Protected guard={setupDone}>
+        <Stack.Screen name="(tabs)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!setupDone}>
+        {/* Reached only by the launch guard, never pushed: appears in place, no entry slide. */}
+        <Stack.Screen name="setup" options={{ animation: 'none' }} />
+      </Stack.Protected>
+    </Stack>
+  );
 }
 
 // AD-19: no route renders until the database is open, migrated and seeded.
+// expo-router's own SafeAreaProvider starts without metrics on native; this one is seeded
+// with the window's metrics, so `useSafeAreaInsets()` is right on the very first frame and
+// nothing lays out under the status bar and then snaps down. It replaces the outer
+// provider's values for the whole tree rather than adding a second source.
 export default function RootLayout() {
   return (
-    <ThemeProvider>
-      <DatabaseGate init={seedModules}>
-        <Routes />
-      </DatabaseGate>
-    </ThemeProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <ThemeProvider>
+        <DatabaseGate init={seedModules}>
+          <Routes />
+        </DatabaseGate>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }

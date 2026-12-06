@@ -13,6 +13,8 @@
     "trackerPrivacyLocked": "Không thể đổi quyền riêng tư của mục này.",
     "trackerNotFound": "Mục theo dõi này không còn nữa.",
     "settingKeyUnknown": "Cài đặt này không có sẵn.",
+    "settingReadOnly": "Không thể đổi cài đặt này.",
+    "setupAlreadyDone": "Ứng dụng đã được thiết lập rồi.",
     "money": {
       "sign": {
         "expense": "chi",
@@ -74,6 +76,56 @@
         "5": "Thứ Sáu",
         "6": "Thứ Bảy"
       }
+    }
+  },
+  "finance": {
+    "wallet": {
+      "cash": "Tiền mặt"
+    },
+    "walletType": {
+      "cash": "Tiền mặt",
+      "bank": "Ngân hàng",
+      "ewallet": "Ví điện tử"
+    },
+    "languageUnknown": "Ngôn ngữ này chưa có sẵn.",
+    "currencyUnknown": "Tiền tệ này chưa có sẵn.",
+    "openingBalanceInvalid": "Số tiền này chưa hợp lệ.",
+    "startDateInvalid": "Ngày này chưa hợp lệ.",
+    "startDateInFuture": "Hãy chọn hôm nay hoặc một ngày trước đó.",
+    "setupFailed": "Chưa lưu được. Thử lại.",
+    "setup": {
+      "stepCountSpoken": "Bước {{current}} trên {{total}}",
+      "welcome": "Chào bạn, bắt đầu thôi",
+      "language": "Ngôn ngữ",
+      "currency": "Tiền tệ",
+      "moreLanguages": "Ngôn ngữ khác",
+      "currencyOptionSpoken": "{{name}}, {{code}}",
+      "cancel": "Hủy",
+      "close": "Đóng",
+      "currencyHelp": "Dùng cho mọi ví. Dữ liệu chỉ lưu trên điện thoại này.",
+      "next": "Tiếp",
+      "cashQuestion": "Trong ví đang có bao nhiêu tiền mặt?",
+      "currencyFromToday": "{{code}} · Tính từ hôm nay",
+      "done": "Xong",
+      "skip": "Bỏ qua",
+      "back": "Quay lại",
+      "languageName": {
+        "vi": "Tiếng Việt",
+        "en": "English"
+      },
+      "currencyName": {
+        "VND": "Việt Nam đồng",
+        "USD": "Đô la Mỹ"
+      }
+    },
+    "numpad": {
+      "backspace": "Xóa",
+      "decimal": "Dấu thập phân",
+      "thousand": "Ba số không",
+      "clear": "Xóa hết"
+    },
+    "home": {
+      "empty": "Ghi khoản đầu tiên"
     }
   }
 }
