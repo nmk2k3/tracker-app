@@ -1,33 +1,42 @@
 // Blocking screen shown when the database cannot be opened or migrated (AD-19).
-// i18next arrives with Story 1.3; this screen reads its keys from the locale files
-// directly so it still works when the language setting in the database is unreachable.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+// i18next is initialised with the device language before the gate runs, so this
+// screen renders in that language even when the stored `core.language` is unreachable.
+// It renders before the database, so its theme is the OS scheme only, never `core.theme`.
+import { StyleSheet, Text, View } from 'react-native';
 
-import en from '../../locales/en.json';
-import vi from '../../locales/vi.json';
-import { deviceLanguage } from '../platform/i18n/device-language';
-
-const STRINGS = { vi: vi.core.dbError, en: en.core.dbError };
+import { useT } from '../platform/i18n';
+import { TapTarget } from './tap-target';
+import { ThemeProvider, useOsTheme } from './theme';
 
 export function DatabaseErrorScreen({ onRetry }: { onRetry: () => void }) {
-  const t = STRINGS[deviceLanguage()];
+  const t = useT();
+  const { colors, radius, spacing, typography } = useOsTheme();
+  const retry = t('core.dbError.retry');
   return (
-    <View style={styles.container} testID="core.dbError">
-      <Text accessibilityRole="header" style={styles.title}>
-        {t.title}
-      </Text>
-      <Text style={styles.body}>{t.body}</Text>
-      <Pressable accessibilityRole="button" onPress={onRetry} style={styles.button} testID="core.dbError.retry">
-        <Text style={styles.buttonLabel}>{t.retry}</Text>
-      </Pressable>
-    </View>
+    <ThemeProvider preference="system">
+      <View
+        style={[styles.container, { backgroundColor: colors.surfaceBase, padding: spacing[5], gap: spacing[4] }]}
+        testID="core.dbError"
+      >
+        <Text accessibilityRole="header" style={[typography.title, styles.center, { color: colors.inkPrimary }]}>
+          {t('core.dbError.title')}
+        </Text>
+        <Text style={[typography.body, styles.center, { color: colors.inkSecondary }]}>{t('core.dbError.body')}</Text>
+        <TapTarget
+          accessibilityRole="button"
+          accessibilityLabel={retry}
+          onPress={onRetry}
+          style={{ backgroundColor: colors.accent, borderRadius: radius.md, paddingHorizontal: spacing[5] }}
+          testID="core.dbError.retry"
+        >
+          <Text style={[typography.label, { color: colors.onAccent }]}>{retry}</Text>
+        </TapTarget>
+      </View>
+    </ThemeProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
-  title: { fontSize: 20, fontWeight: '600', textAlign: 'center' },
-  body: { fontSize: 16, textAlign: 'center' },
-  button: { minHeight: 48, minWidth: 48, paddingHorizontal: 24, justifyContent: 'center' },
-  buttonLabel: { fontSize: 16, fontWeight: '600' },
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { textAlign: 'center' },
 });

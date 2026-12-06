@@ -1,0 +1,5 @@
+# The tab-icon gate (npm run check:icons) compares bytes, so generated icons must not
+# be rewritten with CRLF on checkout.
+assets/tab-icons/**/*.xml text eol=lf
+tools/gate-fixtures/icons/**/*.xml text eol=lf
+*.png binary

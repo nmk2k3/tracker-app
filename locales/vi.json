@@ -1,5 +1,9 @@
 {
   "core": {
+    "appName": "Trabit",
+    "nav": {
+      "home": "Trang chủ"
+    },
     "dbError": {
       "title": "Chưa mở được dữ liệu",
       "body": "Đã có lỗi khi mở dữ liệu. Hãy thử lại.",
@@ -8,6 +12,68 @@
     "trackerNameRequired": "Hãy đặt tên cho mục theo dõi.",
     "trackerPrivacyLocked": "Không thể đổi quyền riêng tư của mục này.",
     "trackerNotFound": "Mục theo dõi này không còn nữa.",
-    "settingKeyUnknown": "Cài đặt này không có sẵn."
+    "settingKeyUnknown": "Cài đặt này không có sẵn.",
+    "money": {
+      "sign": {
+        "expense": "chi",
+        "income": "thu",
+        "negative": "âm"
+      },
+      "spoken": {
+        "signed": "{{sign}} {{amount}} {{currency}}",
+        "unsigned": "{{amount}} {{currency}}"
+      },
+      "currency": {
+        "VND_one": "đồng",
+        "VND_other": "đồng",
+        "USD_one": "đô la Mỹ",
+        "USD_other": "đô la Mỹ"
+      }
+    },
+    "format": {
+      "date": {
+        "short": "{{day}}/{{month}}",
+        "long": "{{weekday}}, ngày {{day}} tháng {{month}} năm {{year}}"
+      },
+      "month": {
+        "short": {
+          "1": "thg 1",
+          "2": "thg 2",
+          "3": "thg 3",
+          "4": "thg 4",
+          "5": "thg 5",
+          "6": "thg 6",
+          "7": "thg 7",
+          "8": "thg 8",
+          "9": "thg 9",
+          "10": "thg 10",
+          "11": "thg 11",
+          "12": "thg 12"
+        },
+        "long": {
+          "1": "tháng 1",
+          "2": "tháng 2",
+          "3": "tháng 3",
+          "4": "tháng 4",
+          "5": "tháng 5",
+          "6": "tháng 6",
+          "7": "tháng 7",
+          "8": "tháng 8",
+          "9": "tháng 9",
+          "10": "tháng 10",
+          "11": "tháng 11",
+          "12": "tháng 12"
+        }
+      },
+      "weekday": {
+        "0": "Chủ nhật",
+        "1": "Thứ Hai",
+        "2": "Thứ Ba",
+        "3": "Thứ Tư",
+        "4": "Thứ Năm",
+        "5": "Thứ Sáu",
+        "6": "Thứ Bảy"
+      }
+    }
   }
 }

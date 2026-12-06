@@ -5,15 +5,27 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 // eslint-disable-next-line import/no-restricted-paths -- the test of the root route itself
 import RootLayout from '../../app/_layout';
-import { tracker } from '../core/infra/schema';
+import { setting, tracker } from '../core/infra/schema';
 import type { AppDatabase } from '../platform/db';
 import { setDatabase } from '../platform/db/database';
+import { newId, nowIso } from '../platform/db/ids';
 import { openMigratedTestDatabase, type NodeDatabase } from '../platform/db/node';
+import { currentLanguage, i18n } from '../platform/i18n';
+import { getThemePreference, setThemePreference } from './theme';
 
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'en-US' }] }));
+let mockDeviceTag = 'en-US';
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: mockDeviceTag }] }));
+// The OS scheme is light throughout.
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => 'light' }));
+let mockStackOptions: { contentStyle?: { backgroundColor?: string } } | undefined;
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
-  return { Stack: () => <Text testID="stack">stack</Text> };
+  return {
+    Stack: ({ screenOptions }: { screenOptions: typeof mockStackOptions }) => {
+      mockStackOptions = screenOptions;
+      return <Text testID="stack">stack</Text>;
+    },
+  };
 });
 jest.mock('../platform/db/expo', () => ({ startAppDatabase: jest.fn() }));
 // Fault injection for seeding: the real seed unless a test says otherwise.
@@ -32,10 +44,18 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  mockDeviceTag = 'en-US';
+  setThemePreference('system');
   db.$client.close();
   setDatabase(null);
   jest.clearAllMocks();
 });
+
+const storeSetting = (key: string, value: string) => {
+  const now = nowIso();
+  db.insert(setting).values({ id: newId(), key, value, createdAt: now, updatedAt: now }).run();
+};
+const storeLanguage = (value: string) => storeSetting('core.language', value);
 
 const financeTrackers = () => db.select().from(tracker).all().filter((t) => t.moduleKey === 'finance');
 
@@ -86,5 +106,55 @@ describe('RootLayout', () => {
     expect(startAppDatabase).toHaveBeenCalledTimes(1);
     expect(financeTrackers()).toHaveLength(1);
     consoleError.mockRestore();
+  });
+
+  // AD-12: i18n runs in the device language from module load, then the stored language wins.
+  it('initialises i18n in the device language before the gate runs', () => {
+    expect(i18n.isInitialized).toBe(true);
+    expect(currentLanguage()).toBe('en');
+  });
+
+  it.each([
+    ['vi-VN', 'en', 'en'],
+    ['en-US', 'vi', 'vi'],
+    ['vi-VN', 'fr', 'vi'],
+    ['en-US', null, 'en'],
+  ])('on a %s device with stored core.language %s, the UI language is %s after startup', async (tag, stored, expected) => {
+    mockDeviceTag = tag;
+    if (stored) storeLanguage(stored);
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.getByTestId('stack')).toBeTruthy();
+    expect(currentLanguage()).toBe(expected);
+  });
+
+  it.each([
+    ['dark', 'dark'],
+    ['light', 'light'],
+    ['system', 'system'],
+    ['sepia', 'system'],
+    [null, 'system'],
+  ])('applies stored core.theme %p as the %s preference after seeding', async (stored, expected) => {
+    if (stored) storeSetting('core.theme', stored);
+    let resolve!: (db: AppDatabase) => void;
+    startAppDatabase.mockReturnValueOnce(new Promise<AppDatabase>((res) => (resolve = res)));
+    await render(<RootLayout />);
+    expect(getThemePreference()).toBe('system');
+    await act(async () => resolve(db));
+    expect(screen.getByTestId('stack')).toBeTruthy();
+    expect(getThemePreference()).toBe(expected);
+  });
+
+  it.each([
+    ['dark', '#1A1917'],
+    ['system', '#FBF8F1'],
+  ])('on a light OS, stored core.theme %s reaches screens as background %s', async (stored, background) => {
+    storeSetting('core.theme', stored);
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.getByTestId('stack')).toBeTruthy();
+    expect(mockStackOptions?.contentStyle?.backgroundColor).toBe(background);
   });
 });
