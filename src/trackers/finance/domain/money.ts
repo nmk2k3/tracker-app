@@ -9,3 +9,8 @@ export const MAX_AMOUNT_MINOR = 999_999_999_999;
 export function isValidOpeningBalance(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= MAX_AMOUNT_MINOR;
 }
+
+/** Entry and transfer amounts are whole minor units, 0 < amount ≤ MAX_AMOUNT_MINOR (AD-5). */
+export function isValidAmount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= MAX_AMOUNT_MINOR;
+}

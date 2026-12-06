@@ -125,7 +125,34 @@
       "clear": "Clear all"
     },
     "home": {
-      "empty": "Log your first entry"
+      "empty": "Log your first entry",
+      "emptyLine": "This page is still blank.",
+      "add": "New entry"
+    },
+    "amountInvalid": "That amount isn't valid.",
+    "noteTooLong": "Notes can be up to 100 characters.",
+    "dateInvalid": "That date isn't valid.",
+    "dateInFuture": "Pick today or an earlier day.",
+    "walletNotFound": "That wallet isn't there anymore.",
+    "walletArchived": "That wallet is put away. Reopen it to log here.",
+    "walletBeforeStart": "That day is before the wallet starts.",
+    "categoryNotFound": "That category isn't there anymore.",
+    "saveFailed": "Couldn't save. Try again.",
+    "category": {
+      "food": "Food",
+      "transport": "Transport",
+      "shopping": "Shopping",
+      "bills": "Bills",
+      "entertainment": "Entertainment",
+      "salary": "Salary / Income",
+      "other": "Other"
+    },
+    "entry": {
+      "amountSpoken": "Amount, {{amount}}",
+      "categories": "Category",
+      "incomeCategory": "{{name}}, income",
+      "save": "Save",
+      "saved": "Saved"
     }
   }
 }

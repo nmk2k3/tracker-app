@@ -2,6 +2,7 @@
 // database gate, and the gate must finish migrations and module seeding (AD-18) first.
 // Lives here, not in app/, so expo-router does not treat it as a route.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 
 // eslint-disable-next-line import/no-restricted-paths -- the test of the root route itself
 import RootLayout from '../../app/_layout';
@@ -13,7 +14,9 @@ import { openMigratedTestDatabase, type NodeDatabase } from '../platform/db/node
 import { appCurrencyCode, configureFormat } from '../platform/format';
 import { currentLanguage, i18n } from '../platform/i18n';
 import { resetSetupStatus } from '../core/app/app-settings';
-import { getThemePreference, setThemePreference } from './theme';
+import { sheetOptions } from './sheet-options';
+import { resetToasts, showToast } from './toast';
+import { getThemePreference, setThemePreference, themeFor } from './theme';
 
 let mockDeviceTag = 'en-US';
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: mockDeviceTag }] }));
@@ -205,5 +208,43 @@ describe('RootLayout', () => {
     expect(screen.getByTestId('screen.(tabs)')).toBeTruthy();
     expect(screen.queryByTestId('screen.setup')).toBeNull();
     expect(appCurrencyCode()).toBe('USD');
+  });
+
+  it('after setup, registers the entry sheet as a form sheet that does not slide under Reduce Motion', async () => {
+    storeSetting('core.setupDoneAt', '2026-12-03T02:00:00.000Z');
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.getByTestId('screen.entry')).toBeTruthy();
+    // Motion counts as reduced until the OS answers; jest-expo answers false.
+    expect(mockScreenOptions.entry).toEqual({ ...sheetOptions(themeFor('light')) });
+  });
+
+  it('with Reduce Motion on, the entry sheet appears without sliding', async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true);
+    storeSetting('core.setupDoneAt', '2026-12-03T02:00:00.000Z');
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(mockScreenOptions.entry).toEqual({ ...sheetOptions(themeFor('light')), animation: 'none' });
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(false);
+  });
+
+  it('mounts the toast host at the root, so a toast shows over every route', async () => {
+    storeSetting('core.setupDoneAt', '2026-12-03T02:00:00.000Z');
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.queryByTestId('toast.message')).toBeNull();
+    await act(async () => showToast('Đã lưu'));
+    expect(screen.getByTestId('toast.message')).toHaveTextContent('Đã lưu');
+    await act(async () => resetToasts());
+  });
+
+    it('keeps the entry sheet unreachable before setup', async () => {
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.queryByTestId('screen.entry')).toBeNull();
   });
 });

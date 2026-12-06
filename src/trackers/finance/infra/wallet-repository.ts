@@ -26,6 +26,11 @@ export function findWalletByKey(tx: Transaction, key: string): Wallet | null {
   return tx.select().from(finWallet).where(and(eq(finWallet.key, key), isNull(finWallet.deletedAt))).get() ?? null;
 }
 
+/** A live wallet by id (archived ones included); null when absent or tombstoned. */
+export function findWalletById(tx: Transaction, id: string): Wallet | null {
+  return tx.select().from(finWallet).where(and(eq(finWallet.id, id), isNull(finWallet.deletedAt))).get() ?? null;
+}
+
 /** Every live wallet, archived ones included, oldest first. */
 export function listWallets(tx: Transaction): Wallet[] {
   return tx.select().from(finWallet).where(isNull(finWallet.deletedAt)).orderBy(asc(finWallet.createdAt), asc(finWallet.id)).all();

@@ -125,7 +125,34 @@
       "clear": "Xóa hết"
     },
     "home": {
-      "empty": "Ghi khoản đầu tiên"
+      "empty": "Ghi khoản đầu tiên",
+      "emptyLine": "Trang này còn trống.",
+      "add": "Ghi khoản mới"
+    },
+    "amountInvalid": "Số tiền này chưa hợp lệ.",
+    "noteTooLong": "Ghi chú dài tối đa 100 ký tự.",
+    "dateInvalid": "Ngày này chưa hợp lệ.",
+    "dateInFuture": "Hãy chọn hôm nay hoặc một ngày trước đó.",
+    "walletNotFound": "Ví này không còn nữa.",
+    "walletArchived": "Ví này đang được cất đi. Mở lại ví để ghi tiếp.",
+    "walletBeforeStart": "Ngày này trước ngày bắt đầu của ví.",
+    "categoryNotFound": "Danh mục này không còn nữa.",
+    "saveFailed": "Chưa lưu được. Thử lại.",
+    "category": {
+      "food": "Ăn uống",
+      "transport": "Đi lại",
+      "shopping": "Mua sắm",
+      "bills": "Hóa đơn",
+      "entertainment": "Giải trí",
+      "salary": "Lương / Thu nhập",
+      "other": "Khác"
+    },
+    "entry": {
+      "amountSpoken": "Số tiền, {{amount}}",
+      "categories": "Danh mục",
+      "incomeCategory": "{{name}}, khoản thu",
+      "save": "Lưu",
+      "saved": "Đã lưu"
     }
   }
 }

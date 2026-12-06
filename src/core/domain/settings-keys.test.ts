@@ -50,9 +50,10 @@ describe('settings keys (AD-9)', () => {
   });
 });
 
-describe('read-only setting keys (AD-5)', () => {
-  it('locks only core.currency', () => {
-    expect([...READ_ONLY_SETTING_KEYS]).toEqual(['core.currency']);
+describe('read-only setting keys (AD-5, AD-9)', () => {
+  it('locks core.currency and finance.lastWalletId, nothing else', () => {
+    expect([...READ_ONLY_SETTING_KEYS]).toEqual(['core.currency', 'finance.lastWalletId']);
+    expect(isReadOnlySettingKey('finance.lastWalletId')).toBe(true);
     expect(isReadOnlySettingKey('core.currency')).toBe(true);
     expect(isReadOnlySettingKey('core.language')).toBe(false);
   });

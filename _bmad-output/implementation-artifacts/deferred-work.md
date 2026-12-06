@@ -39,3 +39,15 @@
 - source_spec: `.impeccable/surfaces/src-trackers-finance-ui-setup.md`
   summary: Capture and review the redesigned setup on iOS (step 1, step 2, currency picker sheet) to verify safe areas, Dynamic Type, the balanced title and the page sheet's leading Cancel.
   evidence: All Impeccable reviews ran on Android emulator captures only; there is no Mac and no iOS build yet. Needs a user-run EAS build (simulator build plus Appetize, or a device).
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-5-log-entry.md`
+  summary: The entry sheet disables Lưu with no explanation when no active wallet exists.
+  evidence: maybe-false, medium if true. Unreachable in Story 1.5 (wallets cannot be archived or deleted yet); settle it in Epic 3 by archiving every wallet and opening the sheet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-5-log-entry.md`
+  summary: `upsertDefaultCategories` re-creates a default category the user deleted (it only sees live rows).
+  evidence: maybe-false, medium if true. Category delete arrives in Story 4.4; settle it by deleting a default category there and restarting the app.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-5-log-entry.md`
+  summary: Nothing yet stops the `other` fallback category from being archived, which would make every save without a category fail.
+  evidence: maybe-false, medium if true. AD-10 makes the Story 4.4 archive command reject it; verify that story adds the guard and a test.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-5-log-entry.md`
+  summary: Entry-sheet amount changes, the inline error and the "Đã lưu" toast rely on Android live regions; VoiceOver on iOS may announce none of them.
+  evidence: maybe-false, medium if true. Needs an iOS device or simulator run with VoiceOver (iOS captures are already deferred).

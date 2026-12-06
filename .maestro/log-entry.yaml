@@ -1,0 +1,51 @@
+# Story 1.5 (TC-3, TEA P1-017): log an expense from Home in three taps (add, category,
+# save); amount keystrokes don't count. Starts from a fresh install and completes first
+# launch with Skip, so Home opens on today with the cash wallet.
+appId: app.trabit
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "setup.next"
+- tapOn:
+    id: "setup.skip"
+- assertVisible:
+    id: "home.empty"
+# Tap 1: the add-button.
+- tapOn:
+    id: "home.add"
+- assertVisible:
+    id: "entry.sheet"
+# Amount keystrokes (not counted): 25000.
+- tapOn:
+    id: "entry.numpad.2"
+- tapOn:
+    id: "entry.numpad.5"
+- tapOn:
+    id: "entry.numpad.000"
+- assertVisible:
+    id: "entry.amount"
+    text: ".*25.000.*"
+# Tap 2: the category.
+- tapOn:
+    id: "entry.category.food"
+# Tap 3: save.
+- tapOn:
+    id: "entry.save"
+- assertVisible:
+    id: "toast.message"
+- assertNotVisible:
+    id: "entry.sheet"
+# The first entry hides the empty state; the add-button stays.
+- assertNotVisible:
+    id: "home.empty"
+- assertVisible:
+    id: "home.add"
+# The entry persisted: after a relaunch (state kept) Home still has it.
+- launchApp:
+    clearState: false
+    stopApp: true
+- assertNotVisible:
+    id: "home.empty"
+- assertVisible:
+    id: "home.add"

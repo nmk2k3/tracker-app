@@ -30,3 +30,24 @@ export function isWalletType(value: unknown): value is WalletType {
 export function walletLabelKey(wallet: Pick<Wallet, 'key' | 'name'>): string | null {
   return wallet.name === null && wallet.key !== null ? `finance.wallet.${wallet.key}` : null;
 }
+
+/** Neither archived nor deleted: can take new entries and be the default wallet. */
+export function isWalletActive(wallet: Pick<Wallet, 'archivedAt' | 'deletedAt'>): boolean {
+  return wallet.archivedAt === null && wallet.deletedAt === null;
+}
+
+/**
+ * The entry sheet's (and transfer "From") wallet (AD-9): the last-used wallet if it is
+ * still active, otherwise the oldest active wallet; null when no wallet is active.
+ */
+export function resolveDefaultWallet<T extends Pick<Wallet, 'id' | 'archivedAt' | 'deletedAt' | 'createdAt'>>(
+  wallets: readonly T[],
+  lastWalletId: string | null,
+): T | null {
+  const active = wallets.filter(isWalletActive);
+  const last = lastWalletId === null ? undefined : active.find((wallet) => wallet.id === lastWalletId);
+  if (last) return last;
+  return (
+    [...active].sort((a, b) => (a.createdAt === b.createdAt ? (a.id < b.id ? -1 : 1) : a.createdAt < b.createdAt ? -1 : 1))[0] ?? null
+  );
+}

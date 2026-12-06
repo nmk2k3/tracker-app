@@ -9,7 +9,10 @@ import { getSetting } from '@/core/app/setting-commands';
 import { deviceLanguage, initI18n, resolveLanguage, setLanguage } from '@/platform/i18n';
 import { seedFinance } from '@/trackers/finance/app/ensure-seeded';
 import { DatabaseGate } from '@/ui/database-gate';
+import { sheetOptions } from '@/ui/sheet-options';
 import { resolveThemePreference, setThemePreference, ThemeProvider, useTheme } from '@/ui/theme';
+import { ToastHost } from '@/ui/toast';
+import { useReduceMotion } from '@/ui/use-reduce-motion';
 
 // AD-12: i18n starts synchronously in the device language, so even the database error
 // screen is translated; the stored `core.language` is applied once the database is up.
@@ -31,19 +34,26 @@ function seedModules() {
 
 // First launch shows iff `core.setupDoneAt` is absent (AD-18): only one of the two
 // branches is reachable, and when the guard flips expo-router redirects to the other.
+// The entry sheet is a form sheet over Home (UX-DR34) that does not slide under Reduce
+// Motion. The toast host sits above every route, so "Đã lưu" outlives the closed sheet.
 function Routes() {
-  const { colors } = useTheme();
+  const theme = useTheme();
   const setupDone = useSetupDone();
+  const reduceMotion = useReduceMotion();
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surfaceBase } }}>
-      <Stack.Protected guard={setupDone}>
-        <Stack.Screen name="(tabs)" />
-      </Stack.Protected>
-      <Stack.Protected guard={!setupDone}>
-        {/* Reached only by the launch guard, never pushed: appears in place, no entry slide. */}
-        <Stack.Screen name="setup" options={{ animation: 'none' }} />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.surfaceBase } }}>
+        <Stack.Protected guard={setupDone}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="entry" options={{ ...sheetOptions(theme), ...(reduceMotion ? { animation: 'none' } : {}) }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!setupDone}>
+          {/* Reached only by the launch guard, never pushed: appears in place, no entry slide. */}
+          <Stack.Screen name="setup" options={{ animation: 'none' }} />
+        </Stack.Protected>
+      </Stack>
+      <ToastHost />
+    </>
   );
 }
 
