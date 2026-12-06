@@ -2,7 +2,7 @@
 name: Trabit
 description: Fast, forgiving personal finance notebook for mobile. Clean bullet-journal layout, readable type, honest numbers. Light and dark.
 status: final
-updated: 2026-11-30
+updated: 2026-12-05
 sources:
   - ../../briefs/brief-tracker-app-2026-11-29/brief.md
   - ../../briefs/brief-tracker-app-2026-11-29/addendum.md
@@ -128,6 +128,38 @@ components:
     typography: '{typography.numpad}'
     background: '{colors.surface-sunken}'
     rounded: '{rounded.md}'
+    bareBackground: 'none'
+  pill-button:
+    height: 48px
+    rounded: '{rounded.full}'
+    background: '{colors.accent}'
+    text: '{colors.on-accent}'
+    typography: '{typography.label}'
+  round-button:
+    size: 56px
+    rounded: '{rounded.full}'
+    background: '{colors.accent}'
+    icon: '{colors.on-accent}'
+  language-tile:
+    minHeight: 140px
+    rounded: '{rounded.lg}'
+    background: '{colors.surface-raised}'
+    border: '{colors.border-hairline}'
+    selectedBorder: '{colors.accent}'
+    badge: '{colors.accent}'
+    typography: '{typography.body}'
+  currency-chip:
+    height: 40px
+    rounded: '{rounded.full}'
+    background: '{colors.surface-raised}'
+    border: '{colors.border-hairline}'
+    selectedBackground: '{colors.ink-primary}'
+    selectedText: '{colors.surface-base}'
+    typography: '{typography.label}'
+  illustration:
+    stroke: '{colors.ink-primary}'
+    wash: '{colors.empty-day}'
+    washOpacity: '0.26 light / 0.20 dark'
   add-button:
     size: 56px
     rounded: '{rounded.full}'
@@ -233,7 +265,7 @@ components:
 
 Trabit is a notebook for money, not a dashboard. The bullet-journal identity the founder loves (dot grid, collections, a month grid you fill in) is carried by **layout**: generous margins, a faint dot grid on primary canvases, entries ruled like lines on a page, signifier-like markers on the calendar. It is never carried by handwriting fonts. Type is clean and fully legible, including Vietnamese diacritics.
 
-The posture is calm, honest, and quick. Big numbers first, details on tap (borrowed from banking apps). No ads, no badges, no decorative illustration competing with the figures. The app should feel like it opens to a fresh page: the user is never behind; there is just a page with some blank days.
+The posture is calm, honest, and quick. Big numbers first, details on tap (borrowed from banking apps). No ads, no badges, no decorative illustration competing with the figures. The one exception is first-launch setup, which opens like the first page of a friend's notebook: a few pen-sketched landmarks and drawn flags to tap (see Illustration, Flags, Motion), never on a screen that shows money. The app should feel like it opens to a fresh page: the user is never behind; there is just a page with some blank days.
 
 Light mode is warm paper; dark mode is deep ink on the same structure. Both are first-class and follow the system setting by default.
 
@@ -250,10 +282,10 @@ The palette is paper, ink, and three working colors. All hex values are `[ASSUMP
 - **Sunken (`{colors.surface-sunken}`)**: numpad keys, bar tracks, inactive fills.
 - **Ink (`{colors.ink-primary}`, `{colors.ink-secondary}`)**: all text and icons. Secondary ink for labels, dates, and meta.
 - **Dot grid (`{colors.dot-grid}`)**: 1px dots at `{spacing.dot-grid-pitch}`. Decorative only; never sits behind numbers inside cards or sheets.
-- **Accent, ink blue (`{colors.accent}`)**: the primary action only (the add button, Save, selected category chip, focus ring, links). Never used for data.
+- **Accent, ink blue (`{colors.accent}`)**: the primary action only (the add button, Save, selected category chip, focus ring, links; on setup also the selected language tile's ring and check badge, Next and the round check). Never used for data.
 - **Income (`{colors.income}`) and Expense (`{colors.expense}`)**: used only on amounts and chart marks. Amounts also carry a sign (`+` / `−`), so color is never the only signal.
 - **Transfer (`{colors.transfer}`)**: neutral ink; transfers are neither income nor spending and must not look like either.
-- **Empty day (`{colors.empty-day}` on `{colors.empty-day-fill}`)**: amber marker for days with no entries in the calendar grid. Inviting, not alarming: this is not an error color.
+- **Empty day (`{colors.empty-day}` on `{colors.empty-day-fill}`)**: amber marker for days with no entries in the calendar grid. Inviting, not alarming: this is not an error color. The same amber, at low opacity, is the single wash colour of the setup sketches (see Illustration).
 - **Danger (`{colors.danger}`)**: destructive actions only (the Delete button in entry-sheet / transfer-sheet edit mode, and deleting a wallet or category that has no entries). Shares the expense hue; the context (a confirm dialog) disambiguates.
 
 Contrast targets (WCAG AA): `ink-primary`, `ink-secondary`, `income`, `expense`, `accent` on `surface-base` and `surface-raised` ≥ 4.5:1 in both modes; `empty-day` marker ≥ 3:1 against `empty-day-fill` (non-text). Measured on the drafted values: light text pairs 5.3–16.8:1, dark text pairs 6.0–14.7:1, `on-accent` on `accent` 6.9:1 (light) / 7.6:1 (dark), empty-day marker 3.2:1 (light) / 6.6:1 (dark). Re-check if any hex changes.
@@ -293,9 +325,31 @@ Flat. Depth comes from tone (`surface-base` → `surface-raised`). The only shad
 - `{rounded.sm}` (6px): calendar day cells, small tags.
 - `{rounded.md}` (12px): cards, numpad keys, buttons.
 - `{rounded.lg}` (20px): top corners of bottom sheets.
-- `{rounded.full}`: chips and the add button only.
+- `{rounded.full}`: chips, the add button, the round-button, the pill-button, progress dots and check badges.
 
 Soft-cornered paper, not bubbly. No other pill shapes.
+
+## Illustration
+
+Approved system change (setup revision 2, 2026-12-05). Illustrations exist only on first-launch setup, one per language tile, and are drawn as a notebook pen sketch, never clip-art:
+
+- **Line carries the form.** One ink weight (`{colors.ink-primary}`, 2.4 units on a 120-unit square, about 2dp at 96dp), round caps and joins, and a visible hand: paths are left open where the pen lifts, corners overshoot or fall short by a unit or two, long verticals bow 2–3 units, closed outlines close past their start. No ruler-straight rectangles, no flat fills under a thin outline, no hatching engine.
+- **One loose colour wash, not a fill per shape.** One or two wash blobs per subject in `{colors.empty-day}` (the notebook's highlighter amber), laid 3–6 units off register from the lines, spilling past the outline in places and leaving paper gaps (the pagoda's wash misses the pillar and the pond's left end; Big Ben's leaves the spire tip and the clock face, cut out even-odd, as paper). Opacity 0.26 on light paper; 0.20 on dark, where the blobs land near `#4A3E2B` on `#24221F` (about 1.5:1), a faint highlighter glow rather than a brown slab.
+- **One subject per tile**, recognisable at a glance at 96–120dp: Tiếng Việt is Chùa Một Cột (the hall under its upswept roof on one pillar over the lotus pond); English is Big Ben (spire, belfry, clock, shaft). Each sketch's ink stays at or under 60 path commands. Drawn at 96dp inside a 140dp tile.
+- **Data, not code.** Sketches live in `src/ui/landmark-sketches.ts` keyed by landmark id; each language names its landmark in `LANGUAGE_LANDMARKS` (`platform/i18n`), so a new language without a sketch fails typecheck. Each stroke stores its measured length for the draw-in; re-measure when a path changes.
+- Decorative: hidden from assistive tech; the tile's endonym is its label.
+
+## Flags
+
+A currency shows its country's flag as a small round mark (20dp in chips and beside the setup amount), clipped to a disc with a 1px `{colors.border-hairline}` ring, drawn as SVG (never an emoji). Simplified to read at 20dp: Viet Nam is the red disc with the yellow five-point star; the United States is seven stripes with a blue canton and no stars. Flag colours are the flags' own (not theme tokens) and do not change in dark mode; only the ring follows the theme. Each currency names its flag in `CURRENCIES` (`flag: 'vn' | 'us'`). Decorative: the code or name beside it carries the meaning.
+
+## Motion
+
+Motion is feedback, never decoration, and every move is skipped under Reduce Motion (iOS) / Remove animations (Android). Until the OS answers that query, nothing animates.
+
+- **Sketch draw-in (setup signature move).** The first time step 1 shows, the whole tile grid draws in on ONE timeline owned by the grid: one shared ink value (JS driver, since stroke dash offsets cannot run natively) and one shared wash value (native driver), both run once, linearly, for `(tiles − 1) × 60 + 550` ms (610ms for two tiles, never over 800ms). Each tile reads its own slice by interpolation, its stagger built into the input range: tile *i*'s ink runs over [i·60, i·60 + 550] ms with a cubic ease-out, and within it stroke *j* of *n* draws over `[j/n·0.4, 0.6 + j/n·0.4]` of the tile's progress, so strokes follow one another like a pen. Tile *i*'s wash fades in over 240ms from 55% of its ink (an eased curve given as points, so it stays on the native driver), so colour arrives while the last strokes settle. Every stroke of every tile updates in the same frame. The timeline starts only once step 1 has been presented on screen (two animation frames after mount), so the first frame that shows the heading shows no ink; the setup screen itself appears in place with no stack entry slide, laid out inside the safe area from its first frame (insets as padding from a provider seeded with the window metrics). The drawing is hidden only until the Reduce Motion answer arrives; with Reduce Motion on, or when the user comes back to step 1, the finished sketches show at once. Switching the language re-renders the tiles but never remounts them, so the draw-in does not replay. An interrupted draw-in finishes rather than staying half drawn.
+- **Check badge pop.** When the user picks a language tile, its 24dp accent check badge springs from 40% to full size (native driver, slight overshoot). The preselected tile's badge does not pop.
+- No other decorative motion on setup.
 
 ## Components
 
@@ -317,7 +371,11 @@ Visual references: [`mockups/key-home.html`](mockups/key-home.html) (Home, light
 | **wallet-selector** | Single row: wallet icon + name + chevron, `{typography.label}`. |
 | **category-chip** | Pill, 40px, icon + name. Selected: `{colors.accent}` fill. Income categories show a small `+` before the name. |
 | **note-field** | Single-line text field, `{typography.body}`, hairline border, `{rounded.md}`, placeholder "Ghi chú (không bắt buộc)" in `{colors.ink-secondary}`. |
-| **numpad-key** | 3×4 grid: 1–9, then a bottom row of `000` · 0 · backspace for zero-decimal currencies (VND), or decimal separator (`,` or `.` per locale) · 0 · backspace for currencies with minor units. `{colors.surface-sunken}` keys, `{typography.numpad}`. |
+| **numpad-key** | 3×4 grid: 1–9, then a bottom row of `000` · 0 · backspace for zero-decimal currencies (VND), or decimal separator (`,` or `.` per locale) · 0 · backspace (Phosphor `backspace` icon) for currencies with minor units. Long-press on backspace clears, also offered as a "clear" accessibility action. Two appearances: `keys` (entry and transfer sheets) draws `{colors.surface-sunken}` keys with `{spacing.2}` gaps; `bare` (setup) draws the digits only, 56px rows with no fills and no gaps, press feedback from the tap target's pressed opacity. `{typography.numpad}` in both. |
+| **pill-button** | A compact primary action sized to its label: 48px high, `{rounded.full}`, `{colors.accent}` fill, `{typography.label}` in `{colors.on-accent}`, optional trailing Phosphor icon (setup "Tiếp →"). Sits at the end of a row, never full width. Disabled: sunken fill, `{colors.ink-disabled}` text. |
+| **round-button** | 56px `{colors.accent}` circle carrying one Phosphor icon in `{colors.on-accent}`; its label is spoken, not shown. Same soft shadow as the add button in light, none in dark. Setup's "Xong" (check). Disabled: sunken fill, `{colors.ink-disabled}` icon. |
+| **language-tile** | Setup step 1, two-column grid with `{spacing.3}` gaps: `{colors.surface-raised}`, `{rounded.lg}`, 2px `{colors.border-hairline}` border, at least 140px tall; the 96dp landmark sketch above the endonym in `{typography.body}`, centred, up to two lines, never shrunk. Radio role. Selected: 2px `{colors.accent}` border and a 24dp `{colors.accent}` check badge (on-accent check) at the top right. With more than four languages, three tiles (always including the selected one) and a "more" tile (Phosphor `globe-simple` in `{colors.ink-secondary}`, "Ngôn ngữ khác") that opens the picker-sheet. |
+| **currency-chip** | Pill, 40px inside a 48dp target: round flag (20dp) + ISO code in `{typography.label}`. Unselected: `{colors.surface-raised}` with hairline border, ink text. Selected: `{colors.ink-primary}` fill, `{colors.surface-base}` text (as date-chip). Radio role, spoken as "Việt Nam đồng, VND". One chip per entry in `CURRENCIES`; the row wraps. |
 | **save-button** | Full-width, 48px, `{colors.accent}`. Label "Lưu" / "Save". Disabled (`{colors.ink-disabled}` text, sunken fill) until amount > 0. |
 | **view-toggle** | Two-segment control "Tuần · Tháng", `{rounded.md}`, hairline border; selected segment `{colors.ink-primary}` fill with `{colors.surface-base}` text. |
 | **month-switcher** | `‹ Tháng 11, 2026 ›` in `{typography.title}`. |
@@ -330,8 +388,8 @@ Visual references: [`mockups/key-home.html`](mockups/key-home.html) (Home, light
 | **category-editor** | Bottom sheet: name field, type toggle (Chi · Thu) styled as view-toggle, icon grid (Phosphor, 5 columns), save-button. |
 | **settings-row** | 56px, icon + label left, value or native toggle or chevron right, hairline divider. |
 | **vote-form** | Vote surface body: tracker options as radio rows (`{typography.body}`), privacy note in `{typography.meta}`, one save-button-style submit "Gửi". Under "Khác": a note-field for an optional comment and, once text is typed, a consent checkbox row (unticked) with its warning in `{typography.meta}` / `{colors.ink-secondary}`. |
-| **setup-step** | Full-screen paper step with the dot grid. A 48dp top bar: back (step 2) left, step counter "1/2" in `{typography.meta}` / `{colors.ink-secondary}` right. Question in `{typography.title}`. Step 1: two value cards (`{colors.surface-raised}`, hairline border, `{rounded.md}`), each the current choice as a glyph in `{typography.amount-display}` (language code "VI", currency symbol "₫") centred in a 72px column shared by both cards, single line, a longer symbol shrinks to fit beside its label and name, with "Đổi ›" in `{colors.ink-secondary}`; tapping opens a picker sheet. Step 2: amount centred in `{typography.amount-display}`, start date as plain `{typography.meta}` / `{colors.ink-secondary}` text (not a chip), one horizontally scrolling row of denomination chips (category-chip shape, `+500k` in `{typography.amount}`) that add to the amount with a brief scale tick (none under Reduce Motion), numpad-key grid (backspace is the Phosphor `backspace` icon), then text-button "Bỏ qua" in `{colors.ink-primary}` (accent stays on the primary action) beside a save-button-style "Xong". Primary "Tiếp" / "Xong" docked at the bottom. Status-bar content is dark on paper, light on ink. |
-| **picker-sheet** | Native page sheet (iOS) / full-screen dialog (Android), `{colors.surface-raised}`, status-bar content matched to the scheme. Header: the dismiss on the leading edge (iOS: "Hủy" text-button in `{colors.ink-primary}`; Android: Phosphor `x` icon button labelled "Đóng"), then the title in `{typography.title}`. Options from data drawn as the notebook's ruled lines, like entry-rows: 56px rows inset by `{spacing.margin-mobile}` with a `{colors.border-hairline}` rule under each; the glyph as bare `{typography.title}` ink centred in a fixed 56px column (no tile), name in `{typography.body}`, code in `{typography.label}` / `{colors.ink-secondary}`, `{colors.accent}` check on the selected row. One level deep; closes on pick, dismiss, swipe or Back. |
+| **setup-step** | Full-screen paper step with the dot grid; status-bar content dark on paper, light on ink. A 48dp top bar: progress dots centred (one 6px dot per step in `{colors.ink-disabled}`, the current one a 20×6 `{colors.ink-primary}` dash; read as "Bước 1 trên 2"), back on the leading edge (step 2: icon only, Phosphor `caret-left` on iOS, `arrow-left` on Android, labelled "Quay lại"), "Bỏ qua" on the trailing edge (step 2: `{typography.label}` in `{colors.ink-primary}` on a 48dp target that mirrors the back icon, its text flush right on the 16dp content margin). The two side slots have equal width, so the dots stay centred on the screen. Question in `{typography.title}`, balanced line breaks (no lone last word at large font sizes), `{spacing.5}` above and `{spacing.4}` below. **Step 1:** friendly title ("Chào bạn, bắt đầu thôi"), a "Ngôn ngữ" label in `{typography.label}` / `{colors.ink-secondary}`, the language-tile grid (device language preselected), a "Tiền tệ" label, the currency-chip row (VND preselected), a `{typography.meta}` note, then the pill-button "Tiếp" at the bottom right. The title and the labelled groups start at the top, directly under the progress-dot bar; the Tiếp row stays docked at the bottom, and any leftover height falls between the helper line and the Tiếp row (user decision 2026-12-06, over the thumb-zone placement). At large font sizes the page scrolls. No value cards. **Step 2:** the amount in `{typography.amount-display}` (tabular, single line, shrinks to fit) alone and centred on the page axis, using the full content width; a `{colors.border-hairline}` ruled line under it like an entry row; under that, on the same axis, the currency's 16dp round flag and "VND · Tính từ hôm nay" in `{typography.meta}` / `{colors.ink-secondary}` (plain text, not a chip or control; wraps inside the margin at any font size). Nothing hangs off the figure's line. Then the `bare` numpad, and a footer with any error in `{typography.label}` / `{colors.danger}` on the left and the round-button check ("Xong") centred under the numpad's third column, above the safe area (the footer repeats the numpad's three equal columns: error across the first two). No denomination suggestions. Done is allowed at 0; Skip saves 0; Android Back returns to step 1. |
+| **picker-sheet** | Native page sheet (iOS) / full-screen dialog (Android), `{colors.surface-raised}`, status-bar content matched to the scheme. Header: the dismiss on the leading edge (iOS: "Hủy" text-button in `{colors.ink-primary}`; Android: Phosphor `x` icon button labelled "Đóng"), then the title in `{typography.title}`. Options from data drawn as the notebook's ruled lines, like entry-rows: 56px rows inset by `{spacing.margin-mobile}` with a `{colors.border-hairline}` rule under each; the glyph as bare `{typography.title}` ink centred in a fixed 56px column (no tile), name in `{typography.body}`, code in `{typography.label}` / `{colors.ink-secondary}`, `{colors.accent}` check on the selected row. One level deep; closes on pick, dismiss, swipe or Back. On setup it appears only as the language overflow (more than four languages), opened from the "more" tile; the currency list is chips, not a sheet. |
 | **confirm-dialog** | Native platform alert; no frontmatter tokens. Destructive action label in `{colors.danger}` where the platform allows. |
 | **toast** | Bottom, above the tab bar, `{colors.ink-primary}` fill with `{colors.surface-base}` text, `{rounded.md}`. Optional "Hoàn tác / Undo" action in `{colors.accent-dark}` (light mode) / `{colors.accent}` (dark mode) for contrast. |
 | **tab-bar** | Platform-native tab bar on `{colors.surface-base}`, hairline top divider, icon + label. |

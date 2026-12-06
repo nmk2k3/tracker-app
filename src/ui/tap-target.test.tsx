@@ -21,6 +21,13 @@ describe('TapTarget', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
   });
 
+  it('keeps a larger minimum the caller asks for', async () => {
+    await renderTarget({ style: [{ minHeight: 140 }, { minWidth: 56 }] });
+    expect(style()).toMatchObject({ minHeight: 140, minWidth: 56 });
+    await renderTarget({ style: { minHeight: 20 } });
+    expect(style()).toMatchObject({ minHeight: 48, minWidth: 48 });
+  });
+
   it('exposes state, including disabled, and does not press or take focus when disabled', async () => {
     const onPress = jest.fn();
     await renderTarget({ disabled: true, onPress, accessibilityState: { selected: true } });

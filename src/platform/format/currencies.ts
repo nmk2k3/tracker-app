@@ -6,10 +6,14 @@ export type SymbolPlacement = 'prefix' | 'suffix';
 
 export type CurrencyDisplay = { symbol: string; placement: SymbolPlacement };
 
+/** The round flag mark drawn beside a currency (src/ui/flag.tsx). */
+export type FlagId = 'vn' | 'us';
+
 export type Currency = {
   code: string;
   exponent: number;
   display: Record<Language, CurrencyDisplay>;
+  flag: FlagId;
 };
 
 export const CURRENCIES = {
@@ -17,11 +21,13 @@ export const CURRENCIES = {
     code: 'VND',
     exponent: 0,
     display: { vi: { symbol: '₫', placement: 'suffix' }, en: { symbol: '₫', placement: 'prefix' } },
+    flag: 'vn',
   },
   USD: {
     code: 'USD',
     exponent: 2,
     display: { vi: { symbol: 'US$', placement: 'suffix' }, en: { symbol: '$', placement: 'prefix' } },
+    flag: 'us',
   },
 } as const satisfies Record<string, Currency>;
 
@@ -33,12 +39,3 @@ export function isCurrencyCode(value: unknown): value is CurrencyCode {
   return typeof value === 'string' && Object.hasOwn(CURRENCIES, value);
 }
 
-/**
- * The notes people count cash in, largest first, in minor units. First launch offers
- * them as "add" chips for the opening balance of the cash wallet. Keyed by every
- * currency, so adding a currency without its denominations fails typecheck.
- */
-export const DENOMINATIONS = {
-  VND: [500_000, 200_000, 100_000, 50_000, 20_000, 10_000],
-  USD: [10_000, 5_000, 2_000, 1_000, 500, 100],
-} as const satisfies Record<CurrencyCode, readonly number[]>;

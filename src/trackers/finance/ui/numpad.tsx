@@ -1,5 +1,6 @@
-// DESIGN.md numpad-key grid (AD-5): 3×4 keys, 56px high on `surface-sunken`. The bottom
-// row is `000` · 0 · backspace for zero-decimal currencies, or the locale decimal
+// DESIGN.md numpad-key grid (AD-5): 3×4 keys, 56px high. `keys` draws each key on
+// `surface-sunken`; `bare` (first-launch setup) draws only the digits, with no fills and
+// no gaps, press feedback coming from the tap target alone. The bottom row is `000` · 0 · backspace for zero-decimal currencies, or the locale decimal
 // separator · 0 · backspace otherwise. Long-press on backspace clears; screen-reader
 // users get the same as a "clear" accessibility action on that key. Key presses go
 // to the shared reducer in platform/format; this component holds no amount state.
@@ -11,24 +12,29 @@ import { Icon } from '../../../ui/icons';
 import { TapTarget } from '../../../ui/tap-target';
 import { useTheme } from '../../../ui/theme';
 
-const KEY_HEIGHT = 56;
+export const KEY_HEIGHT = 56;
 
 type PadKey = Exclude<NumpadKey, 'clear'>;
+export type NumpadAppearance = 'keys' | 'bare';
 
 export function Numpad({
   exponent,
   language,
   onKey,
+  appearance = 'keys',
   testIDPrefix,
 }: {
   exponent: number;
   language: Language;
   onKey: (key: NumpadKey) => void;
+  appearance?: NumpadAppearance;
   /** Key testIDs are `<prefix>.<key>`, e.g. `setup.numpad.000`. */
   testIDPrefix: string;
 }) {
   const t = useT();
   const { colors, radius, spacing, typography } = useTheme();
+  const bare = appearance === 'bare';
+  const gap = bare ? 0 : spacing[2];
   const rows: PadKey[][] = [
     ['1', '2', '3'],
     ['4', '5', '6'],
@@ -40,9 +46,9 @@ export function Numpad({
     key === 'backspace' ? t('finance.numpad.backspace') : key === 'decimal' ? t('finance.numpad.decimal') : key === '000' ? t('finance.numpad.thousand') : key;
 
   return (
-    <View style={{ gap: spacing[2] }}>
+    <View style={{ gap }} testID={`${testIDPrefix}`}>
       {rows.map((row) => (
-        <View key={row.join()} style={{ flexDirection: 'row', gap: spacing[2] }}>
+        <View key={row.join()} style={{ flexDirection: 'row', gap }}>
           {row.map((key) => (
             <TapTarget
               key={key}
@@ -59,7 +65,7 @@ export function Numpad({
                   : undefined
               }
               testID={`${testIDPrefix}.${key}`}
-              style={{ flex: 1, height: KEY_HEIGHT, borderRadius: radius.md, backgroundColor: colors.surfaceSunken }}
+              style={{ flex: 1, height: KEY_HEIGHT, borderRadius: radius.md, backgroundColor: bare ? undefined : colors.surfaceSunken }}
             >
               {key === 'backspace' ? (
                 <Icon name="backspace" color={colors.inkPrimary} size={26} />

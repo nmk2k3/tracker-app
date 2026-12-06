@@ -1,5 +1,5 @@
-import { StatusBar, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { applyStoredCurrency, refreshSetupStatus } from '@/core/app/app-settings';
 import { SetupFlow } from '@/trackers/finance/ui/setup/setup-flow';
@@ -16,13 +16,20 @@ function finishSetup() {
 
 export default function Setup() {
   const { scheme } = useTheme();
+  // Insets as padding from the first render (the root provider is seeded with the window
+  // metrics), not a native SafeAreaView, which on Android applies them only after the
+  // first layout and lets the first frame sit under the status bar.
+  const insets = useSafeAreaInsets();
   return (
     <DotGridCanvas>
       {/* Dark icons on paper, light on ink: the default would be white on cream on Android. */}
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
-      <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.page}>
+      <View
+        style={[styles.page, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}
+        testID="setup.page"
+      >
         <SetupFlow onDone={finishSetup} />
-      </SafeAreaView>
+      </View>
     </DotGridCanvas>
   );
 }

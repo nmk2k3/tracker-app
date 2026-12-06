@@ -3,7 +3,7 @@
 // starts again at step 1 with nothing stored.
 import { useCallback, useRef, useState } from 'react';
 
-import { addMinorUnits, CURRENCIES, DEFAULT_CURRENCY, EMPTY_BUFFER, parseMoney, pressNumpadKey, type CurrencyCode, type NumpadKey } from '../../../../platform/format';
+import { CURRENCIES, DEFAULT_CURRENCY, EMPTY_BUFFER, parseMoney, pressNumpadKey, type CurrencyCode, type NumpadKey } from '../../../../platform/format';
 import { currentLanguage, setLanguage, type Language } from '../../../../platform/i18n';
 import { today } from '../../app/calendar';
 import { completeSetup, SETUP_ALREADY_DONE } from '../../app/complete-setup';
@@ -20,6 +20,8 @@ export function SetupFlow({ onDone }: { onDone: () => void }) {
   // A ref, not state, so a second tap in the same frame is ignored too.
   const inFlight = useRef(false);
   const [saving, setSaving] = useState(false);
+  // The landmark sketches draw themselves in on the first visit to step 1 only.
+  const [drawIn, setDrawIn] = useState(true);
   const { exponent } = CURRENCIES[currency];
 
   const chooseLanguage = (next: Language) => {
@@ -60,16 +62,6 @@ export function SetupFlow({ onDone }: { onDone: () => void }) {
     setBuffer((current) => pressNumpadKey(current, key, exponent));
   };
 
-  // A denomination chip goes through the same buffer, so the numpad keeps editing the
-  // total and the 12-digit cap holds. Discrete presses each re-render, so `buffer` is current.
-  const add = (minor: number) => {
-    setError(null);
-    const next = addMinorUnits(buffer, minor, exponent);
-    if (next === buffer) return false;
-    setBuffer(next);
-    return true;
-  };
-
   if (step === 1) {
     return (
       <LanguageCurrencyStep
@@ -77,7 +69,11 @@ export function SetupFlow({ onDone }: { onDone: () => void }) {
         currency={currency}
         onLanguage={chooseLanguage}
         onCurrency={chooseCurrency}
-        onNext={() => setStep(2)}
+        onNext={() => {
+          setDrawIn(false);
+          setStep(2);
+        }}
+        drawIn={drawIn}
       />
     );
   }
@@ -89,7 +85,6 @@ export function SetupFlow({ onDone }: { onDone: () => void }) {
       error={error}
       saving={saving}
       onKey={press}
-      onAdd={add}
       onBack={back}
       // The numpad cannot exceed the limit; NaN would only reach completeSetup's own
       // `finance.openingBalanceInvalid` check, which owns that rule.

@@ -7,29 +7,29 @@ related_targets: ["app/setup.tsx"]
 
 ## Scope
 
-First-launch setup, both steps (`app/setup.tsx`, `src/trackers/finance/ui/setup/`). Visitor mode: operate. Code-led.
+First-launch setup, both steps (`app/setup.tsx`, `src/trackers/finance/ui/setup/`). Visitor mode: operate. Code-led. Revision 2 (2026-12-05): the user found revision 1 too plain and formal and asked for a younger, friendlier, modern layout with icons or landmark imagery, fewer space-hungry cards, no denomination suggestions on step 2, and a compact amount + numpad without full-width slab buttons. References they supplied: a language picker of illustrated landmark tiles, and a currency UI with round flags and pill chips.
 
 ## Audience and task
 
-A new user, often a student or young professional who quit another expense app, sets language and currency, then optionally says how much cash is in their wallet, in under a minute and without a tutorial. Nothing persists until "Xong" or "Bỏ qua".
+A new user, often a student or young professional who quit another expense app, picks language and currency, then optionally enters how much cash is in their wallet, in under a minute and without a tutorial. Nothing persists until done or skip.
 
 ## Constraints
 
-- Established world: the DESIGN.md notebook system (dot-grid paper, Inter, ink colors, accent). No new palette or type system; new tokens only when the world lacks a role.
-- Selectors must scale to many languages and currencies later: options come from data tables, never hand-placed tiles.
-- Native controls and behaviours: native sheet for pickers (one level deep), Android back, safe areas, 48dp targets, roles and states, Dynamic Type/font scale.
-- Copy follows `locales/CHECKLIST.md`; drop "không bắt buộc" from step 2 (Skip already says it); never wrap the currency symbol onto its own line.
+- Approved system change to the DESIGN.md notebook world: it gains a pen-sketch illustration style, round flag marks and a short motion grammar; palette, Inter and the dot-grid paper stay.
+- Options come from data and scale: more languages add tiles (overflow goes to the existing picker sheet); more currencies add chips.
+- Native platform behaviour: Android back, safe areas, 48dp targets, roles and states, font scale, Reduce Motion.
+- Copy per `locales/CHECKLIST.md`; no emoji in copy (flags are drawn marks, not emoji).
 
 ## Direction contract
 
-THESIS: Setup is about the money in your hand, not a settings form. Refuses the category default: a stack of radio lists with a blue button.
+THESIS: Setup feels like opening a friend's notebook to its first page: a few doodled landmarks and flags to tap, then one number. Refuses the formal settings form and the oversized white card stack.
 
-OWN-WORLD: Dot-grid paper ground, ink-primary type, Inter with tabular figures; the accent marks only the selected state and the primary action. Value cards are surface-raised with a hairline border and radius md; currency symbols and language codes are set at amount-display scale as glyphs.
+OWN-WORLD: Dot-grid paper ground; Inter; ink-primary lines. Illustrations are pen-and-ink line drawings (single ink stroke weight, slightly irregular hand) with one translucent colour wash inside the lines, drawn as SVG. Round flags as small circular marks with a hairline ring. Accent marks selection and the primary action; selection shows as an accent ring plus a small check badge.
 
-STORY: The user sees their device language and VND already chosen, changes either through a native list sheet if needed, then on step 2 counts the notes in their wallet by tapping denomination chips (and the numpad for the remainder), and finishes.
+STORY: The user sees their device language tile already ticked (Chùa Một Cột for Tiếng Việt, Big Ben for English) and VND pre-picked among flag chips, taps Next, types the cash amount on a light numpad and taps the round check, or skips.
 
-FIRST VIEWPORT: Step 1: small step counter "1/2" top right, welcome title, two stacked value cards (language: big code "VI" + native name; currency: big "₫" + "Việt Nam đồng · VND"), each with "Đổi ›"; helper line; full-width primary "Tiếp" docked at the bottom. Step 2: back at top left, "2/2" top right, question title, the amount centred at amount-display scale, "Tính từ: Hôm nay" chip, one horizontally scrolling row of denomination chips (+500k, +200k, +100k, +50k, +20k, +10k for VND), the numpad, then "Xong" with "Bỏ qua" beside it.
+FIRST VIEWPORT: Step 1: progress dots at top, a short friendly title, a two-column grid of compact language tiles (illustration above, endonym below, about 140dp tall), then a row of currency pill chips (round flag + code, selected filled ink), then a compact Next button (pill, not full-bleed slab) at the bottom right. Step 2: back icon top left, "Bỏ qua" small text top right, question title, the amount at display scale with a flag chip for the currency beside it and "tính từ hôm nay" under it, a borderless numpad (digits only, no key fills), and a 56dp round check button floating bottom right.
 
-FORM: Count the cash in your wallet; position 7 of 7 on the ranked list (dealt lead). seed: a984505df25386b9. Signature move: denomination chips that add up the notes you are holding, with a brief tick on the amount as it grows.
+FORM: First page of a friend's notebook; revision of the dealt lead (position 7 of 7, count-the-cash) after user feedback. seed:a984505df25386b9. Signature move: the doodled landmark tiles, which draw in their ink stroke on first appearance (a pen-paced stroke-dash reveal, 550ms per sketch with strokes following one another, 60ms stagger between tiles, finishing by about 610ms, wash fading in from 55% of the draw; skipped under Reduce Motion) and pop a check badge on selection.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

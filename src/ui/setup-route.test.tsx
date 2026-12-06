@@ -2,7 +2,8 @@
 // before completion, Done writes everything at once, and the guard and currency update.
 // Lives here, not in app/, so expo-router does not treat it as a route.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { StatusBar } from 'react-native';
+import { StatusBar, StyleSheet } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 // eslint-disable-next-line import/no-restricted-paths -- the test of the setup route itself
 import Setup from '../../app/setup';
@@ -21,6 +22,14 @@ jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'vi-VN
 
 let db: NodeDatabase;
 const rows = (table: string) => db.$client.prepare(`SELECT * FROM ${table}`).all() as Record<string, unknown>[];
+const METRICS = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+// The route under the root layout's provider, seeded with the window metrics as on a device.
+const renderSetup = () =>
+  render(
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <Setup />
+    </SafeAreaProvider>,
+  );
 const press = (testID: string) => act(async () => fireEvent.press(screen.getByTestId(testID)));
 
 beforeEach(() => {
@@ -39,10 +48,8 @@ afterEach(() => {
 });
 
 it('Done writes the cash wallet and settings together, then flips the guard and the currency', async () => {
-  await render(<Setup />);
-  await press('setup.language');
+  await renderSetup();
   await press('setup.language.en');
-  await press('setup.currency');
   await press('setup.currency.USD');
   await press('setup.next');
   for (const key of ['2', '0', 'decimal', '5']) await press(`setup.numpad.${key}`);
@@ -63,8 +70,7 @@ it('Done writes the cash wallet and settings together, then flips the guard and 
 });
 
 it('killed mid-setup: unmounting leaves no wallet, currency or settings', async () => {
-  const view = await render(<Setup />);
-  await press('setup.currency');
+  const view = await renderSetup();
   await press('setup.currency.USD');
   await press('setup.next');
   await press('setup.numpad.5');
@@ -74,11 +80,14 @@ it('killed mid-setup: unmounting leaves no wallet, currency or settings', async 
   expect(refreshSetupStatus()).toBe(false);
 
   // The next start shows step 1 again, VND preselected, with dark status bar content on paper.
-  await render(<Setup />);
+  await renderSetup();
   expect(screen.getByTestId('setup.step1')).toBeTruthy();
   const stack = (StatusBar as unknown as { _propsStack: { barStyle: { value: string } }[] })._propsStack;
   expect(stack[stack.length - 1].barStyle.value).toBe('dark-content');
-  expect(screen.getByTestId('setup.currency.name')).toHaveTextContent('Việt Nam đồng · VND');
-  await press('setup.currency');
   expect(screen.getByTestId('setup.currency.VND').props.accessibilityState).toMatchObject({ checked: true });
+});
+
+it('pads the page by the safe-area insets from the first render, not after a native layout pass', async () => {
+  await renderSetup();
+  expect(StyleSheet.flatten(screen.getByTestId('setup.page').props.style)).toMatchObject({ paddingTop: 47, paddingBottom: 34, paddingLeft: 0, paddingRight: 0 });
 });

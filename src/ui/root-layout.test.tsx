@@ -17,9 +17,16 @@ import { getThemePreference, setThemePreference } from './theme';
 
 let mockDeviceTag = 'en-US';
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: mockDeviceTag }] }));
+// The native module supplies the window metrics on a device; Jest has none, so give the
+// root provider a phone's (status bar 47, home indicator 34).
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  initialWindowMetrics: { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } },
+}));
 // The OS scheme is light throughout.
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => 'light' }));
 let mockStackOptions: { contentStyle?: { backgroundColor?: string } } | undefined;
+const mockScreenOptions: Record<string, unknown> = {};
 // The Stack renders only the screens whose Protected guard is true, as expo-router does.
 jest.mock('expo-router', () => {
   const { Text, View } = jest.requireActual('react-native');
@@ -35,7 +42,8 @@ jest.mock('expo-router', () => {
   Stack.Protected = function Protected({ guard, children }: { guard: boolean; children: unknown }) {
     return guard ? children : null;
   };
-  Stack.Screen = function Screen({ name }: { name: string }) {
+  Stack.Screen = function Screen({ name, options }: { name: string; options?: unknown }) {
+    mockScreenOptions[name] = options;
     return <Text testID={`screen.${name}`}>{name}</Text>;
   };
   return { Stack };
@@ -179,6 +187,10 @@ describe('RootLayout', () => {
     await render(<RootLayout />);
     await act(async () => {});
     expect(screen.getByTestId('screen.setup')).toBeTruthy();
+    // Reached only by the launch guard: it appears in place, without the stack's entry slide.
+    expect(mockScreenOptions.setup).toEqual({ animation: 'none' });
+    // The tree sits under a provider seeded with the window metrics, so insets exist on the first frame.
+    expect(screen.getByTestId('stack')).toBeTruthy();
     expect(screen.queryByTestId('screen.(tabs)')).toBeNull();
     expect(appCurrencyCode()).toBe('VND');
     expect(db.select().from(setting).all()).toEqual([]);

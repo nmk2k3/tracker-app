@@ -2,6 +2,7 @@
 import 'react-native-get-random-values';
 
 import { Stack } from 'expo-router';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { applyStoredCurrency, refreshSetupStatus, useSetupDone } from '@/core/app/app-settings';
 import { getSetting } from '@/core/app/setting-commands';
@@ -39,19 +40,26 @@ function Routes() {
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>
       <Stack.Protected guard={!setupDone}>
-        <Stack.Screen name="setup" />
+        {/* Reached only by the launch guard, never pushed: appears in place, no entry slide. */}
+        <Stack.Screen name="setup" options={{ animation: 'none' }} />
       </Stack.Protected>
     </Stack>
   );
 }
 
 // AD-19: no route renders until the database is open, migrated and seeded.
+// expo-router's own SafeAreaProvider starts without metrics on native; this one is seeded
+// with the window's metrics, so `useSafeAreaInsets()` is right on the very first frame and
+// nothing lays out under the status bar and then snaps down. It replaces the outer
+// provider's values for the whole tree rather than adding a second source.
 export default function RootLayout() {
   return (
-    <ThemeProvider>
-      <DatabaseGate init={seedModules}>
-        <Routes />
-      </DatabaseGate>
-    </ThemeProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <ThemeProvider>
+        <DatabaseGate init={seedModules}>
+          <Routes />
+        </DatabaseGate>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
