@@ -1,6 +1,9 @@
-// Categories (AD-10, AD-18). Pure: kinds, the seeded defaults and the chip order.
+// Categories (AD-10, AD-18). Pure: kinds, the seeded defaults, the chip order and the
+// rules for a category the user creates.
 // A seeded category has a stable `key` and no `label`; its label comes from i18n
 // `finance.category.<key>` unless the user renames it, in which case `label` wins.
+
+import { FINANCE_ERRORS } from './error-codes';
 
 export const CATEGORY_KINDS = ['income', 'expense'] as const;
 export type CategoryKind = (typeof CATEGORY_KINDS)[number];
@@ -83,4 +86,79 @@ export function orderCategories<T extends Pick<Category, 'id' | 'key' | 'kind' |
       return a.category.id < b.category.id ? -1 : a.category.id > b.category.id ? 1 : 0;
     })
     .map(({ category }) => category);
+}
+
+/** The glyphs a new category can take (UX-DR24), in the editor's grid order. */
+export const CATEGORY_ICONS = [
+  'fork-knife',
+  'coffee',
+  'shopping-bag',
+  't-shirt',
+  'storefront',
+  'bus',
+  'car',
+  'gas-pump',
+  'airplane',
+  'house',
+  'receipt',
+  'device-mobile',
+  'popcorn',
+  'game-controller',
+  'music-notes',
+  'heart',
+  'first-aid-kit',
+  'barbell',
+  'graduation-cap',
+  'book-open',
+  'baby',
+  'paw-print',
+  'gift',
+  'briefcase',
+  'hand-coins',
+  'coins',
+  'piggy-bank',
+  'trend-up',
+  'tag',
+  'dots-three',
+] as const;
+export type CategoryIcon = (typeof CATEGORY_ICONS)[number];
+
+/** Preselected in the editor, so a name alone is enough to create a category. */
+export const DEFAULT_NEW_CATEGORY_ICON: CategoryIcon = 'tag';
+
+/** The longest category name, in characters: it has to fit on a chip. */
+export const CATEGORY_NAME_MAX_CHARS = 30;
+
+export function isCategoryIcon(value: unknown): value is CategoryIcon {
+  return typeof value === 'string' && (CATEGORY_ICONS as readonly string[]).includes(value);
+}
+
+/** A trimmed name with inner runs of spaces collapsed, in NFC. Non-strings pass through. */
+export function normalizeCategoryName(name: unknown): unknown {
+  if (typeof name !== 'string') return name;
+  return name.normalize('NFC').trim().replace(/\s+/g, ' ');
+}
+
+/** What two names are compared by: case-insensitive, after normalising. */
+function nameKey(name: string): string {
+  return (normalizeCategoryName(name) as string).toLowerCase();
+}
+
+export type NewCategoryInput = { label: unknown; kind: unknown; icon: unknown };
+
+/**
+ * The first error code for a new category, or null when it is valid. `takenNames` are the
+ * names of the active categories of the same kind, in every language the app ships (a
+ * seeded one counts as "Ăn uống" and "Food"), so a name is unique per kind, ignoring case,
+ * whichever language the user switches to later (AD-10).
+ */
+export function validateNewCategory(input: NewCategoryInput, takenNames: readonly string[]): string | null {
+  const label = normalizeCategoryName(input.label);
+  if (typeof label !== 'string' || label === '') return FINANCE_ERRORS.categoryNameRequired;
+  if ([...label].length > CATEGORY_NAME_MAX_CHARS) return FINANCE_ERRORS.categoryNameTooLong;
+  if (!isCategoryKind(input.kind)) return FINANCE_ERRORS.categoryKindInvalid;
+  if (!isCategoryIcon(input.icon)) return FINANCE_ERRORS.categoryIconInvalid;
+  const key = nameKey(label);
+  if (takenNames.some((taken) => nameKey(taken) === key)) return FINANCE_ERRORS.categoryNameTaken;
+  return null;
 }

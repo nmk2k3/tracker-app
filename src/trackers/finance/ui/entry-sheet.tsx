@@ -1,19 +1,20 @@
-// DESIGN.md entry-sheet (CAP-1; UX-DR8, DR9, DR13–15, DR34): the three-tap path. Top to
-// bottom: the amount at display scale (screen-reader focus starts here) with its side
-// under it, the category chips in at most two rows, the `keys` numpad, and a footer with
-// any error on the left and the "Lưu" pill on the right (a compact action, not a
-// full-width slab). The side follows the category (AD-3): with no category or an expense
-// one the amount reads "−₫25.000" in the expense colour over "Khoản chi", with an income
-// one "+₫25.000" in the income colour over "Khoản thu", so the sign, the word and the
-// colour all say it. "Thêm" opens the remaining categories
-// in the numpad's place, at the numpad's height, so the sheet never changes size; picking
-// one, tapping "Thu gọn" or Android Back returns to the numpad. Date chips, the
-// wallet selector, the note field and "+ Mới" arrive in later stories; with one wallet
-// the selector stays hidden and the entry goes to the default wallet (AD-9).
-// Save writes through `logEntry` (which files a missing category under "Khác"), then
-// fires a light haptic, shows the "Đã lưu" toast and closes. A failed write keeps the
-// input and shows the message inline.
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+// DESIGN.md entry-sheet (CAP-1; UX-DR8, DR9, DR13–15, DR24, DR34): the three-tap path.
+// Top to bottom: the Chi/Thu toggle, the amount at display scale (screen-reader focus
+// starts here) in its side's colour, the category chips of that side in at most two rows,
+// the `keys` numpad, and a footer with any message on the left and the "Lưu" pill on the
+// right (a compact action, not a full-width slab).
+// The side is chosen on the toggle and the chips follow it, so an entry's kind and its
+// category always agree (AD-3); switching sides clears the category. An expense with no
+// category is filed under "Khác" (AD-10); an income needs one, so Save waits for it.
+// "Thêm" opens the side's remaining categories in the numpad's place, at the numpad's
+// height, so the sheet never changes size; "Mới" (on the sheet when nothing is hidden,
+// else at the end of the panel) opens the category creator over the chips and the numpad.
+// Picking a category, "Thu gọn", "Huỷ" or Android Back returns to the numpad.
+// Date chips, the wallet selector and the note field arrive in later stories; with one
+// wallet the selector stays hidden and the entry goes to the default wallet (AD-9).
+// Save writes through `logEntry`, then fires a light haptic, shows the "Đã lưu" toast
+// and closes. A failed write keeps the input and shows the message inline.
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,8 +24,6 @@ import {
   CURRENCIES,
   EMPTY_BUFFER,
   formatMoneyFor,
-  MINUS,
-  PLUS,
   parseMoney,
   pressNumpadKey,
   type NumpadKey,
@@ -35,10 +34,24 @@ import { lightImpact } from '../../../ui/haptics';
 import { showToast } from '../../../ui/toast';
 import { useTheme } from '../../../ui/theme';
 import { useAfterFirstFrame } from '../../../ui/use-after-first-frame';
+import type { CategoryKind } from '../app/create-category';
 import { logEntry } from '../app/log-entry';
 import { useEntrySheetData } from '../app/queries';
 import { CategoryChips, CategoryPanel, useVisibleCategories } from './category-chips';
+import { CategoryCreator } from './category-creator';
+import { KindToggle } from './kind-toggle';
 import { Numpad } from './numpad';
+
+type Mode = 'numpad' | 'panel' | 'create';
+
+/** A layer that keeps its place in the layout (so the sheet keeps its height) but is out of sight and reach. */
+const away = (hidden: boolean) =>
+  ({
+    pointerEvents: hidden ? 'none' : 'auto',
+    importantForAccessibility: hidden ? 'no-hide-descendants' : 'auto',
+    accessibilityElementsHidden: hidden,
+    style: { opacity: hidden ? 0 : 1 },
+  }) as const;
 
 export function EntrySheet({ onSaved }: { onSaved: () => void }) {
   const t = useT();
@@ -46,9 +59,12 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
   const insets = useSafeAreaInsets();
   const { loaded, categories, defaultWallet } = useEntrySheetData();
   const [buffer, setBuffer] = useState(EMPTY_BUFFER);
+  const [kind, setKind] = useState<CategoryKind>('expense');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [mode, setMode] = useState<Mode>('numpad');
+  // Where "Huỷ" or Back returns from the creator: the panel when it was opened from there.
+  const [createFrom, setCreateFrom] = useState<Mode>('numpad');
   // A ref, not state, so a second tap in the same frame cannot log twice.
   const saving = useRef(false);
   const amountRef = useRef<ComponentRef<typeof Text>>(null);
@@ -59,22 +75,21 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
   const amount = parseMoney(buffer, exponent);
   const context = { language, currency };
   const spoken = formatMoneyFor(amount ?? 0, { variant: 'spoken' }, context);
-  const canSave = loaded && amount !== null && defaultWallet !== null;
-  // No category files under "Khác", an expense (AD-10).
-  const income = categories.find((category) => category.id === categoryId)?.kind === 'income';
-  const kindLabel = t(income ? 'finance.entry.income' : 'finance.entry.expense');
-  const sign = income ? PLUS : MINUS;
-  const { hidden } = useVisibleCategories(categories, categoryId);
+  const needsCategory = kind === 'income' && categoryId === null;
+  const canSave = loaded && amount !== null && defaultWallet !== null && !needsCategory;
+  const kindLabel = t(`finance.entry.${kind}`);
+  const sideCategories = useMemo(() => categories.filter((category) => category.kind === kind), [categories, kind]);
+  const { hidden } = useVisibleCategories(sideCategories, categoryId);
 
-  // Android Back closes the category panel before it closes the sheet.
+  // Android Back closes the panel or the creator before it closes the sheet.
   useEffect(() => {
-    if (!expanded) return;
+    if (mode === 'numpad') return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      setExpanded(false);
+      setMode(mode === 'create' ? createFrom : 'numpad');
       return true;
     });
     return () => subscription.remove();
-  }, [expanded]);
+  }, [mode, createFrom]);
 
   // Screen-reader focus starts on the amount (UX-DR8), once the sheet is on screen, so
   // the screen reader's own focus on the new screen does not take it back.
@@ -88,23 +103,28 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
     setBuffer((current) => pressNumpadKey(current, key, exponent));
   };
 
-  const toggleCategory = (id: string) => {
+  const switchKind = (next: CategoryKind) => {
+    if (next === kind) return;
     setError(null);
-    // A light tick when a chip is picked, not when it is cleared.
-    if (categoryId !== id) lightImpact();
-    setCategoryId(categoryId === id ? null : id);
-    setExpanded(false);
+    setKind(next);
+    setCategoryId(null);
   };
 
-  const pickCategory = (id: string) => {
+  const select = (id: string | null) => {
     setError(null);
-    if (categoryId !== id) lightImpact();
+    // A light tick when a category is picked, not when it is cleared.
+    if (id !== null && id !== categoryId) lightImpact();
     setCategoryId(id);
-    setExpanded(false);
+    setMode('numpad');
+  };
+
+  const openCreator = () => {
+    setCreateFrom(mode === 'panel' ? 'panel' : 'numpad');
+    setMode('create');
   };
 
   const save = () => {
-    if (saving.current || amount === null || defaultWallet === null) return;
+    if (saving.current || !canSave || amount === null || defaultWallet === null) return;
     saving.current = true;
     const result = logEntry({ amount, walletId: defaultWallet.id, categoryId });
     if (!result.ok) {
@@ -129,6 +149,7 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
           testID="entry.handle"
         />
       ) : null}
+      <KindToggle kind={kind} onChange={switchKind} />
       <Text
         ref={amountRef}
         accessibilityLabel={t('finance.entry.amountSpoken', { kind: kindLabel, amount: spoken })}
@@ -137,53 +158,54 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
         numberOfLines={1}
         style={[
           typography.amountDisplay,
-          {
-            color: amount === null ? colors.inkSecondary : income ? colors.income : colors.expense,
-            textAlign: 'center',
-            paddingHorizontal: spacing.margin,
-          },
+          { color: amount === null ? colors.inkSecondary : colors[kind], textAlign: 'center', paddingHorizontal: spacing.margin },
         ]}
         testID="entry.amount"
       >
-        {amount === null ? '' : sign}
         {bufferToDisplay(buffer, context)}
       </Text>
-      {/* Read as part of the amount's label, so hidden from assistive tech here. */}
-      <Text
-        accessible={false}
-        importantForAccessibility="no"
-        style={[typography.label, { color: colors.inkSecondary, textAlign: 'center', marginTop: -spacing[3] }]}
-        testID="entry.kind"
-      >
-        {kindLabel}
-      </Text>
-      <CategoryChips categories={categories} selectedId={categoryId} onToggle={toggleCategory} expanded={expanded} onExpandedChange={setExpanded} />
-      <View style={{ paddingHorizontal: spacing.margin, gap: spacing[3] }}>
-        <View>
-          <View
-            pointerEvents={expanded ? 'none' : 'auto'}
-            importantForAccessibility={expanded ? 'no-hide-descendants' : 'auto'}
-            accessibilityElementsHidden={expanded}
-            style={{ opacity: expanded ? 0 : 1 }}
-          >
-            <Numpad exponent={exponent} language={language} onKey={press} testIDPrefix="entry.numpad" />
-          </View>
-          {expanded ? (
-            <View style={StyleSheet.absoluteFill}>
-              <CategoryPanel categories={hidden} selectedId={categoryId} onPick={pickCategory} />
+      <View>
+        <View {...away(mode === 'create')}>
+          <View style={{ gap: spacing[4] }}>
+            <CategoryChips
+              categories={sideCategories}
+              selectedId={categoryId}
+              onToggle={(id) => select(id === categoryId ? null : id)}
+              panelOpen={mode === 'panel'}
+              onMore={() => setMode(mode === 'panel' ? 'numpad' : 'panel')}
+              onNew={openCreator}
+            />
+            <View style={{ paddingHorizontal: spacing.margin }}>
+              <View {...away(mode === 'panel')}>
+                <Numpad exponent={exponent} language={language} onKey={press} testIDPrefix="entry.numpad" />
+              </View>
+              {mode === 'panel' ? (
+                <View style={[StyleSheet.absoluteFill, { left: spacing.margin, right: spacing.margin }]}>
+                  <CategoryPanel categories={hidden} selectedId={categoryId} onPick={select} onNew={openCreator} />
+                </View>
+              ) : null}
             </View>
+          </View>
+        </View>
+        {mode === 'create' ? (
+          <View style={StyleSheet.absoluteFill}>
+            <CategoryCreator kind={kind} onCreated={select} onCancel={() => setMode(createFrom)} />
+          </View>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing.margin }} testID="entry.footer">
+        <View style={{ flex: 1 }}>
+          {error ? (
+            <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[typography.label, { color: colors.danger }]} testID="entry.error">
+              {t(error)}
+            </Text>
+          ) : needsCategory && amount !== null ? (
+            <Text style={[typography.label, { color: colors.inkSecondary }]} testID="entry.hint">
+              {t('finance.entry.pickIncomeCategory')}
+            </Text>
           ) : null}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }} testID="entry.footer">
-          <View style={{ flex: 1 }}>
-            {error ? (
-              <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[typography.label, { color: colors.danger }]} testID="entry.error">
-                {t(error)}
-              </Text>
-            ) : null}
-          </View>
-          <PillButton label={t('finance.entry.save')} icon="check" onPress={save} disabled={!canSave} testID="entry.save" />
-        </View>
+        <PillButton label={t('finance.entry.save')} icon="check" onPress={save} disabled={!canSave} testID="entry.save" />
       </View>
     </View>
   );

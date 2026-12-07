@@ -2,14 +2,21 @@
 import en from '../../../../locales/en.json';
 import vi from '../../../../locales/vi.json';
 import {
+  CATEGORY_ICONS,
+  CATEGORY_NAME_MAX_CHARS,
   categoryLabelKey,
   DEFAULT_CATEGORIES,
+  DEFAULT_NEW_CATEGORY_ICON,
   isCategoryActive,
+  isCategoryIcon,
   isCategoryKind,
+  normalizeCategoryName,
   OTHER_CATEGORY_KEY,
   orderCategories,
+  validateNewCategory,
   type Category,
 } from './category';
+import { FINANCE_ERRORS } from './error-codes';
 
 const category = (id: string, patch: Partial<Category> = {}): Category => ({
   id,
@@ -136,5 +143,29 @@ describe('orderCategories', () => {
     const copy = [...input];
     orderCategories(input, {});
     expect(input).toEqual(copy);
+  });
+});
+
+describe('new category rules', () => {
+  it('normalises a name: NFC, trimmed, inner spaces collapsed; non-strings pass through', () => {
+    expect(normalizeCategoryName('  Cà  phê ')).toBe('Cà phê');
+    expect(normalizeCategoryName(7)).toBe(7);
+  });
+
+  it('checks name, length, kind, icon, then uniqueness, in that order', () => {
+    expect(validateNewCategory({ label: null, kind: 'x', icon: 'x' }, [])).toBe(FINANCE_ERRORS.categoryNameRequired);
+    expect(validateNewCategory({ label: ' ', kind: 'expense', icon: 'tag' }, [])).toBe(FINANCE_ERRORS.categoryNameRequired);
+    expect(validateNewCategory({ label: 'x'.repeat(CATEGORY_NAME_MAX_CHARS + 1), kind: 'x', icon: 'x' }, [])).toBe(FINANCE_ERRORS.categoryNameTooLong);
+    expect(validateNewCategory({ label: 'x'.repeat(CATEGORY_NAME_MAX_CHARS), kind: 'expense', icon: 'tag' }, [])).toBeNull();
+    expect(validateNewCategory({ label: 'Gym', kind: 'gift', icon: 'x' }, [])).toBe(FINANCE_ERRORS.categoryKindInvalid);
+    expect(validateNewCategory({ label: 'Gym', kind: 'expense', icon: 'skull' }, ['gym'])).toBe(FINANCE_ERRORS.categoryIconInvalid);
+    expect(validateNewCategory({ label: 'GYM ', kind: 'expense', icon: 'barbell' }, ['gym'])).toBe(FINANCE_ERRORS.categoryNameTaken);
+    expect(validateNewCategory({ label: 'Gym', kind: 'expense', icon: 'barbell' }, ['Yoga'])).toBeNull();
+  });
+
+  it('offers every default glyph in the grid, and preselects one of its own', () => {
+    for (const category of DEFAULT_CATEGORIES) expect(isCategoryIcon(category.icon)).toBe(true);
+    expect(isCategoryIcon(DEFAULT_NEW_CATEGORY_ICON)).toBe(true);
+    expect(new Set(CATEGORY_ICONS).size).toBe(CATEGORY_ICONS.length);
   });
 });

@@ -14,5 +14,10 @@ export const FINANCE_ERRORS = {
   walletArchived: 'finance.walletArchived',
   walletBeforeStart: 'finance.walletBeforeStart',
   categoryNotFound: 'finance.categoryNotFound',
+  categoryNameRequired: 'finance.categoryNameRequired',
+  categoryNameTooLong: 'finance.categoryNameTooLong',
+  categoryNameTaken: 'finance.categoryNameTaken',
+  categoryKindInvalid: 'finance.categoryKindInvalid',
+  categoryIconInvalid: 'finance.categoryIconInvalid',
   saveFailed: 'finance.saveFailed',
 } as const;

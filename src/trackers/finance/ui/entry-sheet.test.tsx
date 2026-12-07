@@ -1,8 +1,9 @@
-// The entry sheet on the real migrations (CAP-1; UX-DR8, DR9, DR13–15, DR33): the three-tap
-// path writes one entry, the chips are ordered, fill at most two rows and toggle, "Thêm"
-// opens the rest in the numpad's place, the amount shows its side (sign, colour, word),
-// Save is disabled until there is an amount, a failed write keeps the input, and every
-// control is a ≥ 48dp tap target.
+// The entry sheet on the real migrations (CAP-1, CAP-6; UX-DR8, DR9, DR13–15, DR24, DR33):
+// the three-tap path writes one entry; the Chi/Thu toggle picks the side, colours the
+// amount and filters the chips; the chips fill at most two rows and toggle; "Thêm" opens
+// the rest in the numpad's place; "Mới" creates a category inline and selects it; Save
+// waits for an amount (and, for income, a category); a failed write keeps the input; and
+// every control is a ≥ 48dp tap target.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { AccessibilityInfo, BackHandler, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -13,12 +14,15 @@ import { setClock } from '../../../core/domain/calendar';
 import { setDatabase } from '../../../platform/db/database';
 // eslint-disable-next-line import/no-restricted-paths -- test-only: a real database under the sheet
 import { createTestDatabase, type NodeDatabase } from '../../../platform/db/node';
-import { configureFormat, MINUS, NBSP, PLUS } from '../../../platform/format';
+// eslint-disable-next-line import/no-restricted-paths -- test-only: tell live queries a table changed
+import { emitDatabaseChange } from '../../../platform/db/expo-sqlite-mock';
+import { configureFormat, NBSP } from '../../../platform/format';
 import { initI18n } from '../../../platform/i18n';
 import { colors } from '../../../ui/theme';
 import { completeSetup } from '../app/complete-setup';
 import { seedFinance } from '../app/ensure-seeded';
 import { visibleCategories, visibleSlots } from './category-chips';
+import { iconOrder } from './category-creator';
 import { EntrySheet } from './entry-sheet';
 import { KEY_HEIGHT } from './numpad';
 
@@ -47,6 +51,8 @@ const pressKeys = async (...keys: string[]) => {
 const amount = () => ([] as unknown[]).concat(screen.getByTestId('entry.amount').props.children).join('');
 const flat = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
 const saveDisabled = () => screen.getByTestId('entry.save').props.accessibilityState.disabled;
+const userCategory = (label: string) => db.$client.prepare('SELECT * FROM fin_category WHERE label = ?').get(label) as Record<string, string> | undefined;
+const checked = (testID: string) => screen.getByTestId(testID).props.accessibilityState.checked;
 const chipIDs = () => screen.getAllByTestId(/^entry\.category\.[a-z]+$/).map((node) => node.props.testID);
 const windowOf = (width: number, fontScale = 1) =>
   jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width, height: 900, scale: 3, fontScale });
@@ -85,20 +91,21 @@ afterEach(() => {
 });
 
 describe('entry sheet', () => {
-  it('opens on the amount, with screen-reader focus there, Save disabled and the chips in order', async () => {
+  it('opens on the expense side and the amount, with screen-reader focus there, Save disabled and the chips in order', async () => {
     const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
     await renderSheet();
     // After the sheet's first frame has been presented.
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(amount()).toBe(`0${NBSP}₫`);
     expect(screen.getByTestId('entry.amount').props.accessibilityLabel).toBe('Khoản chi, số tiền 0 đồng');
-    expect(screen.getByTestId('entry.kind')).toHaveTextContent('Khoản chi');
     expect(focus).toHaveBeenCalledTimes(1);
     expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus');
     expect(saveDisabled()).toBe(true);
     expect(screen.getByTestId('entry.save')).toHaveTextContent('Lưu');
+    expect(checked('entry.kind.expense')).toBe(true);
+    expect(checked('entry.kind.income')).toBe(false);
 
-    // The top five by rank, then "Thêm"; Lương and Khác wait behind it.
+    // The top five expense categories by rank, then "Thêm"; Khác waits behind it.
     expect(chipIDs()).toEqual([
       'entry.category.food',
       'entry.category.transport',
@@ -114,13 +121,13 @@ describe('entry sheet', () => {
   it('three taps: 25000, Ăn uống, Lưu writes one expense dated today, with haptics, the toast and close', async () => {
     const onSaved = await renderSheet();
     await pressKeys('2', '5', '000');
-    expect(amount()).toBe(`${MINUS}25.000${NBSP}₫`);
+    expect(amount()).toBe(`25.000${NBSP}₫`);
     expect(flat('entry.amount').color).toBe(colors.light.expense);
     expect(screen.getByTestId('entry.amount').props.accessibilityLabel).toBe('Khoản chi, số tiền 25.000 đồng');
     expect(saveDisabled()).toBe(false);
 
     await press('entry.category.food');
-    expect(screen.getByTestId('entry.category.food').props.accessibilityState).toMatchObject({ checked: true });
+    expect(checked('entry.category.food')).toBe(true);
     expect(lightImpact).toHaveBeenCalledTimes(1);
 
     await press('entry.save');
@@ -133,12 +140,12 @@ describe('entry sheet', () => {
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
-  it('tapping the selected chip again clears it, and the entry is filed under Khác', async () => {
+  it('tapping the selected chip again clears it, and the expense is filed under Khác', async () => {
     await renderSheet();
     await pressKeys('3', '0', '000');
     await press('entry.category.transport');
     await press('entry.category.transport');
-    expect(screen.getByTestId('entry.category.transport').props.accessibilityState).toMatchObject({ checked: false });
+    expect(checked('entry.category.transport')).toBe(false);
     // The tick is for picking, not clearing.
     expect(lightImpact).toHaveBeenCalledTimes(1);
     await press('entry.save');
@@ -146,18 +153,73 @@ describe('entry sheet', () => {
     expect(rows('entry')).toEqual([expect.objectContaining({ value: 30000, kind: 'expense', subject_key: categoryId('other') })]);
   });
 
-  it('"Thêm" opens the rest in the numpad\'s place, grouped by side, in two even columns', async () => {
+  it('Thu shows only income categories, turns the amount green, and waits for a category before Save', async () => {
+    await renderSheet();
+    await press('entry.category.food');
+    await press('entry.kind.income');
+    expect(checked('entry.kind.income')).toBe(true);
+    // Only one income category, so "Mới" sits on the sheet in place of "Thêm".
+    expect(chipIDs()).toEqual(['entry.category.salary']);
+    expect(screen.getByTestId('entry.categories.new')).toHaveTextContent('Mới');
+    expect(screen.queryByTestId('entry.categories.more')).toBeNull();
+    // No "+" on the chip: the side is the toggle's, and the colour says it too.
+    expect(within(screen.getByTestId('entry.category.salary')).getByText('Lương / Thu nhập')).toBeTruthy();
+    expect(screen.getByTestId('entry.category.salary').props.accessibilityLabel).toBe('Lương / Thu nhập');
+
+    await pressKeys('5', '000', '000');
+    expect(amount()).toBe(`5.000.000${NBSP}₫`);
+    expect(flat('entry.amount').color).toBe(colors.light.income);
+    expect(screen.getByTestId('entry.amount').props.accessibilityLabel).toBe('Khoản thu, số tiền 5.000.000 đồng');
+    // Switching sides cleared Ăn uống; an income has no fallback, so Save waits for one.
+    expect(saveDisabled()).toBe(true);
+    expect(screen.getByTestId('entry.hint')).toHaveTextContent('Chọn một danh mục thu');
+
+    await press('entry.category.salary');
+    expect(screen.queryByTestId('entry.hint')).toBeNull();
+    expect(flat('entry.category.salary.chip')).toMatchObject({ backgroundColor: colors.light.income });
+    await press('entry.save');
+    expect(rows('entry')).toEqual([expect.objectContaining({ value: 5_000_000, kind: 'income', subject_key: categoryId('salary') })]);
+  });
+
+  it('switching back to Chi clears an income category and shows the expense chips again', async () => {
+    await renderSheet();
+    await press('entry.kind.income');
+    await press('entry.category.salary');
+    await press('entry.kind.expense');
+    expect(chipIDs()).toHaveLength(5);
+    expect(screen.queryByTestId('entry.category.salary')).toBeNull();
+    await pressKeys('9');
+    await press('entry.save');
+    expect(rows('entry')).toEqual([expect.objectContaining({ kind: 'expense', subject_key: categoryId('other') })]);
+  });
+
+  it('the toggle fills the active side with its own colour; the other stays quiet', async () => {
+    await renderSheet();
+    expect(flat('entry.kind.expense.fill')).toMatchObject({ backgroundColor: colors.light.expense, borderRadius: 9999 });
+    expect(flat('entry.kind.income.fill').backgroundColor).toBe('transparent');
+    await press('entry.kind.income');
+    expect(flat('entry.kind.income.fill').backgroundColor).toBe(colors.light.income);
+    expect(flat('entry.kind.expense.fill').backgroundColor).toBe('transparent');
+  });
+
+  it('the selected chip fills with its side colour and on-accent text; the others raised with a hairline', async () => {
+    await renderSheet();
+    await press('entry.category.food');
+    expect(flat('entry.category.food.chip')).toMatchObject({ minHeight: 40, borderRadius: 9999, backgroundColor: colors.light.expense });
+    expect(flat('entry.category.bills.chip')).toMatchObject({ backgroundColor: colors.light.surfaceRaised, borderColor: colors.light.borderHairline });
+    expect(StyleSheet.flatten(within(screen.getByTestId('entry.category.food')).getByText('Ăn uống').props.style).color).toBe(colors.light.onAccent);
+  });
+
+  it('"Thêm" opens the rest in the numpad\'s place, in two even columns ending with "Mới"', async () => {
     await renderSheet();
     await press('entry.categories.more');
     expect(screen.getByTestId('entry.categories.more')).toHaveTextContent('Thu gọn');
     expect(screen.getByTestId('entry.categories.more').props.accessibilityState).toMatchObject({ expanded: true });
-    const group = (kind: string) => within(screen.getByTestId(`entry.panel.${kind}`));
-    expect(group('expense').getByText('Khoản chi')).toBeTruthy();
-    expect(group('expense').getAllByTestId(/^entry\.panel\.category\.[a-z]+$/).map((n) => n.props.testID)).toEqual(['entry.panel.category.other']);
-    expect(group('income').getByText(`${PLUS}${NBSP}Khoản thu`)).toBeTruthy();
-    expect(group('income').getAllByTestId(/^entry\.panel\.category\.[a-z]+$/).map((n) => n.props.testID)).toEqual(['entry.panel.category.salary']);
+    const panel = within(screen.getByTestId('entry.panel'));
+    expect(panel.getAllByTestId(/^entry\.panel\.category\.[a-z]+$/).map((n) => n.props.testID)).toEqual(['entry.panel.category.other']);
+    expect(panel.getByTestId('entry.panel.new')).toHaveTextContent('Mới');
     // A lone chip stays one column wide, not a full-width slab.
-    expect(flat('entry.panel.category.salary')).toMatchObject({ flexBasis: '40%', maxWidth: '50%' });
+    expect(flat('entry.panel.category.other')).toMatchObject({ flexBasis: '40%', maxWidth: '50%' });
     // The numpad keeps its place (so the sheet keeps its height) but is out of reach.
     expect(screen.queryByTestId('entry.numpad.5')).toBeNull();
     expect(screen.getByTestId('entry.numpad.5', { includeHiddenElements: true })).toBeTruthy();
@@ -167,34 +229,25 @@ describe('entry sheet', () => {
     expect(screen.getByTestId('entry.numpad.5')).toBeTruthy();
   });
 
-  it('an income category picked from "Thêm" takes the last slot, and the amount turns "+", green and "Khoản thu"', async () => {
+  it('a category picked from "Thêm" takes the last slot and closes the panel', async () => {
     await renderSheet();
     await press('entry.category.food');
     await press('entry.categories.more');
-    await press('entry.panel.category.salary');
+    await press('entry.panel.category.other');
     expect(screen.queryByTestId('entry.panel')).toBeNull();
     expect(chipIDs()).toEqual([
       'entry.category.food',
       'entry.category.transport',
       'entry.category.shopping',
       'entry.category.bills',
-      'entry.category.salary',
+      'entry.category.other',
     ]);
     expect(lightImpact).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId('entry.category.food').props.accessibilityState).toMatchObject({ checked: false });
-    expect(screen.getByTestId('entry.category.salary').props.accessibilityState).toMatchObject({ checked: true });
-    expect(screen.getByTestId('entry.category.salary').props.accessibilityLabel).toBe('Lương / Thu nhập, khoản thu');
-    expect(within(screen.getByTestId('entry.category.salary')).getByText(`${PLUS}${NBSP}Lương / Thu nhập`)).toBeTruthy();
-    await pressKeys('5', '000', '000');
-    expect(amount()).toBe(`${PLUS}5.000.000${NBSP}₫`);
-    expect(flat('entry.amount').color).toBe(colors.light.income);
-    expect(screen.getByTestId('entry.kind')).toHaveTextContent('Khoản thu');
-    expect(screen.getByTestId('entry.amount').props.accessibilityLabel).toBe('Khoản thu, số tiền 5.000.000 đồng');
-    await press('entry.save');
-    expect(rows('entry')).toEqual([expect.objectContaining({ value: 5_000_000, kind: 'income' })]);
+    expect(checked('entry.category.food')).toBe(false);
+    expect(checked('entry.category.other')).toBe(true);
   });
 
-  it('a chip on the sheet, or Android Back, closes the "Thêm" panel; Back then belongs to the sheet again', async () => {
+  it('a chip on the sheet, or Android Back, closes the panel; Back then belongs to the sheet again', async () => {
     const listeners: (() => boolean)[] = [];
     jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
       listeners.push(handler as () => boolean);
@@ -217,21 +270,76 @@ describe('entry sheet', () => {
     expect(listeners).toHaveLength(0);
   });
 
-  it('the selected chip is accent with on-accent text; the others raised with a hairline', async () => {
+  it('"Mới" creates an income category inline, selects it, and the entry is filed under it', async () => {
     await renderSheet();
-    await press('entry.category.food');
-    expect(flat('entry.category.food.chip')).toMatchObject({ minHeight: 40, borderRadius: 9999, backgroundColor: colors.light.accent });
-    expect(flat('entry.category.bills.chip')).toMatchObject({ backgroundColor: colors.light.surfaceRaised, borderColor: colors.light.borderHairline });
-    expect(StyleSheet.flatten(within(screen.getByTestId('entry.category.food')).getByText('Ăn uống').props.style).color).toBe(colors.light.onAccent);
+    await press('entry.kind.income');
+    await press('entry.categories.new');
+    expect(screen.getByTestId('entry.create')).toHaveTextContent('Danh mục thu mới', { exact: false });
+    // Chips and numpad keep their place under the creator, out of reach.
+    expect(screen.queryByTestId('entry.numpad.5')).toBeNull();
+    expect(screen.queryByTestId('entry.categories')).toBeNull();
+    expect(screen.getByTestId('entry.create.submit').props.accessibilityState.disabled).toBe(true);
+    // "tag" is preselected and first; an income category's own glyphs follow it.
+    expect(checked('entry.create.icon.tag')).toBe(true);
+
+    await act(async () => fireEvent.changeText(screen.getByTestId('entry.create.name'), '  Thưởng  '));
+    await press('entry.create.icon.gift');
+    expect(checked('entry.create.icon.gift')).toBe(true);
+    await press('entry.create.submit');
+    const created = userCategory('Thưởng');
+    expect(created).toMatchObject({ kind: 'income', icon: 'gift', key: null });
+    await act(async () => emitDatabaseChange('fin_category'));
+    expect(screen.queryByTestId('entry.create')).toBeNull();
+    expect(checked(`entry.category.${created!.id}`)).toBe(true);
+    expect(lightImpact).toHaveBeenCalledTimes(1);
+
+    await pressKeys('2', '000', '000');
+    await press('entry.save');
+    expect(rows('entry')).toEqual([expect.objectContaining({ value: 2_000_000, kind: 'income', subject_key: created!.id })]);
   });
 
-  it('every row is stretched edge to edge, so the grid reads as one even block', async () => {
+  it('a taken name is refused inline and the creator stays open with the name', async () => {
     await renderSheet();
-    expect(flat('entry.categories')).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    await press('entry.categories.more');
+    await press('entry.panel.new');
+    expect(screen.getByTestId('entry.create')).toHaveTextContent('Danh mục chi mới', { exact: false });
+    await act(async () => fireEvent.changeText(screen.getByTestId('entry.create.name'), 'food'));
+    await press('entry.create.submit');
+    expect(screen.getByTestId('entry.create.error')).toHaveTextContent('Đã có danh mục tên này.');
+    expect(screen.getByTestId('entry.create.name').props.value).toBe('food');
+    // Typing again clears the message.
+    await act(async () => fireEvent.changeText(screen.getByTestId('entry.create.name'), 'Học phí'));
+    expect(screen.queryByTestId('entry.create.error')).toBeNull();
+  });
+
+  it('"Huỷ" and Android Back return to where the creator was opened from, creating nothing', async () => {
+    const listeners: (() => boolean)[] = [];
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      listeners.push(handler as () => boolean);
+      return { remove: () => listeners.splice(listeners.indexOf(handler as () => boolean), 1) };
+    });
+    await renderSheet();
+    await press('entry.categories.more');
+    await press('entry.panel.new');
+    await press('entry.create.cancel');
+    expect(screen.getByTestId('entry.panel')).toBeTruthy();
+
+    await press('entry.panel.new');
+    await act(async () => {
+      listeners[listeners.length - 1]();
+    });
+    expect(screen.queryByTestId('entry.create')).toBeNull();
+    expect(screen.getByTestId('entry.panel')).toBeTruthy();
+    expect(rows('fin_category').filter((row) => row.key === null)).toEqual([]);
+  });
+
+  it('every row is stretched edge to edge and the grid keeps two rows of height', async () => {
+    await renderSheet();
+    expect(flat('entry.categories')).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', minHeight: 96 });
     for (const id of ['entry.category.food', 'entry.category.entertainment', 'entry.categories.more']) expect(flat(id).flexGrow).toBe(1);
   });
 
-  it('on a 360dp phone, or with large text, three categories sit before "Thêm", in two rows of two', async () => {
+  it('on a 360dp phone, or with large text, three categories sit before "Thêm"', async () => {
     windowOf(360);
     await renderSheet();
     expect(chipIDs()).toEqual(['entry.category.food', 'entry.category.transport', 'entry.category.shopping']);
@@ -262,6 +370,8 @@ describe('entry sheet', () => {
     await renderSheet();
     const ids = [
       ...['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'backspace'].map((key) => `entry.numpad.${key}`),
+      'entry.kind.expense',
+      'entry.kind.income',
       'entry.category.food',
       'entry.categories.more',
       'entry.save',
@@ -307,7 +417,7 @@ describe('entry sheet', () => {
     await press('entry.category.food');
     await press('entry.save');
     expect(screen.getByTestId('entry.error')).toHaveTextContent('Chưa lưu được. Thử lại.');
-    expect(amount()).toBe(`${MINUS}45.000${NBSP}₫`);
+    expect(amount()).toBe(`45.000${NBSP}₫`);
     expect(screen.getByTestId('entry.category.food').props.accessibilityState).toMatchObject({ checked: true });
     expect(onSaved).not.toHaveBeenCalled();
     expect(showToast).not.toHaveBeenCalled();
@@ -355,7 +465,7 @@ describe('entry sheet', () => {
     await renderSheet();
     expect(screen.queryByTestId('entry.numpad.000')).toBeNull();
     await pressKeys('1', '2', 'decimal', '5');
-    expect(amount()).toBe(`${MINUS}12,5${NBSP}US$`);
+    expect(amount()).toBe(`12,5${NBSP}US$`);
     await press('entry.save');
     expect(rows('entry')).toEqual([expect.objectContaining({ value: 1250 })]);
   });
@@ -371,8 +481,9 @@ describe('visibleCategories', () => {
     expect(ids(hidden)).toBe('fg');
   });
 
-  it('shows everything when one more chip would fit in the place of "Thêm"', () => {
-    expect(visibleCategories(list.slice(0, 6), 5, null)).toEqual({ shown: list.slice(0, 6), hidden: [] });
+  it('shows everything when it fits in the slots, leaving room for "Mới"', () => {
+    expect(visibleCategories(list.slice(0, 5), 5, null)).toEqual({ shown: list.slice(0, 5), hidden: [] });
+    expect(ids(visibleCategories(list.slice(0, 6), 5, null).hidden)).toBe('f');
   });
 
   it('puts a selected hidden category in the last slot, and hides the one it displaced', () => {
@@ -380,6 +491,8 @@ describe('visibleCategories', () => {
     expect(ids(shown)).toBe('abcdg');
     expect(ids(hidden)).toBe('ef');
     expect(ids(visibleCategories(list, 5, 'b').shown)).toBe('abcde');
+    // A selection the list does not hold yet (a category just created) changes nothing.
+    expect(ids(visibleCategories(list, 5, 'z').shown)).toBe('abcde');
   });
 
   it('gives five slots on a roomy phone, three when narrow or the text is large', () => {
@@ -388,5 +501,16 @@ describe('visibleCategories', () => {
     expect(visibleSlots(361, 1)).toBe(5);
     expect(visibleSlots(360, 1)).toBe(3);
     expect(visibleSlots(411, 1.31)).toBe(3);
+  });
+});
+
+describe('iconOrder', () => {
+  it('puts the preselected glyph first, then the side\'s own, and keeps every glyph once', () => {
+    const expense = iconOrder('expense');
+    const income = iconOrder('income');
+    expect(expense[0]).toBe('tag');
+    expect(income.slice(0, 3)).toEqual(['tag', 'briefcase', 'hand-coins']);
+    expect(new Set(income).size).toBe(income.length);
+    expect([...income].sort()).toEqual([...expense].sort());
   });
 });

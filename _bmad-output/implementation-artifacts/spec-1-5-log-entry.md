@@ -108,6 +108,17 @@ context:
   - Income vs expense: the amount now shows its side once it is non-zero. It reads "−" in the expense colour or "+" in the income colour, with "Khoản chi" or "Khoản thu" under it, and the screen-reader label leads with the side.
   - The side still comes from the category (AD-3); there is no separate Chi/Thu toggle, so they can never disagree.
   - Creating a category stays in Story 1.9 ("+ Mới", AD-10). It will join the "Thêm" panel.
+- 2026-12-08 (2), second round of user direction:
+  - The side is now chosen on a Chi/Thu toggle at the top of the sheet. The chips show only that side's categories, so kind and category always agree (AD-3), and switching sides clears the category.
+  - An expense with no category still files under "Khác" (AD-10). An income has no fallback, so Save stays disabled with the hint "Chọn một danh mục thu" until one is picked.
+  - The "+" prefixes on income chips and the panel header are gone, as is the sign on the sheet's amount. The side is shown by the toggle's word and colour.
+  - Deviation from DESIGN.md: the income/expense colours, which DESIGN.md reserves for amounts and chart marks, now also fill the active toggle segment and the selected chip.
+  - The sheet's amount is coloured by side once non-zero. The chip grid reserves two rows of height, so switching sides never resizes the sheet.
+  - Story 1.9's inline creation is pulled into this story:
+    - A dashed "Mới" chip sits on the sheet when nothing is hidden, or at the end of the "Thêm" panel. It opens `CategoryCreator` over the chips and numpad, with no second sheet (UX-DR24).
+    - The creator has a name field and "Tạo" pill, then a 5-column grid of 30 Phosphor glyphs. "tag" is preselected and first; for income, the income glyphs come next.
+    - `createCategory` (finance app, one transaction) validates in this order: name required (normalised: NFC, trimmed, inner spaces collapsed), at most 30 characters, kind, icon from `CATEGORY_ICONS`. Then it checks uniqueness among active categories of the same kind, case-insensitive, against seeded labels in both locales (AD-10).
+    - The command inserts with `key` null, and the sheet then selects the new category. "Huỷ" and Android Back return to where the creator was opened from.
 
 ## Review Triage Log
 

@@ -1,16 +1,17 @@
 // DESIGN.md category-chip grid (UX-DR13, UX-DR14): 40px pills with an ink icon and the
-// name. The sheet shows at most two rows: the top few categories in the query hook's order
-// (by usage, `other` last), each row stretched edge to edge so the grid reads as an even
-// block, and a last "Thêm" chip that opens the rest in the numpad's place
-// (`CategoryPanel`), in two even columns under "Khoản chi" and "Khoản thu". One picked there
-// that is not among the top few takes the last visible slot, so the selection is always
-// on screen. Income chips carry a "+" (DESIGN.md keeps the income colour for amounts). Tapping the selected chip again clears it; `logEntry` then files the
-// entry under "Khác".
+// name, for one side at a time (the sheet's Chi/Thu toggle picks it). The sheet shows at
+// most two rows: the top few categories in the query hook's order (by usage, `other`
+// last), each row stretched edge to edge so the grid reads as an even block, then a
+// dashed chip: "Thêm" when more categories wait behind it, which opens them in the
+// numpad's place (`CategoryPanel`, two even columns ending with "Mới"), or "Mới" itself
+// when every category is already on the sheet. A category picked in the panel that is
+// not among the top few takes the last visible slot, so the selection is always on
+// screen. The selected chip fills with its side's colour. Tapping it again clears it.
+import type { ReactNode } from 'react';
 import { ScrollView, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 
-import { NBSP, PLUS } from '../../../platform/format';
 import { useT } from '../../../platform/i18n';
-import { Icon, isIconName } from '../../../ui/icons';
+import { Icon, isIconName, type IconName } from '../../../ui/icons';
 import { TapTarget } from '../../../ui/tap-target';
 import { useTheme } from '../../../ui/theme';
 import type { CategoryOption } from '../app/queries';
@@ -27,15 +28,15 @@ export function visibleSlots(width: number, fontScale: number): number {
 }
 
 /**
- * The categories shown on the sheet: the first `slots` in rank order, or all of them when
- * one more chip would fit anyway. A selected category beyond them takes the last slot.
+ * The categories shown on the sheet: all of them when they fit in `slots`, else the first
+ * `slots` in rank order. A selected category beyond them takes the last slot.
  */
 export function visibleCategories<T extends { id: string }>(
   categories: readonly T[],
   slots: number,
   selectedId: string | null,
 ): { shown: T[]; hidden: T[] } {
-  if (categories.length <= slots + 1) return { shown: [...categories], hidden: [] };
+  if (categories.length <= slots) return { shown: [...categories], hidden: [] };
   const shown = categories.slice(0, slots);
   const selected = categories.find((category) => category.id === selectedId);
   if (selected && !shown.includes(selected)) shown[slots - 1] = selected;
@@ -53,6 +54,34 @@ const FILL_ROW: ViewStyle = { flexGrow: 1, alignItems: 'stretch' };
 // Two even columns; a lone last chip stays one column wide instead of becoming a slab.
 const HALF_COLUMN: ViewStyle = { flexGrow: 1, flexBasis: '40%', maxWidth: '50%', alignItems: 'stretch' };
 
+function ChipFrame({ selected, fill, dashed, testID, children }: { selected: boolean; fill: string; dashed?: boolean; testID?: string; children: ReactNode }) {
+  const { colors, radius, spacing } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: spacing[2],
+        // At least 40px; grows with the OS font size instead of clipping the name.
+        minHeight: CHIP_HEIGHT,
+        paddingVertical: spacing[1],
+        paddingLeft: spacing[3],
+        paddingRight: spacing[4],
+        borderRadius: radius.full,
+        borderWidth: 1,
+        // Dashed, so "Thêm" and "Mới" never read as one more category.
+        borderStyle: dashed ? 'dashed' : 'solid',
+        borderColor: selected ? fill : dashed ? colors.inkDisabled : colors.borderHairline,
+        backgroundColor: selected ? fill : dashed ? 'transparent' : colors.surfaceRaised,
+      }}
+      testID={testID}
+    >
+      {children}
+    </View>
+  );
+}
+
 function Chip({
   category,
   selected,
@@ -67,43 +96,62 @@ function Chip({
   style?: ViewStyle;
 }) {
   const t = useT();
-  const { colors, radius, spacing, typography } = useTheme();
-  const income = category.kind === 'income';
+  const { colors, typography } = useTheme();
   const label = category.labelKey ? t(category.labelKey) : (category.label ?? '');
-  const ink = selected ? colors.onAccent : colors.inkPrimary;
   const testID = `${testIDPrefix}.${category.key ?? category.id}`;
   return (
     <TapTarget
       accessibilityRole="togglebutton"
-      accessibilityLabel={income ? t('finance.entry.incomeCategory', { name: label }) : label}
+      accessibilityLabel={label}
       accessibilityState={{ checked: selected }}
       onPress={() => onToggle(category.id)}
       style={style}
       testID={testID}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: spacing[2],
-          // At least 40px; grows with the OS font size instead of clipping the name.
-          minHeight: CHIP_HEIGHT,
-          paddingVertical: spacing[1],
-          paddingLeft: spacing[3],
-          paddingRight: spacing[4],
-          borderRadius: radius.full,
-          borderWidth: 1,
-          borderColor: selected ? colors.accent : colors.borderHairline,
-          backgroundColor: selected ? colors.accent : colors.surfaceRaised,
-        }}
-        testID={`${testID}.chip`}
-      >
+      <ChipFrame selected={selected} fill={colors[category.kind]} testID={`${testID}.chip`}>
         <Icon name={isIconName(category.icon) ? category.icon : 'dots-three'} color={selected ? colors.onAccent : colors.inkSecondary} size={18} />
-        <Text numberOfLines={1} style={[typography.label, { color: ink, flexShrink: 1 }]}>
-          {income ? `${PLUS}${NBSP}${label}` : label}
+        <Text numberOfLines={1} style={[typography.label, { color: selected ? colors.onAccent : colors.inkPrimary, flexShrink: 1 }]}>
+          {label}
         </Text>
-      </View>
+      </ChipFrame>
+    </TapTarget>
+  );
+}
+
+/** A dashed action chip: "Thêm"/"Thu gọn" with a caret after, or "Mới" with a plus before. */
+function ActionChip({
+  label,
+  icon,
+  onPress,
+  expanded,
+  style = FILL_ROW,
+  testID,
+}: {
+  label: string;
+  icon: IconName;
+  onPress: () => void;
+  expanded?: boolean;
+  style?: ViewStyle;
+  testID: string;
+}) {
+  const { colors, typography } = useTheme();
+  const glyph = <Icon name={icon} color={colors.inkSecondary} size={16} />;
+  return (
+    <TapTarget
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      onPress={onPress}
+      style={style}
+      testID={testID}
+    >
+      <ChipFrame selected={false} fill={colors.accent} dashed>
+        {icon === 'plus' ? glyph : null}
+        <Text numberOfLines={1} style={[typography.label, { color: colors.inkSecondary, flexShrink: 1 }]}>
+          {label}
+        </Text>
+        {icon === 'plus' ? null : glyph}
+      </ChipFrame>
     </TapTarget>
   );
 }
@@ -112,108 +160,79 @@ export function CategoryChips({
   categories,
   selectedId,
   onToggle,
-  expanded,
-  onExpandedChange,
+  panelOpen,
+  onMore,
+  onNew,
 }: {
+  /** One side's active categories, in chip order. */
   categories: readonly CategoryOption[];
   selectedId: string | null;
   onToggle: (id: string) => void;
-  /** Whether every category is open in the numpad's place. */
-  expanded: boolean;
-  onExpandedChange: (expanded: boolean) => void;
+  /** Whether the rest are open in the numpad's place. */
+  panelOpen: boolean;
+  onMore: () => void;
+  onNew: () => void;
 }) {
   const t = useT();
-  const { colors, radius, spacing, typography } = useTheme();
+  const { spacing } = useTheme();
   const { shown, hidden } = useVisibleCategories(categories, selectedId);
-  const more = hidden.length > 0;
-  const moreLabel = t(expanded ? 'finance.entry.less' : 'finance.entry.more');
 
   return (
     <View
-      style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[2], paddingHorizontal: spacing.margin }}
+      // Two rows' height even when one side has fewer chips, so switching Chi/Thu never
+      // resizes the sheet.
+      style={{ flexDirection: 'row', flexWrap: 'wrap', alignContent: 'flex-start', columnGap: spacing[2], minHeight: 2 * spacing.tapMin, paddingHorizontal: spacing.margin }}
       accessibilityLabel={t('finance.entry.categories')}
       testID="entry.categories"
     >
       {shown.map((category) => (
         <Chip key={category.id} category={category} selected={category.id === selectedId} onToggle={onToggle} testIDPrefix="entry.category" />
       ))}
-      {more ? (
-        <TapTarget
-          accessibilityRole="button"
-          accessibilityLabel={moreLabel}
-          accessibilityState={{ expanded }}
-          onPress={() => onExpandedChange(!expanded)}
-          style={FILL_ROW}
+      {hidden.length > 0 ? (
+        <ActionChip
+          label={t(panelOpen ? 'finance.entry.less' : 'finance.entry.more')}
+          icon={panelOpen ? 'caret-up' : 'caret-down'}
+          expanded={panelOpen}
+          onPress={onMore}
           testID="entry.categories.more"
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: spacing[1],
-              minHeight: CHIP_HEIGHT,
-              paddingVertical: spacing[1],
-              paddingHorizontal: spacing[4],
-              borderRadius: radius.full,
-              borderWidth: 1,
-              // Dashed, so "more" never reads as one more category.
-              borderStyle: 'dashed',
-              borderColor: colors.inkDisabled,
-            }}
-          >
-            <Text numberOfLines={1} style={[typography.label, { color: colors.inkSecondary, flexShrink: 1 }]}>
-              {moreLabel}
-            </Text>
-            <Icon name={expanded ? 'caret-up' : 'caret-down'} color={colors.inkSecondary} size={16} />
-          </View>
-        </TapTarget>
-      ) : null}
+        />
+      ) : (
+        <ActionChip label={t('finance.entry.newCategory')} icon="plus" onPress={onNew} testID="entry.categories.new" />
+      )}
     </View>
   );
 }
 
 /**
- * The categories "Thêm" opens, in the numpad's place: expense ones under "Khoản chi",
- * income ones under "+ Khoản thu", in two even columns. Picking one closes it.
+ * The categories "Thêm" opens, in the numpad's place, in two even columns, ending with
+ * "Mới" to create one. Picking one closes it.
  */
 export function CategoryPanel({
   categories,
   selectedId,
   onPick,
+  onNew,
 }: {
   categories: readonly CategoryOption[];
   selectedId: string | null;
   onPick: (id: string) => void;
+  onNew: () => void;
 }) {
   const t = useT();
-  const { colors, spacing, typography } = useTheme();
-  const groups = [
-    { kind: 'expense', title: t('finance.entry.expense'), items: categories.filter((category) => category.kind === 'expense') },
-    { kind: 'income', title: `${PLUS}${NBSP}${t('finance.entry.income')}`, items: categories.filter((category) => category.kind === 'income') },
-  ].filter((group) => group.items.length > 0);
-
+  const { spacing } = useTheme();
   return (
-    <ScrollView contentContainerStyle={{ gap: spacing[3], paddingBottom: spacing[2] }} testID="entry.panel">
-      {groups.map((group) => (
-        <View key={group.kind} style={{ gap: spacing[1] }} testID={`entry.panel.${group.kind}`}>
-          <Text accessibilityRole="header" style={[typography.meta, { color: colors.inkSecondary }]}>
-            {group.title}
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[2] }}>
-            {group.items.map((category) => (
-              <Chip
-                key={category.id}
-                category={category}
-                selected={category.id === selectedId}
-                onToggle={onPick}
-                testIDPrefix="entry.panel.category"
-                style={HALF_COLUMN}
-              />
-            ))}
-          </View>
-        </View>
+    <ScrollView contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[2], paddingBottom: spacing[2] }} testID="entry.panel">
+      {categories.map((category) => (
+        <Chip
+          key={category.id}
+          category={category}
+          selected={category.id === selectedId}
+          onToggle={onPick}
+          testIDPrefix="entry.panel.category"
+          style={HALF_COLUMN}
+        />
       ))}
+      <ActionChip label={t('finance.entry.newCategory')} icon="plus" onPress={onNew} style={HALF_COLUMN} testID="entry.panel.new" />
     </ScrollView>
   );
 }
