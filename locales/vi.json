@@ -148,9 +148,13 @@
       "other": "Khác"
     },
     "entry": {
-      "amountSpoken": "Số tiền, {{amount}}",
+      "amountSpoken": "{{kind}}, số tiền {{amount}}",
       "categories": "Danh mục",
+      "expense": "Khoản chi",
+      "income": "Khoản thu",
       "incomeCategory": "{{name}}, khoản thu",
+      "less": "Thu gọn",
+      "more": "Thêm",
       "save": "Lưu",
       "saved": "Đã lưu"
     }

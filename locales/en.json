@@ -148,9 +148,13 @@
       "other": "Other"
     },
     "entry": {
-      "amountSpoken": "Amount, {{amount}}",
+      "amountSpoken": "{{kind}}, amount {{amount}}",
       "categories": "Category",
+      "expense": "Expense",
+      "income": "Income",
       "incomeCategory": "{{name}}, income",
+      "less": "Less",
+      "more": "More",
       "save": "Save",
       "saved": "Saved"
     }

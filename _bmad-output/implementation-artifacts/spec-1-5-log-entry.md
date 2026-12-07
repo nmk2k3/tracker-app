@@ -82,7 +82,7 @@ context:
 **Acceptance Criteria:**
 - Given Home after setup, when the user taps `home.add`, types 25000, taps `entry.category.food` and `entry.save`, then the sheet closes, "Đã lưu" shows for ~2 s, and one expense of 25.000 ₫ dated today exists (three taps).
 - Given the entry sheet, when it opens, then focus is on the amount, chips list expense then income ordered by usage, and selecting a chip fires a light haptic; tapping the selected chip again clears it.
-- Given a phone ≤ 360dp wide, when the sheet renders, then chips scroll horizontally in two rows and numpad keys are ≥ 48dp.
+- Given a phone ≤ 360dp wide (or text scaled above 1.3), when the sheet renders, then three categories and "Thêm" sit in two full rows (five and "Thêm" on wider phones), and numpad keys are ≥ 48dp.
 - Given at least one live entry, when Home renders, then the empty state is hidden and the add-button stays.
 - Given every gate script, when run, then each exits 0.
 
@@ -90,7 +90,7 @@ context:
 
 - Self-approved on 2026-12-06 under the user's standing instruction. Kept the full spec (~2,300 tokens, over the 1,600 target): it is one user goal, and splitting data from UI would leave the three-tap AC untestable. Branched from `feat/1-4-first-launch` because PR #4 merged into `feat/1-3-visual-foundation`, not `main`.
 - Impeccable polish and finish review (Android emulator captures in `.impeccable/review/1-5-*.png`, git-ignored):
-  - Above 360dp, category chips wrap onto as many rows as they need. At 360dp or narrower, they sit in two rows that scroll sideways, dealt by rank so the most-used chips are on screen (UX-DR34).
+  - Superseded by the 2026-12-08 change below: chips no longer wrap freely or scroll sideways.
   - Chips use `minHeight` 40, so they grow with the OS font size instead of clipping.
   - Android gets a drawn handle, because the native formSheet has no grabber there.
   - The toast fades out as well as in, and neither fade runs under Reduce Motion.
@@ -99,6 +99,15 @@ context:
 - `useLiveQuery` now also reads synchronously on the first render (the SQLite driver is synchronous). This fixes a device-observed race: without it, the Android `fitToContents` sheet measured an empty chip area before drizzle's async first read landed. A side effect is that `loaded` is true from the first frame, and Home no longer flickers its empty state.
 
 ## Spec Change Log
+
+- 2026-12-08, user direction after review:
+  - Uneven chip rows looked ragged, so the sheet now shows at most two rows. Each row is stretched edge to edge, holding the top five categories by rank (three at ≤ 360dp or text above 1.3) plus a dashed "Thêm" chip.
+  - "Thêm" opens the remaining categories in the numpad's place, at the numpad's height, so the sheet never resizes and no second sheet stacks (UX-DR34). They appear in two even columns under "Khoản chi" and "+ Khoản thu".
+  - A pick from "Thêm" takes the last visible slot. Picking a chip, tapping "Thu gọn", or Android Back closes the panel.
+  - This replaces UX-DR34's sideways-scrolling rows for small phones.
+  - Income vs expense: the amount now shows its side once it is non-zero. It reads "−" in the expense colour or "+" in the income colour, with "Khoản chi" or "Khoản thu" under it, and the screen-reader label leads with the side.
+  - The side still comes from the category (AD-3); there is no separate Chi/Thu toggle, so they can never disagree.
+  - Creating a category stays in Story 1.9 ("+ Mới", AD-10). It will join the "Thêm" panel.
 
 ## Review Triage Log
 
