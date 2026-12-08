@@ -158,10 +158,10 @@ describe('entry sheet', () => {
     await press('entry.category.food');
     await press('entry.kind.income');
     expect(checked('entry.kind.income')).toBe(true);
-    // Few income categories, so "Mới" sits on the sheet in place of "Thêm".
+    // Few income categories, all on the sheet; "Thêm" stays, as on Chi, and holds "Mới".
     expect(chipIDs()).toEqual(['entry.category.salary', 'entry.category.other_income']);
-    expect(screen.getByTestId('entry.categories.new')).toHaveTextContent('Mới');
-    expect(screen.queryByTestId('entry.categories.more')).toBeNull();
+    expect(screen.getByTestId('entry.categories.more')).toHaveTextContent('Thêm');
+    expect(screen.queryByTestId('entry.categories.new')).toBeNull();
     // No "+" on the chip: the side is the toggle's, and the colour says it too.
     expect(within(screen.getByTestId('entry.category.salary')).getByText('Lương / Thu nhập')).toBeTruthy();
     expect(screen.getByTestId('entry.category.salary').props.accessibilityLabel).toBe('Lương / Thu nhập');
@@ -179,10 +179,12 @@ describe('entry sheet', () => {
     expect(rows('entry')).toEqual([expect.objectContaining({ value: 5_000_000, kind: 'income', subject_key: categoryId('salary') })]);
   });
 
-  it('"Mới" keeps its own width, so alone on a row it never becomes a slab', async () => {
+  it('on Thu with nothing hidden, "Thêm" opens a panel holding only "Mới"', async () => {
     await renderSheet();
     await press('entry.kind.income');
-    expect(flat('entry.categories.new').flexGrow).toBe(0);
+    await press('entry.categories.more');
+    expect(screen.queryAllByTestId(/^entry\.panel\.category\./)).toHaveLength(0);
+    expect(screen.getByTestId('entry.panel.new')).toHaveTextContent('Mới');
   });
 
   it('switching sides closes the "Thêm" panel', async () => {
@@ -294,7 +296,8 @@ describe('entry sheet', () => {
   it('"Mới" creates an income category inline, selects it, and the entry is filed under it', async () => {
     await renderSheet();
     await press('entry.kind.income');
-    await press('entry.categories.new');
+    await press('entry.categories.more');
+    await press('entry.panel.new');
     expect(screen.getByTestId('entry.create')).toHaveTextContent('Danh mục thu mới', { exact: false });
     // Chips and numpad keep their place under the creator, out of reach.
     expect(screen.queryByTestId('entry.numpad.5')).toBeNull();
@@ -357,7 +360,9 @@ describe('entry sheet', () => {
   it('every row is stretched edge to edge and the grid keeps two rows of height', async () => {
     await renderSheet();
     expect(flat('entry.categories')).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', minHeight: 96 });
-    for (const id of ['entry.category.food', 'entry.category.entertainment', 'entry.categories.more']) expect(flat(id).flexGrow).toBe(1);
+    for (const id of ['entry.category.food', 'entry.category.entertainment']) expect(flat(id).flexGrow).toBe(1);
+    // "Thêm" keeps its own width, so alone on a row (Thu) it never becomes a slab.
+    expect(flat('entry.categories.more').flexGrow).toBe(0);
   });
 
   it('on a 360dp phone, or with large text, three categories sit before "Thêm"', async () => {

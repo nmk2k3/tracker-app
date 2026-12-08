@@ -4,11 +4,11 @@
 // the `keys` numpad, and a footer with any message on the left and the "Lưu" pill on the
 // right (a compact action, not a full-width slab).
 // The side is chosen on the toggle and the chips follow it, so an entry's kind and its
-// category always agree (AD-3); switching sides clears the category. An expense with no
-// category is filed under "Khác" (AD-10); an income needs one, so Save waits for it.
+// category always agree (AD-3); switching sides clears the category. An entry with no
+// category is filed under its side's "Khác" (AD-10), so Save never waits for one.
 // "Thêm" opens the side's remaining categories in the numpad's place, at the numpad's
-// height, so the sheet never changes size; "Mới" (on the sheet when nothing is hidden,
-// else at the end of the panel) opens the category creator over the chips and the numpad.
+// height, so the sheet never changes size; "Mới", at the end of the panel, opens the
+// category creator over the chips and the numpad.
 // Picking a category, "Thu gọn", "Huỷ" or Android Back returns to the numpad.
 // Date chips, the wallet selector and the note field arrive in later stories; with one
 // wallet the selector stays hidden and the entry goes to the default wallet (AD-9).
@@ -174,7 +174,6 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
               onToggle={(id) => select(id === categoryId ? null : id)}
               panelOpen={mode === 'panel'}
               onMore={() => setMode(mode === 'panel' ? 'numpad' : 'panel')}
-              onNew={openCreator}
             />
             <View style={{ paddingHorizontal: spacing.margin }}>
               <View {...away(mode === 'panel')}>

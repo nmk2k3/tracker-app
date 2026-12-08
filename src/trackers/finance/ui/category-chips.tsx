@@ -2,9 +2,8 @@
 // name, for one side at a time (the sheet's Chi/Thu toggle picks it). The sheet shows at
 // most two rows: the top few categories in the query hook's order (by usage, `other`
 // last), each row stretched edge to edge so the grid reads as an even block, then a
-// dashed chip: "Thêm" when more categories wait behind it, which opens them in the
-// numpad's place (`CategoryPanel`, two even columns ending with "Mới"), or "Mới" itself
-// when every category is already on the sheet. A category picked in the panel that is
+// dashed "Thêm" chip on both sides, which opens the rest in the numpad's place
+// (`CategoryPanel`, two even columns ending with "Mới"). A category picked in the panel that is
 // not among the top few takes the last visible slot, so the selection is always on
 // screen. The selected chip fills with its side's colour. Tapping it again clears it.
 import type { ReactNode } from 'react';
@@ -53,7 +52,8 @@ export function useVisibleCategories<T extends { id: string }>(categories: reado
 const FILL_ROW: ViewStyle = { flexGrow: 1, alignItems: 'stretch' };
 // Two even columns; a lone last chip stays one column wide instead of becoming a slab.
 const HALF_COLUMN: ViewStyle = { flexGrow: 1, flexBasis: '40%', maxWidth: '50%', alignItems: 'stretch' };
-// Keeps its own width: "Mới" can wrap onto a row alone, and must not become a slab there.
+// Keeps its own width: "Thêm" can wrap onto a row alone, and must not become a slab there.
+// The categories beside it still share the spare width, so a shared row stays edge to edge.
 const COMPACT: ViewStyle = { flexGrow: 0, alignItems: 'stretch' };
 
 function ChipFrame({ selected, fill, dashed, testID, children }: { selected: boolean; fill: string; dashed?: boolean; testID?: string; children: ReactNode }) {
@@ -164,7 +164,6 @@ export function CategoryChips({
   onToggle,
   panelOpen,
   onMore,
-  onNew,
 }: {
   /** One side's active categories, in chip order. */
   categories: readonly CategoryOption[];
@@ -173,11 +172,10 @@ export function CategoryChips({
   /** Whether the rest are open in the numpad's place. */
   panelOpen: boolean;
   onMore: () => void;
-  onNew: () => void;
 }) {
   const t = useT();
   const { spacing } = useTheme();
-  const { shown, hidden } = useVisibleCategories(categories, selectedId);
+  const { shown } = useVisibleCategories(categories, selectedId);
 
   return (
     <View
@@ -190,17 +188,15 @@ export function CategoryChips({
       {shown.map((category) => (
         <Chip key={category.id} category={category} selected={category.id === selectedId} onToggle={onToggle} testIDPrefix="entry.category" />
       ))}
-      {hidden.length > 0 ? (
-        <ActionChip
-          label={t(panelOpen ? 'finance.entry.less' : 'finance.entry.more')}
-          icon={panelOpen ? 'caret-up' : 'caret-down'}
-          expanded={panelOpen}
-          onPress={onMore}
-          testID="entry.categories.more"
-        />
-      ) : (
-        <ActionChip label={t('finance.entry.newCategory')} icon="plus" onPress={onNew} style={COMPACT} testID="entry.categories.new" />
-      )}
+      {/* Always "Thêm", on both sides: the panel holds the rest and ends with "Mới". */}
+      <ActionChip
+        label={t(panelOpen ? 'finance.entry.less' : 'finance.entry.more')}
+        icon={panelOpen ? 'caret-up' : 'caret-down'}
+        expanded={panelOpen}
+        onPress={onMore}
+        style={COMPACT}
+        testID="entry.categories.more"
+      />
     </View>
   );
 }
