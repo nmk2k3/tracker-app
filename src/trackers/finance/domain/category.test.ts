@@ -12,6 +12,9 @@ import {
   isCategoryKind,
   normalizeCategoryName,
   OTHER_CATEGORY_KEY,
+  OTHER_INCOME_CATEGORY_KEY,
+  otherCategoryKey,
+  isOtherCategoryKey,
   orderCategories,
   validateNewCategory,
   type Category,
@@ -35,7 +38,7 @@ const seeded = DEFAULT_CATEGORIES.map((d) => category(`id-${d.key}`, { key: d.ke
 const keys = (list: Category[]) => list.map((c) => c.key ?? c.label);
 
 describe('default categories', () => {
-  it('seeds the seven defaults with their kinds; other is the expense fallback', () => {
+  it('seeds the eight defaults with their kinds; each side has its own fallback', () => {
     expect(DEFAULT_CATEGORIES.map((c) => [c.key, c.kind])).toEqual([
       ['food', 'expense'],
       ['transport', 'expense'],
@@ -44,9 +47,21 @@ describe('default categories', () => {
       ['entertainment', 'expense'],
       ['salary', 'income'],
       ['other', 'expense'],
+      ['other_income', 'income'],
     ]);
     expect(OTHER_CATEGORY_KEY).toBe('other');
-    expect(new Set(DEFAULT_CATEGORIES.map((c) => c.icon)).size).toBe(DEFAULT_CATEGORIES.length);
+    expect(OTHER_INCOME_CATEGORY_KEY).toBe('other_income');
+    // Each side's glyphs are distinct; the two fallbacks share "…" on purpose.
+    for (const kind of ['income', 'expense'] as const) {
+      const icons = DEFAULT_CATEGORIES.filter((c) => c.kind === kind).map((c) => c.icon);
+      expect(new Set(icons).size).toBe(icons.length);
+    }
+  });
+
+  it('names the fallback of each side', () => {
+    expect(otherCategoryKey('expense')).toBe('other');
+    expect(otherCategoryKey('income')).toBe('other_income');
+    expect([OTHER_CATEGORY_KEY, OTHER_INCOME_CATEGORY_KEY, 'salary', null].map(isOtherCategoryKey)).toEqual([true, true, false, false]);
   });
 
   it('every default has a label in both locales', () => {
@@ -58,6 +73,7 @@ describe('default categories', () => {
       entertainment: 'Giải trí',
       salary: 'Lương / Thu nhập',
       other: 'Khác',
+      other_income: 'Khác',
     });
     for (const { key } of DEFAULT_CATEGORIES) {
       expect(typeof (en.finance.category as Record<string, string>)[key]).toBe('string');
@@ -94,6 +110,7 @@ describe('orderCategories', () => {
       'entertainment',
       'salary',
       'other',
+      'other_income',
     ]);
   });
 
@@ -107,6 +124,7 @@ describe('orderCategories', () => {
       'entertainment',
       'salary',
       'other',
+      'other_income',
     ]);
   });
 
@@ -128,6 +146,7 @@ describe('orderCategories', () => {
       'salary',
       'Thưởng',
       'other',
+      'other_income',
     ]);
   });
 

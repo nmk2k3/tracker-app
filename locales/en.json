@@ -150,7 +150,8 @@
       "bills": "Bills",
       "entertainment": "Entertainment",
       "salary": "Salary / Income",
-      "other": "Other"
+      "other": "Other",
+      "other_income": "Other"
     },
     "entry": {
       "amountSpoken": "{{kind}}, amount {{amount}}",
@@ -166,7 +167,6 @@
       "newCategory": "New",
       "newExpenseCategory": "New expense category",
       "newIncomeCategory": "New income category",
-      "pickIncomeCategory": "Pick an income category",
       "save": "Save",
       "saved": "Saved",
       "side": "Type"

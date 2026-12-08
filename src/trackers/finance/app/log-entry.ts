@@ -7,7 +7,7 @@ import { upsertSettings } from '../../../core/app/setting-commands';
 import { today } from '../../../core/domain/calendar';
 import { fail, ok, type Result } from '../../../core/domain/result';
 import { runInTransaction } from '../../../platform/db';
-import { OTHER_CATEGORY_KEY, type CategoryKind } from '../domain/category';
+import { otherCategoryKey, type CategoryKind } from '../domain/category';
 import { normalizeNote, validateNewEntry } from '../domain/entry';
 import { FINANCE_ERRORS } from '../domain/error-codes';
 import { FINANCE_MODULE_KEY } from '../domain/module';
@@ -19,8 +19,10 @@ export type LogEntryInput = {
   /** Minor units from `parseMoney`, > 0. */
   amount: number;
   walletId: string;
-  /** Missing (undefined or null) files the entry under `other` (AD-10). */
+  /** Missing (undefined or null) files the entry under the fallback of `kind` (AD-10). */
   categoryId?: string | null;
+  /** Picks the fallback when `categoryId` is missing; ignored otherwise. Defaults to expense. */
+  kind?: CategoryKind;
   /** Local `YYYY-MM-DD`; defaults to today. */
   occurredOn?: string;
   /** Trimmed; blank means none. At most `NOTE_MAX_CHARS` characters. */
@@ -54,7 +56,7 @@ export function logEntry(input: LogEntryInput): Result<LoggedEntry> {
       const wallet = findWalletById(tx, input.walletId);
       const category =
         input.categoryId === undefined || input.categoryId === null
-          ? findCategoryByKey(tx, OTHER_CATEGORY_KEY)
+          ? findCategoryByKey(tx, otherCategoryKey(input.kind ?? 'expense'))
           : findCategoryById(tx, input.categoryId);
       const invalid = validateNewEntry({ amount: input.amount, occurredOn, note }, { today: day, wallet, category });
       if (invalid) return fail<LoggedEntry>(invalid);

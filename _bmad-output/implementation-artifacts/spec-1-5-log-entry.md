@@ -119,6 +119,11 @@ context:
     - The creator has a name field and "Tạo" pill, then a 5-column grid of 30 Phosphor glyphs. "tag" is preselected and first; for income, the income glyphs come next.
     - `createCategory` (finance app, one transaction) validates in this order: name required (normalised: NFC, trimmed, inner spaces collapsed), at most 30 characters, kind, icon from `CATEGORY_ICONS`. Then it checks uniqueness among active categories of the same kind, case-insensitive, against seeded labels in both locales (AD-10).
     - The command inserts with `key` null, and the sheet then selects the new category. "Huỷ" and Android Back return to where the creator was opened from.
+- 2026-12-08 (3), third round of user direction:
+  - The income side gets its own fallback, so Save never waits for a category. A seeded `other_income` (kind income, "Khác", "…" glyph) joins `DEFAULT_CATEGORIES`, and `ensureSeeded` adds it to existing installs by key.
+  - `logEntry` takes an optional `kind` that picks the fallback when `categoryId` is missing (expense by default); a given category still decides the kind (AD-3). AD-10 in the spine is updated to match.
+  - The hint "Chọn một danh mục thu" and its `finance.entry.pickIncomeCategory` key are removed.
+  - Found on device: switching sides now closes the "Thêm" panel, and the on-sheet "Mới" chip keeps its own width so it never stretches into a slab alone on a row.
 
 ## Review Triage Log
 

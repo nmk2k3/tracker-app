@@ -53,7 +53,7 @@ const flat = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).p
 const saveDisabled = () => screen.getByTestId('entry.save').props.accessibilityState.disabled;
 const userCategory = (label: string) => db.$client.prepare('SELECT * FROM fin_category WHERE label = ?').get(label) as Record<string, string> | undefined;
 const checked = (testID: string) => screen.getByTestId(testID).props.accessibilityState.checked;
-const chipIDs = () => screen.getAllByTestId(/^entry\.category\.[a-z]+$/).map((node) => node.props.testID);
+const chipIDs = () => screen.getAllByTestId(/^entry\.category\.[a-z_]+$/).map((node) => node.props.testID);
 const windowOf = (width: number, fontScale = 1) =>
   jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width, height: 900, scale: 3, fontScale });
 
@@ -153,13 +153,13 @@ describe('entry sheet', () => {
     expect(rows('entry')).toEqual([expect.objectContaining({ value: 30000, kind: 'expense', subject_key: categoryId('other') })]);
   });
 
-  it('Thu shows only income categories, turns the amount green, and waits for a category before Save', async () => {
+  it('Thu shows only income categories, turns the amount green, and saves an income', async () => {
     await renderSheet();
     await press('entry.category.food');
     await press('entry.kind.income');
     expect(checked('entry.kind.income')).toBe(true);
-    // Only one income category, so "Mới" sits on the sheet in place of "Thêm".
-    expect(chipIDs()).toEqual(['entry.category.salary']);
+    // Few income categories, so "Mới" sits on the sheet in place of "Thêm".
+    expect(chipIDs()).toEqual(['entry.category.salary', 'entry.category.other_income']);
     expect(screen.getByTestId('entry.categories.new')).toHaveTextContent('Mới');
     expect(screen.queryByTestId('entry.categories.more')).toBeNull();
     // No "+" on the chip: the side is the toggle's, and the colour says it too.
@@ -170,15 +170,37 @@ describe('entry sheet', () => {
     expect(amount()).toBe(`5.000.000${NBSP}₫`);
     expect(flat('entry.amount').color).toBe(colors.light.income);
     expect(screen.getByTestId('entry.amount').props.accessibilityLabel).toBe('Khoản thu, số tiền 5.000.000 đồng');
-    // Switching sides cleared Ăn uống; an income has no fallback, so Save waits for one.
-    expect(saveDisabled()).toBe(true);
-    expect(screen.getByTestId('entry.hint')).toHaveTextContent('Chọn một danh mục thu');
+    // Switching sides cleared Ăn uống, and an income with no category files under its own Khác.
+    expect(saveDisabled()).toBe(false);
 
     await press('entry.category.salary');
-    expect(screen.queryByTestId('entry.hint')).toBeNull();
     expect(flat('entry.category.salary.chip')).toMatchObject({ backgroundColor: colors.light.income });
     await press('entry.save');
     expect(rows('entry')).toEqual([expect.objectContaining({ value: 5_000_000, kind: 'income', subject_key: categoryId('salary') })]);
+  });
+
+  it('"Mới" keeps its own width, so alone on a row it never becomes a slab', async () => {
+    await renderSheet();
+    await press('entry.kind.income');
+    expect(flat('entry.categories.new').flexGrow).toBe(0);
+  });
+
+  it('switching sides closes the "Thêm" panel', async () => {
+    await renderSheet();
+    await press('entry.categories.more');
+    expect(screen.getByTestId('entry.panel.new')).toBeTruthy();
+    await press('entry.kind.income');
+    expect(screen.queryByTestId('entry.panel.new')).toBeNull();
+    expect(screen.getByTestId('entry.numpad.5')).toBeTruthy();
+  });
+
+  it('an income with no category is filed under the income Khác', async () => {
+    await renderSheet();
+    await press('entry.kind.income');
+    await pressKeys('2', '000');
+    await press('entry.save');
+    expect(logEntry).toHaveBeenCalledWith(expect.objectContaining({ categoryId: null, kind: 'income' }));
+    expect(rows('entry')).toEqual([expect.objectContaining({ value: 2000, kind: 'income', subject_key: categoryId('other_income') })]);
   });
 
   it('switching back to Chi clears an income category and shows the expense chips again', async () => {
@@ -243,7 +265,6 @@ describe('entry sheet', () => {
       'entry.category.other',
     ]);
     expect(lightImpact).toHaveBeenCalledTimes(2);
-    expect(checked('entry.category.food')).toBe(false);
     expect(checked('entry.category.other')).toBe(true);
   });
 

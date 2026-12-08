@@ -39,7 +39,7 @@ describe('finance query hooks', () => {
   it('useEntrySheetData: seeded chips in order with i18n label keys, and the cash wallet by default', async () => {
     const { result } = await renderHook(() => useEntrySheetData());
     expect(result.current.loaded).toBe(true);
-    expect(result.current.categories.map((c) => c.key)).toEqual(['food', 'transport', 'shopping', 'bills', 'entertainment', 'salary', 'other']);
+    expect(result.current.categories.map((c) => c.key)).toEqual(['food', 'transport', 'shopping', 'bills', 'entertainment', 'salary', 'other', 'other_income']);
     expect(result.current.categories[0]).toEqual({
       id: categoryId('food'),
       key: 'food',
@@ -62,7 +62,7 @@ describe('finance query hooks', () => {
     expect(logEntry({ amount: 1000, walletId: bank.id, categoryId: categoryId('bills') }).ok).toBe(true);
     expect(logEntry({ amount: 1000, walletId: bank.id, categoryId: categoryId('salary') }).ok).toBe(true);
     await act(async () => emitDatabaseChange('entry', 'fin_entry', 'setting'));
-    expect(result.current.categories.map((c) => c.key)).toEqual(['bills', 'food', 'transport', 'shopping', 'entertainment', 'salary', 'other']);
+    expect(result.current.categories.map((c) => c.key)).toEqual(['bills', 'food', 'transport', 'shopping', 'entertainment', 'salary', 'other', 'other_income']);
     expect(result.current.defaultWallet).toEqual({ id: bank.id, labelKey: null, name: 'Bank' });
   });
 

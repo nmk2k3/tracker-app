@@ -150,7 +150,8 @@
       "bills": "Hóa đơn",
       "entertainment": "Giải trí",
       "salary": "Lương / Thu nhập",
-      "other": "Khác"
+      "other": "Khác",
+      "other_income": "Khác"
     },
     "entry": {
       "amountSpoken": "{{kind}}, số tiền {{amount}}",
@@ -166,7 +167,6 @@
       "newCategory": "Mới",
       "newExpenseCategory": "Danh mục chi mới",
       "newIncomeCategory": "Danh mục thu mới",
-      "pickIncomeCategory": "Chọn một danh mục thu",
       "save": "Lưu",
       "saved": "Đã lưu",
       "side": "Loại khoản"

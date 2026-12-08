@@ -8,8 +8,21 @@ import { FINANCE_ERRORS } from './error-codes';
 export const CATEGORY_KINDS = ['income', 'expense'] as const;
 export type CategoryKind = (typeof CATEGORY_KINDS)[number];
 
-/** The fallback category: `logEntry` files an entry with no category here (AD-10). */
+/** The expense fallback: `logEntry` files an expense with no category here (AD-10). */
 export const OTHER_CATEGORY_KEY = 'other';
+
+/** The income fallback: `logEntry` files an income with no category here (AD-10). */
+export const OTHER_INCOME_CATEGORY_KEY = 'other_income';
+
+/** The seeded fallback category key of a side. */
+export function otherCategoryKey(kind: CategoryKind): string {
+  return kind === 'income' ? OTHER_INCOME_CATEGORY_KEY : OTHER_CATEGORY_KEY;
+}
+
+/** True for either side's fallback category. */
+export function isOtherCategoryKey(key: string | null): boolean {
+  return key === OTHER_CATEGORY_KEY || key === OTHER_INCOME_CATEGORY_KEY;
+}
 
 export type DefaultCategory = {
   key: string;
@@ -27,6 +40,7 @@ export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
   { key: 'entertainment', kind: 'expense', icon: 'popcorn' },
   { key: 'salary', kind: 'income', icon: 'briefcase' },
   { key: OTHER_CATEGORY_KEY, kind: 'expense', icon: 'dots-three' },
+  { key: OTHER_INCOME_CATEGORY_KEY, kind: 'income', icon: 'dots-three' },
 ];
 
 export type Category = {
@@ -62,7 +76,7 @@ const seedRank = (key: string | null) => {
 
 /**
  * The chip-grid order (UX-DR13): active categories only; expense before income; within a
- * kind the most used first, then the seed order, then the oldest; `other` always last.
+ * kind the most used first, then the seed order, then the oldest; the fallbacks always last.
  * `usage` maps a category id to its number of live entries (absent means 0).
  */
 export function orderCategories<T extends Pick<Category, 'id' | 'key' | 'kind' | 'createdAt' | 'archivedAt' | 'deletedAt'>>(
@@ -70,7 +84,7 @@ export function orderCategories<T extends Pick<Category, 'id' | 'key' | 'kind' |
   usage: Readonly<Record<string, number>>,
 ): T[] {
   const rank = (category: T) => [
-    category.key === OTHER_CATEGORY_KEY ? 1 : 0,
+    isOtherCategoryKey(category.key) ? 1 : 0,
     category.kind === 'expense' ? 0 : 1,
     -(usage[category.id] ?? 0),
     seedRank(category.key),

@@ -54,7 +54,7 @@ describe('finance seeding', () => {
     }
   });
 
-  it('seeds the seven default categories by key, with i18n labels, once (FR8)', () => {
+  it('seeds the eight default categories by key, with i18n labels, once (FR8)', () => {
     seedFinance();
     seedFinance();
     runInTransaction(ensureSeeded);
@@ -63,9 +63,10 @@ describe('finance seeding', () => {
         expect.objectContaining({ key, kind, icon, label: null, archived_at: null, deleted_at: null }),
       ),
     );
-    expect(categoryRows(db).map((c) => c.key)).toEqual(['food', 'transport', 'shopping', 'bills', 'entertainment', 'salary', 'other']);
+    expect(categoryRows(db).map((c) => c.key)).toEqual(['food', 'transport', 'shopping', 'bills', 'entertainment', 'salary', 'other', 'other_income']);
     expect(categoryRows(db).find((c) => c.key === 'salary')?.kind).toBe('income');
     expect(categoryRows(db).find((c) => c.key === 'other')?.kind).toBe('expense');
+    expect(categoryRows(db).find((c) => c.key === 'other_income')?.kind).toBe('income');
   });
 
   it('restores only a missing default and leaves a renamed one alone', () => {
@@ -75,7 +76,7 @@ describe('finance seeding', () => {
     const before = categoryRows(db).filter((c) => c.deleted_at === null);
     seedFinance();
     const live = categoryRows(db).filter((c) => c.deleted_at === null);
-    expect(live).toHaveLength(7);
+    expect(live).toHaveLength(8);
     expect(live).toEqual(expect.arrayContaining(before));
     expect(live.find((c) => c.key === 'food')?.label).toBe('Cơm');
     expect(live.find((c) => c.key === 'other')?.id).not.toBe(categoryRows(db).find((c) => c.deleted_at !== null)?.id);

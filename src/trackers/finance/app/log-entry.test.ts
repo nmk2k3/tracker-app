@@ -91,6 +91,17 @@ describe('logEntry', () => {
     expect(rows(db, 'entry')).toEqual([expect.objectContaining({ value: 5_000_000, kind: 'income', subject_key: categories.salary })]);
   });
 
+  it('no category on the income side: filed under the income fallback', () => {
+    const result = logEntry({ amount: 70000, walletId: cashId, categoryId: null, kind: 'income' });
+    expect(result.ok && result.value).toMatchObject({ kind: 'income', categoryId: categories.other_income });
+    expect(rows(db, 'entry')).toEqual([expect.objectContaining({ kind: 'income', subject_key: categories.other_income })]);
+  });
+
+  it('kind is ignored when a category is given: the category decides', () => {
+    const result = logEntry({ amount: 1000, walletId: cashId, categoryId: categories.food, kind: 'income' });
+    expect(result.ok && result.value).toMatchObject({ kind: 'expense', categoryId: categories.food });
+  });
+
   it.each([undefined, null])('no category (%p): filed under other, as an expense', (categoryId) => {
     const result = logEntry({ amount: 30000, walletId: cashId, categoryId });
     expect(result.ok && result.value).toMatchObject({ kind: 'expense', categoryId: categories.other });

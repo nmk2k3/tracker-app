@@ -75,8 +75,7 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
   const amount = parseMoney(buffer, exponent);
   const context = { language, currency };
   const spoken = formatMoneyFor(amount ?? 0, { variant: 'spoken' }, context);
-  const needsCategory = kind === 'income' && categoryId === null;
-  const canSave = loaded && amount !== null && defaultWallet !== null && !needsCategory;
+  const canSave = loaded && amount !== null && defaultWallet !== null;
   const kindLabel = t(`finance.entry.${kind}`);
   const sideCategories = useMemo(() => categories.filter((category) => category.kind === kind), [categories, kind]);
   const { hidden } = useVisibleCategories(sideCategories, categoryId);
@@ -108,6 +107,8 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
     setError(null);
     setKind(next);
     setCategoryId(null);
+    // The panel lists the hidden chips of one side; the other side starts on the numpad.
+    setMode('numpad');
   };
 
   const select = (id: string | null) => {
@@ -126,7 +127,7 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
   const save = () => {
     if (saving.current || !canSave || amount === null || defaultWallet === null) return;
     saving.current = true;
-    const result = logEntry({ amount, walletId: defaultWallet.id, categoryId });
+    const result = logEntry({ amount, walletId: defaultWallet.id, categoryId, kind });
     if (!result.ok) {
       saving.current = false;
       setError(result.code);
@@ -198,10 +199,6 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
           {error ? (
             <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[typography.label, { color: colors.danger }]} testID="entry.error">
               {t(error)}
-            </Text>
-          ) : needsCategory && amount !== null ? (
-            <Text style={[typography.label, { color: colors.inkSecondary }]} testID="entry.hint">
-              {t('finance.entry.pickIncomeCategory')}
             </Text>
           ) : null}
         </View>

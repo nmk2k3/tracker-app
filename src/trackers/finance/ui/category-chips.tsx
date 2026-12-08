@@ -53,6 +53,8 @@ export function useVisibleCategories<T extends { id: string }>(categories: reado
 const FILL_ROW: ViewStyle = { flexGrow: 1, alignItems: 'stretch' };
 // Two even columns; a lone last chip stays one column wide instead of becoming a slab.
 const HALF_COLUMN: ViewStyle = { flexGrow: 1, flexBasis: '40%', maxWidth: '50%', alignItems: 'stretch' };
+// Keeps its own width: "Mới" can wrap onto a row alone, and must not become a slab there.
+const COMPACT: ViewStyle = { flexGrow: 0, alignItems: 'stretch' };
 
 function ChipFrame({ selected, fill, dashed, testID, children }: { selected: boolean; fill: string; dashed?: boolean; testID?: string; children: ReactNode }) {
   const { colors, radius, spacing } = useTheme();
@@ -197,7 +199,7 @@ export function CategoryChips({
           testID="entry.categories.more"
         />
       ) : (
-        <ActionChip label={t('finance.entry.newCategory')} icon="plus" onPress={onNew} testID="entry.categories.new" />
+        <ActionChip label={t('finance.entry.newCategory')} icon="plus" onPress={onNew} style={COMPACT} testID="entry.categories.new" />
       )}
     </View>
   );
