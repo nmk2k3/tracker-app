@@ -2,12 +2,12 @@
 // name, for one side at a time (the sheet's Chi/Thu toggle picks it). The sheet shows at
 // most two rows: the top few categories in the query hook's order (by usage, `other`
 // last), each row stretched edge to edge so the grid reads as an even block, then a
-// dashed "Thêm" chip on both sides, which opens the rest in the numpad's place
-// (`CategoryPanel`, two even columns ending with "Mới"). A category picked in the panel that is
+// dashed "Thêm" chip on both sides. Opened, the rest follow in the same flow, right after
+// "Thu gọn", ending with "Mới", in the numpad's place. A category picked in the panel that is
 // not among the top few takes the last visible slot, so the selection is always on
 // screen. The selected chip fills with its side's colour. Tapping it again clears it.
 import type { ReactNode } from 'react';
-import { ScrollView, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 
 import { useT } from '../../../platform/i18n';
 import { Icon, isIconName, type IconName } from '../../../ui/icons';
@@ -50,8 +50,8 @@ export function useVisibleCategories<T extends { id: string }>(categories: reado
 
 // Shares its row's spare width, so every row ends at the margin.
 const FILL_ROW: ViewStyle = { flexGrow: 1, alignItems: 'stretch' };
-// Two even columns; a lone last chip stays one column wide instead of becoming a slab.
-const HALF_COLUMN: ViewStyle = { flexGrow: 1, flexBasis: '40%', maxWidth: '50%', alignItems: 'stretch' };
+// "Mới" shares its row like any chip, but alone on a row stays at most half wide.
+const NEW_IN_ROW: ViewStyle = { flexGrow: 1, maxWidth: '50%', alignItems: 'stretch' };
 // Keeps its own width: "Thêm" can wrap onto a row alone, and must not become a slab there.
 // The categories beside it still share the spare width, so a shared row stays edge to edge.
 const COMPACT: ViewStyle = { flexGrow: 0, alignItems: 'stretch' };
@@ -184,6 +184,7 @@ export function CategoryChips({
   onToggle,
   panelOpen,
   onMore,
+  rest,
 }: {
   /** One side's active categories, in chip order. */
   categories: readonly CategoryOption[];
@@ -192,6 +193,8 @@ export function CategoryChips({
   /** Whether the rest are open in the numpad's place. */
   panelOpen: boolean;
   onMore: () => void;
+  /** While open: the hidden categories and "Mới", flowing on after "Thu gọn" like any chip. */
+  rest?: { categories: readonly CategoryOption[]; onPick: (id: string) => void; onNew: () => void };
 }) {
   const t = useT();
   const { spacing } = useTheme();
@@ -201,57 +204,33 @@ export function CategoryChips({
     <View
       // Two rows' height even when one side has fewer chips, so switching Chi/Thu never
       // resizes the sheet.
-      style={{ flexDirection: 'row', flexWrap: 'wrap', alignContent: 'flex-start', columnGap: spacing[2], minHeight: 2 * spacing.tapMin, paddingHorizontal: spacing.margin }}
+      style={{ minHeight: 2 * spacing.tapMin, paddingHorizontal: spacing.margin }}
       accessibilityLabel={t('finance.entry.categories')}
       testID="entry.categories"
     >
-      {shown.map((category) => (
-        <Chip key={category.id} category={category} selected={category.id === selectedId} onToggle={onToggle} testIDPrefix="entry.category" />
-      ))}
-      {/* Always "Thêm", on both sides: the panel holds the rest and ends with "Mới". */}
-      <ActionChip
-        label={t(panelOpen ? 'finance.entry.less' : 'finance.entry.more')}
-        icon={panelOpen ? 'caret-up' : 'caret-down'}
-        expanded={panelOpen}
-        reserve={[t('finance.entry.more'), t('finance.entry.less')]}
-        onPress={onMore}
-        style={COMPACT}
-        testID="entry.categories.more"
-      />
-    </View>
-  );
-}
-
-/**
- * The categories "Thêm" opens, in the numpad's place, in two even columns, ending with
- * "Mới" to create one. Picking one closes it.
- */
-export function CategoryPanel({
-  categories,
-  selectedId,
-  onPick,
-  onNew,
-}: {
-  categories: readonly CategoryOption[];
-  selectedId: string | null;
-  onPick: (id: string) => void;
-  onNew: () => void;
-}) {
-  const t = useT();
-  const { spacing } = useTheme();
-  return (
-    <ScrollView contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[2], paddingBottom: spacing[2] }} testID="entry.panel">
-      {categories.map((category) => (
-        <Chip
-          key={category.id}
-          category={category}
-          selected={category.id === selectedId}
-          onToggle={onPick}
-          testIDPrefix="entry.panel.category"
-          style={HALF_COLUMN}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[2] }} testID="entry.categories.rows">
+        {shown.map((category) => (
+          <Chip key={category.id} category={category} selected={category.id === selectedId} onToggle={onToggle} testIDPrefix="entry.category" />
+        ))}
+        {/* Always "Thêm", on both sides: the panel holds the rest and ends with "Mới". */}
+        <ActionChip
+          label={t(panelOpen ? 'finance.entry.less' : 'finance.entry.more')}
+          icon={panelOpen ? 'caret-up' : 'caret-down'}
+          expanded={panelOpen}
+          reserve={[t('finance.entry.more'), t('finance.entry.less')]}
+          onPress={onMore}
+          style={COMPACT}
+          testID="entry.categories.more"
         />
-      ))}
-      <ActionChip label={t('finance.entry.newCategory')} icon="plus" onPress={onNew} style={HALF_COLUMN} testID="entry.panel.new" />
-    </ScrollView>
+        {rest ? (
+          <>
+            {rest.categories.map((category) => (
+              <Chip key={category.id} category={category} selected={category.id === selectedId} onToggle={rest.onPick} testIDPrefix="entry.panel.category" />
+            ))}
+            <ActionChip label={t('finance.entry.newCategory')} icon="plus" onPress={rest.onNew} style={NEW_IN_ROW} testID="entry.panel.new" />
+          </>
+        ) : null}
+      </View>
+    </View>
   );
 }

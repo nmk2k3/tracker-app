@@ -187,6 +187,21 @@ describe('entry sheet', () => {
     expect(screen.getByTestId('entry.panel.new')).toHaveTextContent('Mới');
   });
 
+  it('the chips + numpad block keeps its closed height while the panel is open', async () => {
+    await renderSheet();
+    await act(async () => {
+      fireEvent(screen.getByTestId('entry.block'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 411, height: 420 } } });
+    });
+    expect(flat('entry.block')?.height).toBeUndefined();
+    await press('entry.categories.more');
+    expect(flat('entry.block')).toMatchObject({ height: 420 });
+    // A layout pass while open does not overwrite the held height.
+    await act(async () => {
+      fireEvent(screen.getByTestId('entry.block'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 411, height: 600 } } });
+    });
+    expect(flat('entry.block')).toMatchObject({ height: 420 });
+  });
+
   it('"Thêm" reserves the width of "Thu gọn", so opening the panel never reflows the chips', async () => {
     await renderSheet();
     const reserve = () => screen.getByTestId('entry.categories.more.reserve', { includeHiddenElements: true });
@@ -245,7 +260,7 @@ describe('entry sheet', () => {
     expect(StyleSheet.flatten(within(screen.getByTestId('entry.category.food')).getByText('Ăn uống').props.style).color).toBe(colors.light.onAccent);
   });
 
-  it('"Thêm" opens the rest in the numpad\'s place, in two even columns ending with "Mới"', async () => {
+  it('"Thêm" opens the rest right under the chip rows, laid out like them, ending with "Mới"', async () => {
     await renderSheet();
     await press('entry.categories.more');
     expect(screen.getByTestId('entry.categories.more').props.accessibilityLabel).toBe('Thu gọn');
@@ -253,8 +268,15 @@ describe('entry sheet', () => {
     const panel = within(screen.getByTestId('entry.panel'));
     expect(panel.getAllByTestId(/^entry\.panel\.category\.[a-z]+$/).map((n) => n.props.testID)).toEqual(['entry.panel.category.other']);
     expect(panel.getByTestId('entry.panel.new')).toHaveTextContent('Mới');
-    // A lone chip stays one column wide, not a full-width slab.
-    expect(flat('entry.panel.category.other')).toMatchObject({ flexBasis: '40%', maxWidth: '50%' });
+    // Same flow as the rows above: chips share the row, and "Mới" is one more chip on it,
+    // at most half wide when alone.
+    expect(flat('entry.panel.category.other')).toMatchObject({ flexGrow: 1 });
+    expect(flat('entry.panel.category.other').maxWidth).toBeUndefined();
+    expect(flat('entry.panel.new')).toMatchObject({ flexGrow: 1, maxWidth: '50%' });
+    // One flow: the rest and "Mới" sit in the same rows as "Thu gọn", no separate block.
+    const rows = within(screen.getByTestId('entry.categories.rows'));
+    expect(rows.getByTestId('entry.panel.new')).toBeTruthy();
+    expect(rows.getByTestId('entry.panel.category.other')).toBeTruthy();
     // The numpad keeps its place (so the sheet keeps its height) but is out of reach.
     expect(screen.queryByTestId('entry.numpad.5')).toBeNull();
     expect(screen.getByTestId('entry.numpad.5', { includeHiddenElements: true })).toBeTruthy();
@@ -370,7 +392,8 @@ describe('entry sheet', () => {
 
   it('every row is stretched edge to edge and the grid keeps two rows of height', async () => {
     await renderSheet();
-    expect(flat('entry.categories')).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', minHeight: 96 });
+    expect(flat('entry.categories')).toMatchObject({ minHeight: 96 });
+    expect(flat('entry.categories.rows')).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
     for (const id of ['entry.category.food', 'entry.category.entertainment']) expect(flat(id).flexGrow).toBe(1);
     // "Thêm" keeps its own width, so alone on a row (Thu) it never becomes a slab.
     expect(flat('entry.categories.more').flexGrow).toBe(0);

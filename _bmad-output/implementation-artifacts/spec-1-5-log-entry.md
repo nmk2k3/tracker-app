@@ -124,6 +124,7 @@ context:
   - `logEntry` takes an optional `kind` that picks the fallback when `categoryId` is missing (expense by default); a given category still decides the kind (AD-3). AD-10 in the spine is updated to match.
   - The hint "Chọn một danh mục thu" and its `finance.entry.pickIncomeCategory` key are removed.
   - "Mới" now lives only at the end of the "Thêm" panel, on both sides; "Thêm" is always on the sheet, even when nothing else is hidden, and keeps its own width so it never stretches alone on a row; it reserves the width of its longer label ("Thêm"/"Thu gọn"), so opening or closing the panel never reflows the chips.
+  - The panel is no longer a separate block: opened, the hidden categories and "Mới" flow on in the same rows right after "Thu gọn", with the same gaps, as ordinary chips ("Mới" at most half wide). The chips + numpad block holds its closed height and scrolls, so the sheet never resizes.
   - Found on device: switching sides now closes the "Thêm" panel, and the on-sheet "Mới" chip keeps its own width so it never stretches into a slab alone on a row.
 
 ## Review Triage Log

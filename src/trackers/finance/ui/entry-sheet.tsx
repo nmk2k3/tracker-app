@@ -7,15 +7,15 @@
 // category always agree (AD-3); switching sides clears the category. An entry with no
 // category is filed under its side's "Khác" (AD-10), so Save never waits for one.
 // "Thêm" opens the side's remaining categories in the numpad's place, at the numpad's
-// height, so the sheet never changes size; "Mới", at the end of the panel, opens the
-// category creator over the chips and the numpad.
+// height, flowing on in the same rows right after "Thu gọn", so the sheet never changes
+// size; "Mới", at the end of them, opens the category creator over the chips and the numpad.
 // Picking a category, "Thu gọn", "Huỷ" or Android Back returns to the numpad.
 // Date chips, the wallet selector and the note field arrive in later stories; with one
 // wallet the selector stays hidden and the entry goes to the default wallet (AD-9).
 // Save writes through `logEntry`, then fires a light haptic, shows the "Đã lưu" toast
 // and closes. A failed write keeps the input and shows the message inline.
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, BackHandler, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -37,7 +37,7 @@ import { useAfterFirstFrame } from '../../../ui/use-after-first-frame';
 import type { CategoryKind } from '../app/create-category';
 import { logEntry } from '../app/log-entry';
 import { useEntrySheetData } from '../app/queries';
-import { CategoryChips, CategoryPanel, useVisibleCategories } from './category-chips';
+import { CategoryChips, useVisibleCategories } from './category-chips';
 import { CategoryCreator } from './category-creator';
 import { KindToggle } from './kind-toggle';
 import { Numpad } from './numpad';
@@ -65,6 +65,8 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
   const [mode, setMode] = useState<Mode>('numpad');
   // Where "Huỷ" or Back returns from the creator: the panel when it was opened from there.
   const [createFrom, setCreateFrom] = useState<Mode>('numpad');
+  // The chips + numpad block's height with the panel closed: held while it is open.
+  const [blockHeight, setBlockHeight] = useState<number | null>(null);
   // A ref, not state, so a second tap in the same frame cannot log twice.
   const saving = useRef(false);
   const amountRef = useRef<ComponentRef<typeof Text>>(null);
@@ -138,6 +140,18 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
     onSaved();
   };
 
+  const open = mode === 'panel';
+  const chips = (
+    <CategoryChips
+      categories={sideCategories}
+      selectedId={categoryId}
+      onToggle={(id) => select(id === categoryId ? null : id)}
+      panelOpen={open}
+      onMore={() => setMode(open ? 'numpad' : 'panel')}
+      rest={open ? { categories: hidden, onPick: select, onNew: openCreator } : undefined}
+    />
+  );
+
   return (
     <View style={{ paddingTop: Platform.OS === 'android' ? spacing[2] : spacing[5], paddingBottom: insets.bottom + spacing[4], gap: spacing[4] }} testID="entry.sheet">
       {/* iOS draws the native grabber; Android's form sheet has none, so the sheet draws its
@@ -167,23 +181,27 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
       </Text>
       <View>
         <View {...away(mode === 'create')}>
-          <View style={{ gap: spacing[4] }}>
-            <CategoryChips
-              categories={sideCategories}
-              selectedId={categoryId}
-              onToggle={(id) => select(id === categoryId ? null : id)}
-              panelOpen={mode === 'panel'}
-              onMore={() => setMode(mode === 'panel' ? 'numpad' : 'panel')}
-            />
-            <View style={{ paddingHorizontal: spacing.margin }}>
-              <View {...away(mode === 'panel')}>
+          <View
+            style={open && blockHeight !== null ? { height: blockHeight } : undefined}
+            onLayout={(event) => {
+              if (!open) setBlockHeight(event.nativeEvent.layout.height);
+            }}
+            testID="entry.block"
+          >
+            {open ? (
+              // The rest flow on after "Thu gọn" in the same rows, scrolling within the
+              // numpad's height so the sheet never changes size.
+              <ScrollView contentContainerStyle={{ paddingBottom: spacing[2] }} testID="entry.panel">
+                {chips}
+              </ScrollView>
+            ) : (
+              chips
+            )}
+            {/* Out of the flow while open (the block holds its height), still mounted underneath. */}
+            <View style={[open ? [StyleSheet.absoluteFill, { top: undefined }] : { marginTop: spacing[4] }, { paddingHorizontal: spacing.margin }]}>
+              <View {...away(open)}>
                 <Numpad exponent={exponent} language={language} onKey={press} testIDPrefix="entry.numpad" />
               </View>
-              {mode === 'panel' ? (
-                <View style={[StyleSheet.absoluteFill, { left: spacing.margin, right: spacing.margin }]}>
-                  <CategoryPanel categories={hidden} selectedId={categoryId} onPick={select} onNew={openCreator} />
-                </View>
-              ) : null}
             </View>
           </View>
         </View>
