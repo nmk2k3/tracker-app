@@ -27,6 +27,22 @@ function transformIgnorePatterns() {
   return [allowList, ...rest];
 }
 
+// jest-expo's transforms, with its babel-jest entry wrapped so inlined `.sql` contents
+// are part of the cache key (tools/jest-sql-aware-transformer.js).
+const JS_TRANSFORM = '\\.[jt]sx?$';
+function transform() {
+  const preset = require('jest-expo/jest-preset').transform;
+  const babel = preset[JS_TRANSFORM];
+  if (!Array.isArray(babel) || !babel[0].includes('babel-jest')) throw new Error('jest.config.js: unexpected jest-expo transform');
+  return {
+    ...preset,
+    [JS_TRANSFORM]: [
+      path.join(__dirname, 'tools', 'jest-sql-aware-transformer.js'),
+      { babelJest: babel[0], babelOptions: babel[1] },
+    ],
+  };
+}
+
 function createJestConfig(rootDir = __dirname) {
   const coverageThreshold = { global: { lines: 80 } };
   for (const dir of DOMAIN_DIRS) {
@@ -41,6 +57,7 @@ function createJestConfig(rootDir = __dirname) {
     collectCoverage: true,
     collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.{test,spec}.{ts,tsx}', '!src/**/*.d.ts'],
     coverageThreshold,
+    transform: transform(),
     transformIgnorePatterns: transformIgnorePatterns(),
     testPathIgnorePatterns: ['/node_modules/', '<rootDir>/tools/gate-fixtures/'],
     modulePathIgnorePatterns: ['<rootDir>/tools/gate-fixtures/'],

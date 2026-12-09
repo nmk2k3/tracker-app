@@ -15,3 +15,8 @@ export interface ModuleTrackerSpec {
 export function upsertModuleTracker(tx: Transaction, spec: ModuleTrackerSpec): Tracker {
   return findTrackerByModuleKey(tx, spec.moduleKey) ?? insertTracker(tx, spec);
 }
+
+/** The module's tracker by `module_key`, or null before seeding. */
+export function findModuleTracker(tx: Transaction, moduleKey: string): Tracker | null {
+  return findTrackerByModuleKey(tx, moduleKey);
+}

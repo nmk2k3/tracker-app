@@ -13,6 +13,8 @@
     "trackerPrivacyLocked": "This tracker's privacy can't be changed.",
     "trackerNotFound": "That tracker no longer exists.",
     "settingKeyUnknown": "That setting isn't available.",
+    "settingReadOnly": "This setting can't be changed.",
+    "setupAlreadyDone": "Setup is already done.",
     "money": {
       "sign": {
         "expense": "spent",
@@ -74,6 +76,132 @@
         "5": "Friday",
         "6": "Saturday"
       }
+    }
+  },
+  "finance": {
+    "wallet": {
+      "cash": "Cash"
+    },
+    "walletType": {
+      "cash": "Cash",
+      "bank": "Bank",
+      "ewallet": "E-wallet"
+    },
+    "languageUnknown": "That language isn't available.",
+    "currencyUnknown": "That currency isn't available.",
+    "openingBalanceInvalid": "That amount isn't valid.",
+    "startDateInvalid": "That date isn't valid.",
+    "startDateInFuture": "Pick today or an earlier day.",
+    "setupFailed": "Couldn't save. Try again.",
+    "setup": {
+      "stepCountSpoken": "Step {{current}} of {{total}}",
+      "welcome": "Hi there, let's begin",
+      "language": "Language",
+      "currency": "Currency",
+      "moreLanguages": "More languages",
+      "currencyOptionSpoken": "{{name}}, {{code}}",
+      "cancel": "Cancel",
+      "close": "Close",
+      "currencyHelp": "Used for every wallet. Your data stays on this phone.",
+      "next": "Next",
+      "cashQuestion": "How much cash is in your wallet?",
+      "currencyFromToday": "{{code}} · Counting from today",
+      "done": "Done",
+      "skip": "Skip",
+      "back": "Back",
+      "languageName": {
+        "vi": "Tiếng Việt",
+        "en": "English"
+      },
+      "currencyName": {
+        "VND": "Vietnamese dong",
+        "USD": "US dollar"
+      }
+    },
+    "numpad": {
+      "backspace": "Delete",
+      "decimal": "Decimal point",
+      "thousand": "Three zeros",
+      "clear": "Clear all"
+    },
+    "home": {
+      "empty": "Log your first entry",
+      "emptyLine": "This page is still blank.",
+      "add": "New entry"
+    },
+    "amountInvalid": "That amount isn't valid.",
+    "noteTooLong": "Notes can be up to 100 characters.",
+    "dateInvalid": "That date isn't valid.",
+    "dateInFuture": "Pick today or an earlier day.",
+    "walletNotFound": "That wallet isn't there anymore.",
+    "walletArchived": "That wallet is put away. Reopen it to log here.",
+    "walletBeforeStart": "That day is before the wallet starts.",
+    "categoryNotFound": "That category isn't there anymore.",
+    "categoryNameRequired": "Give the category a name.",
+    "categoryNameTooLong": "Names can be up to 30 characters.",
+    "categoryNameTaken": "There's already a category with this name.",
+    "categoryKindInvalid": "Choose expense or income.",
+    "categoryIconInvalid": "Choose an icon.",
+    "saveFailed": "Couldn't save. Try again.",
+    "category": {
+      "food": "Food",
+      "transport": "Transport",
+      "shopping": "Shopping",
+      "bills": "Bills",
+      "entertainment": "Entertainment",
+      "salary": "Salary / Income",
+      "other": "Other",
+      "other_income": "Other"
+    },
+    "entry": {
+      "amountSpoken": "{{kind}}, amount {{amount}}",
+      "cancel": "Cancel",
+      "categories": "Category",
+      "categoryIcon": "Icon",
+      "categoryName": "Category name",
+      "create": "Create",
+      "expense": "Expense",
+      "income": "Income",
+      "less": "Less",
+      "more": "More",
+      "newCategory": "New",
+      "newExpenseCategory": "New expense category",
+      "newIncomeCategory": "New income category",
+      "save": "Save",
+      "saved": "Saved",
+      "side": "Type"
+    },
+    "icon": {
+      "fork-knife": "Food",
+      "coffee": "Coffee",
+      "shopping-bag": "Shopping bag",
+      "t-shirt": "Clothes",
+      "storefront": "Shop",
+      "bus": "Bus",
+      "car": "Car",
+      "gas-pump": "Fuel",
+      "airplane": "Plane",
+      "house": "Home",
+      "receipt": "Receipt",
+      "device-mobile": "Phone",
+      "popcorn": "Popcorn",
+      "game-controller": "Games",
+      "music-notes": "Music",
+      "heart": "Heart",
+      "first-aid-kit": "Health",
+      "barbell": "Sport",
+      "graduation-cap": "Study",
+      "book-open": "Books",
+      "baby": "Baby",
+      "paw-print": "Pets",
+      "gift": "Gift",
+      "briefcase": "Work",
+      "hand-coins": "Money received",
+      "coins": "Coins",
+      "piggy-bank": "Piggy bank",
+      "trend-up": "Investing",
+      "tag": "Tag",
+      "dots-three": "Other"
     }
   }
 }

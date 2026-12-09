@@ -27,3 +27,27 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-3-language-formatting.md`
   summary: Story 1.3 part 2, visual foundation and app shell: DESIGN.md color, typography, spacing and radius tokens (light and dark, following the system plus the `core.theme` override), Inter 400/500/600 embedded through the expo-font plugin, the platform-native tab bar with the Home tab on the dot-grid canvas, portrait edge-to-edge safe areas, native sheets one level deep, and the 2px focus ring with accessible roles.
   evidence: Story 1.3 has two independently shippable goals; under the user's standing instruction the recommended split was taken on 2026-12-02. Part 1 (i18n runtime, platform/format, strings checklist) ships first. Part 2 still has to settle how Phosphor icons appear in the native tab bar, because NativeTabs accepts only image, SF Symbol or Material icons.
+
+- source_spec: `.impeccable/surfaces/src-trackers-finance-ui-setup.md`
+  summary: Setup landmark draw-in, second tile lags and its wash leads its ink: Big Ben starts ~300 ms after the Pagoda (spec 60 ms), lands 96% in ~140 ms, and for one frame its native-driven wash shows before its JS-driven ink.
+  evidence: impeccable-motion-reviewer round 4 on the Android dev-client build (step1-drawin.mp4 n82–n92). Suggested fix: drive each sketch's wash opacity from the shared JS `ink` value and cut JS-animated props per frame (merge strokes to ~4–5 paths per drawing), or confirm on a release/preview build that the lag disappears. User chose on 2026-12-06 to ship and defer.
+
+- source_spec: `.impeccable/surfaces/src-trackers-finance-ui-setup.md`
+  summary: Setup landmark draw-in, multi-piece strokes burst in late: each stroke's dash uses its summed length, but Android restarts the dash per subpath, so pieces appear only near the end of their slot (pauses mid-draw and a ~400 ms late straggler).
+  evidence: impeccable-motion-reviewer round 4 recomputed `src/ui/landmark-sketches.ts`: 7 of 9 Big Ben and 7 of 10 Pagoda strokes have several subpaths. Fix: store a per-stroke `dash` equal to the longest piece and use it for dasharray/offset (or split pieces), and update the DESIGN.md Illustration note.
+
+- source_spec: `.impeccable/surfaces/src-trackers-finance-ui-setup.md`
+  summary: Capture and review the redesigned setup on iOS (step 1, step 2, currency picker sheet) to verify safe areas, Dynamic Type, the balanced title and the page sheet's leading Cancel.
+  evidence: All Impeccable reviews ran on Android emulator captures only; there is no Mac and no iOS build yet. Needs a user-run EAS build (simulator build plus Appetize, or a device).
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-5-log-entry.md`
+  summary: The entry sheet disables Lưu with no explanation when no active wallet exists.
+  evidence: maybe-false, medium if true. Unreachable in Story 1.5 (wallets cannot be archived or deleted yet); settle it in Epic 3 by archiving every wallet and opening the sheet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-5-log-entry.md`
+  summary: `upsertDefaultCategories` re-creates a default category the user deleted (it only sees live rows).
+  evidence: maybe-false, medium if true. Category delete arrives in Story 4.4; settle it by deleting a default category there and restarting the app.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-5-log-entry.md`
+  summary: Nothing yet stops the `other` fallback category from being archived, which would make every save without a category fail.
+  evidence: maybe-false, medium if true. AD-10 makes the Story 4.4 archive command reject it; verify that story adds the guard and a test.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-5-log-entry.md`
+  summary: Entry-sheet amount changes, the inline error and the "Đã lưu" toast rely on Android live regions; VoiceOver on iOS may announce none of them.
+  evidence: maybe-false, medium if true. Needs an iOS device or simulator run with VoiceOver (iOS captures are already deferred).

@@ -42,3 +42,15 @@ export function settingKeyOwner(key: string): SettingOwner | null {
 export function isDeclaredSettingKey(key: string): key is SettingKey {
   return settingKeyOwner(key) !== null;
 }
+
+/**
+ * Keys the settings port never writes. `core.currency` is written only by finance
+ * `completeSetup`, inside the transaction that creates the first wallet, so it is locked
+ * whenever a wallet exists (AD-5). `finance.lastWalletId` is written only by `logEntry`,
+ * inside its transaction (AD-9).
+ */
+export const READ_ONLY_SETTING_KEYS: ReadonlySet<string> = new Set<SettingKey>(['core.currency', 'finance.lastWalletId']);
+
+export function isReadOnlySettingKey(key: string): boolean {
+  return READ_ONLY_SETTING_KEYS.has(key);
+}

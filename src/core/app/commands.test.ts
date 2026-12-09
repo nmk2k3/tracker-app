@@ -6,7 +6,7 @@ import { setDatabase } from '../../platform/db/database';
 import { createTestDatabase, type NodeDatabase } from '../../platform/db/node';
 import { tracker } from '../infra/schema';
 import { upsertModuleTracker } from './module-tracker';
-import { getSetting, setSetting } from './setting-commands';
+import { getSetting, readSetting, setSetting, upsertSettings } from './setting-commands';
 import { defineTracker, setTrackerPrivacy } from './tracker-commands';
 
 const MODULE_SPEC = {
@@ -131,6 +131,34 @@ describe('core commands', () => {
       expect(getSetting(key)).toEqual({ ok: false, code: 'core.settingKeyUnknown' });
       expect(setSetting(key, 'x')).toEqual({ ok: false, code: 'core.settingKeyUnknown' });
       expect(rowCounts(db).setting).toBe(0);
+    });
+
+    it('rejects writes to read-only core.currency without writing', () => {
+      expect(setSetting('core.currency', '{"code":"USD","exponent":2}')).toEqual({ ok: false, code: 'core.settingReadOnly' });
+      expect(rowCounts(db).setting).toBe(0);
+      expect(getSetting('core.currency')).toEqual({ ok: true, value: null });
+    });
+  });
+
+  describe('setting operations in a transaction', () => {
+    it('upsertSettings writes several keys, read-only ones included, and readSetting reads them', () => {
+      runInTransaction((tx) => upsertSettings(tx, { 'core.currency': 'c', 'core.language': 'vi', 'core.theme': undefined }));
+      expect(runInTransaction((tx) => [readSetting(tx, 'core.currency'), readSetting(tx, 'core.language'), readSetting(tx, 'core.theme')])).toEqual([
+        'c',
+        'vi',
+        null,
+      ]);
+      runInTransaction((tx) => upsertSettings(tx, { 'core.language': 'en' }));
+      expect(getSetting('core.language')).toEqual({ ok: true, value: 'en' });
+      expect(rowCounts(db).setting).toBe(2);
+    });
+
+    it('throws on an undeclared key, rolling the caller back', () => {
+      expect(() =>
+        runInTransaction((tx) => upsertSettings(tx, { 'core.language': 'vi', ['nope' as 'core.theme']: 'x' })),
+      ).toThrow(RangeError);
+      expect(rowCounts(db).setting).toBe(0);
+      expect(() => runInTransaction((tx) => readSetting(tx, 'nope' as 'core.theme'))).toThrow(RangeError);
     });
   });
 });

@@ -2,6 +2,7 @@
 // database gate, and the gate must finish migrations and module seeding (AD-18) first.
 // Lives here, not in app/, so expo-router does not treat it as a route.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 
 // eslint-disable-next-line import/no-restricted-paths -- the test of the root route itself
 import RootLayout from '../../app/_layout';
@@ -10,22 +11,45 @@ import type { AppDatabase } from '../platform/db';
 import { setDatabase } from '../platform/db/database';
 import { newId, nowIso } from '../platform/db/ids';
 import { openMigratedTestDatabase, type NodeDatabase } from '../platform/db/node';
+import { appCurrencyCode, configureFormat } from '../platform/format';
 import { currentLanguage, i18n } from '../platform/i18n';
-import { getThemePreference, setThemePreference } from './theme';
+import { resetSetupStatus } from '../core/app/app-settings';
+import { sheetOptions } from './sheet-options';
+import { resetToasts, showToast } from './toast';
+import { getThemePreference, setThemePreference, themeFor } from './theme';
 
 let mockDeviceTag = 'en-US';
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: mockDeviceTag }] }));
+// The native module supplies the window metrics on a device; Jest has none, so give the
+// root provider a phone's (status bar 47, home indicator 34).
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  initialWindowMetrics: { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } },
+}));
 // The OS scheme is light throughout.
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => 'light' }));
 let mockStackOptions: { contentStyle?: { backgroundColor?: string } } | undefined;
+const mockScreenOptions: Record<string, unknown> = {};
+// The Stack renders only the screens whose Protected guard is true, as expo-router does.
 jest.mock('expo-router', () => {
-  const { Text } = jest.requireActual('react-native');
-  return {
-    Stack: ({ screenOptions }: { screenOptions: typeof mockStackOptions }) => {
-      mockStackOptions = screenOptions;
-      return <Text testID="stack">stack</Text>;
-    },
+  const { Text, View } = jest.requireActual('react-native');
+  const Stack = ({ screenOptions, children }: { screenOptions: typeof mockStackOptions; children: unknown }) => {
+    mockStackOptions = screenOptions;
+    return (
+      <View testID="stack">
+        <Text>stack</Text>
+        {children}
+      </View>
+    );
   };
+  Stack.Protected = function Protected({ guard, children }: { guard: boolean; children: unknown }) {
+    return guard ? children : null;
+  };
+  Stack.Screen = function Screen({ name, options }: { name: string; options?: unknown }) {
+    mockScreenOptions[name] = options;
+    return <Text testID={`screen.${name}`}>{name}</Text>;
+  };
+  return { Stack };
 });
 jest.mock('../platform/db/expo', () => ({ startAppDatabase: jest.fn() }));
 // Fault injection for seeding: the real seed unless a test says otherwise.
@@ -46,6 +70,8 @@ beforeEach(() => {
 afterEach(() => {
   mockDeviceTag = 'en-US';
   setThemePreference('system');
+  configureFormat({ currency: 'VND' });
+  resetSetupStatus();
   db.$client.close();
   setDatabase(null);
   jest.clearAllMocks();
@@ -156,5 +182,69 @@ describe('RootLayout', () => {
     await act(async () => {});
     expect(screen.getByTestId('stack')).toBeTruthy();
     expect(mockStackOptions?.contentStyle?.backgroundColor).toBe(background);
+  });
+
+  // AD-18: first launch shows iff core.setupDoneAt is absent; AD-5: the stored currency formats money.
+  it('routes to setup on first open, with nothing stored and VND formatting', async () => {
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.getByTestId('screen.setup')).toBeTruthy();
+    // Reached only by the launch guard: it appears in place, without the stack's entry slide.
+    expect(mockScreenOptions.setup).toEqual({ animation: 'none' });
+    // The tree sits under a provider seeded with the window metrics, so insets exist on the first frame.
+    expect(screen.getByTestId('stack')).toBeTruthy();
+    expect(screen.queryByTestId('screen.(tabs)')).toBeNull();
+    expect(appCurrencyCode()).toBe('VND');
+    expect(db.select().from(setting).all()).toEqual([]);
+  });
+
+  it('on a second launch, goes to Home and applies the stored currency', async () => {
+    storeSetting('core.currency', '{"code":"USD","exponent":2}');
+    storeSetting('core.setupDoneAt', '2026-12-03T02:00:00.000Z');
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.getByTestId('screen.(tabs)')).toBeTruthy();
+    expect(screen.queryByTestId('screen.setup')).toBeNull();
+    expect(appCurrencyCode()).toBe('USD');
+  });
+
+  it('after setup, registers the entry sheet as a form sheet that does not slide under Reduce Motion', async () => {
+    storeSetting('core.setupDoneAt', '2026-12-03T02:00:00.000Z');
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.getByTestId('screen.entry')).toBeTruthy();
+    // Motion counts as reduced until the OS answers; jest-expo answers false.
+    expect(mockScreenOptions.entry).toEqual({ ...sheetOptions(themeFor('light')) });
+  });
+
+  it('with Reduce Motion on, the entry sheet appears without sliding', async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true);
+    storeSetting('core.setupDoneAt', '2026-12-03T02:00:00.000Z');
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(mockScreenOptions.entry).toEqual({ ...sheetOptions(themeFor('light')), animation: 'none' });
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(false);
+  });
+
+  it('mounts the toast host at the root, so a toast shows over every route', async () => {
+    storeSetting('core.setupDoneAt', '2026-12-03T02:00:00.000Z');
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.queryByTestId('toast.message')).toBeNull();
+    await act(async () => showToast('Đã lưu'));
+    expect(screen.getByTestId('toast.message')).toHaveTextContent('Đã lưu');
+    await act(async () => resetToasts());
+  });
+
+    it('keeps the entry sheet unreachable before setup', async () => {
+    startAppDatabase.mockResolvedValueOnce(db);
+    await render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.queryByTestId('screen.entry')).toBeNull();
   });
 });

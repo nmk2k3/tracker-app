@@ -1,26 +1,52 @@
-import { StyleSheet, Text } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef } from 'react';
+import { StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useT } from '@/platform/i18n';
+import { HomeEmptyState } from '@/trackers/finance/ui/home-empty-state';
+import { RoundButton } from '@/ui/buttons';
 import { DotGridCanvas } from '@/ui/dot-grid-canvas';
 import { useTheme } from '@/ui/theme';
 
-// Home on the dot-grid paper (UX-DR4). Its content (figures, feed, add button) is
-// composed here from module widgets in later stories (AD-21).
+// Home on the dot-grid paper (UX-DR4), composed from module widgets (AD-21). The add
+// button (56px accent circle, bottom right, in the thumb zone) opens the entry sheet; the
+// empty state shows until the first entry exists. Figures and the feed arrive in 1.7.
 export default function Home() {
   const t = useT();
-  const { colors, spacing, typography } = useTheme();
+  const router = useRouter();
+  const { scheme, colors, spacing, typography } = useTheme();
+  // One sheet per press: a second tap before the sheet covers Home is ignored, until Home
+  // is focused again.
+  const opening = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      opening.current = false;
+    }, []),
+  );
+  const openEntry = () => {
+    if (opening.current) return;
+    opening.current = true;
+    router.push('/entry');
+  };
   return (
     <DotGridCanvas>
+      {/* Dark icons on paper, light on ink (DESIGN.md setup-step): Android's default is white on cream. */}
+      <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <SafeAreaView edges={['top', 'left', 'right']} style={[styles.page, { paddingHorizontal: spacing.margin }]}>
         <Text accessibilityRole="header" style={[typography.title, { color: colors.inkPrimary, paddingTop: spacing[4] }]}>
           {t('core.appName')}
         </Text>
+        <HomeEmptyState onAdd={openEntry} />
       </SafeAreaView>
+      <View style={[styles.add, { right: spacing.margin, bottom: spacing[4] }]} testID="home.addSlot">
+        <RoundButton label={t('finance.home.add')} icon="plus" onPress={openEntry} testID="home.add" />
+      </View>
     </DotGridCanvas>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
+  add: { position: 'absolute' },
 });

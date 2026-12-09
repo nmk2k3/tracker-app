@@ -1,13 +1,17 @@
-// Finance seeding (AD-15, AD-18): the finance tracker exists exactly once after startup.
-// Never creates wallets; default categories arrive with their table (Story 1.5).
+// Finance seeding (AD-15, AD-18): after startup the finance tracker exists exactly once
+// and every default category exists by its stable key. Never creates wallets; migrations
+// carry no data, so this is the only place defaults are written.
 import { upsertModuleTracker } from '../../../core/app/module-tracker';
 import type { Tracker } from '../../../core/domain/tracker';
 import { runInTransaction, type Transaction } from '../../../platform/db';
+import { DEFAULT_CATEGORIES } from '../domain/category';
+import { FINANCE_MODULE_KEY } from '../domain/module';
+import { findCategoryByKey, insertCategory } from '../infra/category-repository';
 
-export const FINANCE_MODULE_KEY = 'finance';
+export { FINANCE_MODULE_KEY };
 
 /** Idempotent: upserts the finance tracker by `module_key`. Takes `tx` (AD-16). */
-export function ensureSeeded(tx: Transaction): Tracker {
+export function upsertFinanceTracker(tx: Transaction): Tracker {
   return upsertModuleTracker(tx, {
     moduleKey: FINANCE_MODULE_KEY,
     primitive: 'amount',
@@ -16,6 +20,25 @@ export function ensureSeeded(tx: Transaction): Tracker {
     privacy: 'private',
     privacyLocked: true,
   });
+}
+
+/**
+ * Idempotent: inserts each default category whose key has no live row. An existing one is
+ * left as it is (the user may have renamed it; its kind never changes, AD-10).
+ */
+export function upsertDefaultCategories(tx: Transaction): void {
+  for (const category of DEFAULT_CATEGORIES) {
+    if (findCategoryByKey(tx, category.key) === null) {
+      insertCategory(tx, { key: category.key, label: null, kind: category.kind, icon: category.icon });
+    }
+  }
+}
+
+/** Idempotent: the finance tracker, then the default categories (AD-18). Takes `tx`. */
+export function ensureSeeded(tx: Transaction): Tracker {
+  const tracker = upsertFinanceTracker(tx);
+  upsertDefaultCategories(tx);
+  return tracker;
 }
 
 /**

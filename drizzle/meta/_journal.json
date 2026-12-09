@@ -8,6 +8,20 @@
       "when": 1796140945375,
       "tag": "0000_core_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796314084083,
+      "tag": "0001_finance_wallet",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796560605216,
+      "tag": "0002_finance_entry",
+      "breakpoints": true
     }
   ]
 }

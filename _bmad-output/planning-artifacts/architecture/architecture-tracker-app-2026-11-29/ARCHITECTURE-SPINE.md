@@ -167,7 +167,7 @@ Tracker modules never import each other. Core never imports a module. `domain/` 
 - **Rule:**
   - `fin_category.kind` is fixed at creation.
   - A default category has a stable `key`. Its label comes from i18n `finance.category.<key>` unless the user renames it, in which case `label` wins.
-  - `fin_entry.category_id` is NOT NULL. A seeded category with key `other` (kind `expense`) is the fallback: `logEntry` (the command, not the UI) resolves a missing category to `other`. `domain/` rejects archiving, deleting or renaming the kind of `other`.
+  - `fin_entry.category_id` is NOT NULL. Each side has a seeded fallback: key `other` (kind `expense`) and key `other_income` (kind `income`), both labelled "Khác". `logEntry` (the command, not the UI) resolves a missing category to the fallback of the requested side, expense by default. `domain/` rejects archiving, deleting or renaming the kind of either fallback.
   - Edit commands treat a missing `categoryId` as unchanged. The edit sheet always shows the entry's current category as selected, even when archived; the chip grid lists active categories plus that one.
   - Inline "+ Mới" commits `createCategory` immediately; `logEntry` takes only a `categoryId`.
   - Category names are unique per kind, case-insensitively, against the resolved labels of every active category in both locales (a domain check).
@@ -261,7 +261,7 @@ Tracker modules never import each other. Core never imports a module. `domain/` 
 - **Prevents:** finding the finance tracker by guessing, and default data seeded twice.
 - **Rule:**
   - A module finds its tracker by `module_key` (finance uses `finance`).
-  - Each module exposes an idempotent `ensureSeeded(tx)`, run at startup after migrations. It upserts by stable key: the tracker row and the default categories (including `other`). It never creates wallets.
+  - Each module exposes an idempotent `ensureSeeded(tx)`, run at startup after migrations. It upserts by stable key: the tracker row and the default categories (including both fallbacks, `other` and `other_income`). It never creates wallets.
   - First launch shows if and only if `core.setupDoneAt` is absent, and nothing persists before it completes. One command, `completeSetup({language, currency, cashOpeningBalance, cashStartDate})`, writes `core.language`, `core.currency`, the `cash` wallet, `core.installedOn` and `core.setupDoneAt` in one transaction.
   - Migrations carry no data.
 

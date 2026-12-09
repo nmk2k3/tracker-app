@@ -1,4 +1,4 @@
-import { isDeclaredSettingKey, SETTING_KEYS, settingKeyOwner } from './settings-keys';
+import { isDeclaredSettingKey, isReadOnlySettingKey, READ_ONLY_SETTING_KEYS, SETTING_KEYS, settingKeyOwner } from './settings-keys';
 
 describe('settings keys (AD-9)', () => {
   it.each([
@@ -47,5 +47,14 @@ describe('settings keys (AD-9)', () => {
   ])('rejects undeclared key %j', (key) => {
     expect(isDeclaredSettingKey(key)).toBe(false);
     expect(settingKeyOwner(key)).toBeNull();
+  });
+});
+
+describe('read-only setting keys (AD-5, AD-9)', () => {
+  it('locks core.currency and finance.lastWalletId, nothing else', () => {
+    expect([...READ_ONLY_SETTING_KEYS]).toEqual(['core.currency', 'finance.lastWalletId']);
+    expect(isReadOnlySettingKey('finance.lastWalletId')).toBe(true);
+    expect(isReadOnlySettingKey('core.currency')).toBe(true);
+    expect(isReadOnlySettingKey('core.language')).toBe(false);
   });
 });

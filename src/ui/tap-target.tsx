@@ -5,6 +5,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   Pressable,
+  StyleSheet,
   type AccessibilityRole,
   type NativeSyntheticEvent,
   type PressableProps,
@@ -36,6 +37,9 @@ export function TapTarget({
   const { colors, spacing, focusRing, pressed } = useTheme();
   const [focused, setFocused] = useState(false);
   const isDisabled = !!disabled || !!accessibilityState?.disabled;
+  // The floor never lowers a larger minimum the caller asked for.
+  const own = StyleSheet.flatten(style) ?? {};
+  const atLeast = (value: ViewStyle['minHeight'], floor: number) => (typeof value === 'number' ? Math.max(value, floor) : floor);
 
   const handleFocus = (event: NativeSyntheticEvent<TargetedEvent>) => {
     setFocused(true);
@@ -61,7 +65,7 @@ export function TapTarget({
         { justifyContent: 'center', alignItems: 'center' },
         style,
         // After the caller's style, so nothing can shrink a target below 48×48.
-        { minHeight: spacing.tapMin, minWidth: spacing.tapMin },
+        { minHeight: atLeast(own.minHeight, spacing.tapMin), minWidth: atLeast(own.minWidth, spacing.tapMin) },
         isPressed && { opacity: pressed.opacity },
         focused && {
           outlineColor: colors.focusRing,
