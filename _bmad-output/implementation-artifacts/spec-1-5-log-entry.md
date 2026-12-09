@@ -123,7 +123,7 @@ context:
   - The income side gets its own fallback, so Save never waits for a category. A seeded `other_income` (kind income, "Khác", "…" glyph) joins `DEFAULT_CATEGORIES`, and `ensureSeeded` adds it to existing installs by key.
   - `logEntry` takes an optional `kind` that picks the fallback when `categoryId` is missing (expense by default); a given category still decides the kind (AD-3). AD-10 in the spine is updated to match.
   - The hint "Chọn một danh mục thu" and its `finance.entry.pickIncomeCategory` key are removed.
-  - "Mới" now lives only at the end of the "Thêm" panel, on both sides; "Thêm" is always on the sheet, even when nothing else is hidden, and keeps its own width so it never stretches alone on a row.
+  - "Mới" now lives only at the end of the "Thêm" panel, on both sides; "Thêm" is always on the sheet, even when nothing else is hidden, and keeps its own width so it never stretches alone on a row; it reserves the width of its longer label ("Thêm"/"Thu gọn"), so opening or closing the panel never reflows the chips.
   - Found on device: switching sides now closes the "Thêm" panel, and the on-sheet "Mới" chip keeps its own width so it never stretches into a slab alone on a row.
 
 ## Review Triage Log

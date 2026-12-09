@@ -113,7 +113,7 @@ describe('entry sheet', () => {
       'entry.category.bills',
       'entry.category.entertainment',
     ]);
-    expect(screen.getByTestId('entry.categories.more')).toHaveTextContent('Thêm');
+    expect(screen.getByTestId('entry.categories.more').props.accessibilityLabel).toBe('Thêm');
     expect(screen.getByTestId('entry.categories.more').props.accessibilityState).toMatchObject({ expanded: false });
     expect(screen.getByTestId('entry.category.food').props.accessibilityLabel).toBe('Ăn uống');
   });
@@ -160,7 +160,7 @@ describe('entry sheet', () => {
     expect(checked('entry.kind.income')).toBe(true);
     // Few income categories, all on the sheet; "Thêm" stays, as on Chi, and holds "Mới".
     expect(chipIDs()).toEqual(['entry.category.salary', 'entry.category.other_income']);
-    expect(screen.getByTestId('entry.categories.more')).toHaveTextContent('Thêm');
+    expect(screen.getByTestId('entry.categories.more').props.accessibilityLabel).toBe('Thêm');
     expect(screen.queryByTestId('entry.categories.new')).toBeNull();
     // No "+" on the chip: the side is the toggle's, and the colour says it too.
     expect(within(screen.getByTestId('entry.category.salary')).getByText('Lương / Thu nhập')).toBeTruthy();
@@ -185,6 +185,17 @@ describe('entry sheet', () => {
     await press('entry.categories.more');
     expect(screen.queryAllByTestId(/^entry\.panel\.category\./)).toHaveLength(0);
     expect(screen.getByTestId('entry.panel.new')).toHaveTextContent('Mới');
+  });
+
+  it('"Thêm" reserves the width of "Thu gọn", so opening the panel never reflows the chips', async () => {
+    await renderSheet();
+    const reserve = () => screen.getByTestId('entry.categories.more.reserve', { includeHiddenElements: true });
+    expect(reserve()).toHaveTextContent('Thu gọn');
+    expect(StyleSheet.flatten(reserve().props.style)).toMatchObject({ height: 0, opacity: 0 });
+    await press('entry.categories.more');
+    expect(reserve()).toHaveTextContent('Thêm');
+    // Only the visible label is read out.
+    expect(screen.getByTestId('entry.categories.more').props.accessibilityLabel).toBe('Thu gọn');
   });
 
   it('switching sides closes the "Thêm" panel', async () => {
@@ -237,7 +248,7 @@ describe('entry sheet', () => {
   it('"Thêm" opens the rest in the numpad\'s place, in two even columns ending with "Mới"', async () => {
     await renderSheet();
     await press('entry.categories.more');
-    expect(screen.getByTestId('entry.categories.more')).toHaveTextContent('Thu gọn');
+    expect(screen.getByTestId('entry.categories.more').props.accessibilityLabel).toBe('Thu gọn');
     expect(screen.getByTestId('entry.categories.more').props.accessibilityState).toMatchObject({ expanded: true });
     const panel = within(screen.getByTestId('entry.panel'));
     expect(panel.getAllByTestId(/^entry\.panel\.category\.[a-z]+$/).map((n) => n.props.testID)).toEqual(['entry.panel.category.other']);

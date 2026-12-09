@@ -126,6 +126,7 @@ function ActionChip({
   icon,
   onPress,
   expanded,
+  reserve,
   style = FILL_ROW,
   testID,
 }: {
@@ -133,6 +134,8 @@ function ActionChip({
   icon: IconName;
   onPress: () => void;
   expanded?: boolean;
+  /** Labels the chip may switch to: it stays as wide as the widest, so its row never reflows. */
+  reserve?: readonly string[];
   style?: ViewStyle;
   testID: string;
 }) {
@@ -149,9 +152,26 @@ function ActionChip({
     >
       <ChipFrame selected={false} fill={colors.accent} dashed>
         {icon === 'plus' ? glyph : null}
-        <Text numberOfLines={1} style={[typography.label, { color: colors.inkSecondary, flexShrink: 1 }]}>
-          {label}
-        </Text>
+        <View style={{ flexShrink: 1, alignItems: 'center' }}>
+          <Text numberOfLines={1} style={[typography.label, { color: colors.inkSecondary }]}>
+            {label}
+          </Text>
+          {/* Zero-height twins of the other labels: they only lend their width. */}
+          {(reserve ?? [])
+            .filter((other) => other !== label)
+            .map((other) => (
+              <Text
+                key={other}
+                numberOfLines={1}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={[typography.label, { height: 0, opacity: 0 }]}
+                testID={`${testID}.reserve`}
+              >
+                {other}
+              </Text>
+            ))}
+        </View>
         {icon === 'plus' ? null : glyph}
       </ChipFrame>
     </TapTarget>
@@ -193,6 +213,7 @@ export function CategoryChips({
         label={t(panelOpen ? 'finance.entry.less' : 'finance.entry.more')}
         icon={panelOpen ? 'caret-up' : 'caret-down'}
         expanded={panelOpen}
+        reserve={[t('finance.entry.more'), t('finance.entry.less')]}
         onPress={onMore}
         style={COMPACT}
         testID="entry.categories.more"
