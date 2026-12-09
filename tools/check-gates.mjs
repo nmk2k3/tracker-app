@@ -97,6 +97,14 @@ function checkIcons() {
   return [expectFailure('check:icons', result, [/differs: android\/tab_home\.xml/])];
 }
 
+// A file that breaks the repo's Prettier style: format:check must flag it. The fixture
+// folder is in .prettierignore, so an empty --ignore-path lets Prettier see it.
+function checkFormat() {
+  const prettier = require.resolve('prettier/bin/prettier.cjs');
+  const result = run(prettier, ['--check', '--ignore-path=', path.join(FIXTURES, 'format', 'bad.ts')]);
+  return [expectFailure('format:check', result, [/\[warn\] .*bad\.ts/])];
+}
+
 function parseHeader(source, file) {
   const lintAs = source.match(/^\/\/ @lint-as: (\S+)$/m)?.[1];
   const expect = source.match(/^\/\/ @expect: (\S+)(?: x(\d+))?$/m);
@@ -139,6 +147,7 @@ async function main() {
     ...checkLocales(),
     ...checkMigrations(),
     ...checkIcons(),
+    ...checkFormat(),
   ];
 
   let failed = 0;

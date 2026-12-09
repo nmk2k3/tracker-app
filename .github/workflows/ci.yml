@@ -32,6 +32,8 @@ jobs:
         run: npm run typecheck
       - name: Lint (boundaries, network ban, icon imports)
         run: npm run lint
+      - name: Formatting (Prettier)
+        run: npm run format:check
       - name: Tests with coverage thresholds
         run: npm test -- --ci
       - name: Dependency allowlist

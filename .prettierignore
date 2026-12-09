@@ -1,0 +1,20 @@
+# Generated or vendored: never reformat.
+node_modules/
+coverage/
+dist/
+.expo/
+package-lock.json
+drizzle/
+
+# Planning artifacts and agent tooling are prose, owned by their own workflows.
+_bmad/
+_bmad-output/
+.claude/
+.impeccable/
+*.md
+
+# Gate fixtures are deliberately malformed; check:gates formats them on its own terms.
+tools/gate-fixtures/
+
+# Byte-compared by check:icons.
+assets/
