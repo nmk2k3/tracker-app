@@ -153,14 +153,27 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
   );
 
   return (
-    <View style={{ paddingTop: Platform.OS === 'android' ? spacing[2] : spacing[5], paddingBottom: insets.bottom + spacing[4], gap: spacing[4] }} testID="entry.sheet">
+    <View
+      style={{
+        paddingTop: Platform.OS === 'android' ? spacing[2] : spacing[5],
+        paddingBottom: insets.bottom + spacing[4],
+        gap: spacing[4],
+      }}
+      testID="entry.sheet"
+    >
       {/* iOS draws the native grabber; Android's form sheet has none, so the sheet draws its
           own handle, the only visible hint that it swipes down. Decorative. */}
       {Platform.OS === 'android' ? (
         <View
           accessible={false}
           importantForAccessibility="no-hide-descendants"
-          style={{ alignSelf: 'center', width: 32, height: 4, borderRadius: radius.full, backgroundColor: colors.borderHairline }}
+          style={{
+            alignSelf: 'center',
+            width: 32,
+            height: 4,
+            borderRadius: radius.full,
+            backgroundColor: colors.borderHairline,
+          }}
           testID="entry.handle"
         />
       ) : null}
@@ -173,7 +186,11 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
         numberOfLines={1}
         style={[
           typography.amountDisplay,
-          { color: amount === null ? colors.inkSecondary : colors[kind], textAlign: 'center', paddingHorizontal: spacing.margin },
+          {
+            color: amount === null ? colors.inkSecondary : colors[kind],
+            textAlign: 'center',
+            paddingHorizontal: spacing.margin,
+          },
         ]}
         testID="entry.amount"
       >
@@ -198,7 +215,12 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
               chips
             )}
             {/* Out of the flow while open (the block holds its height), still mounted underneath. */}
-            <View style={[open ? [StyleSheet.absoluteFill, { top: undefined }] : { marginTop: spacing[4] }, { paddingHorizontal: spacing.margin }]}>
+            <View
+              style={[
+                open ? [StyleSheet.absoluteFill, { top: undefined }] : { marginTop: spacing[4] },
+                { paddingHorizontal: spacing.margin },
+              ]}
+            >
               <View {...away(open)}>
                 <Numpad exponent={exponent} language={language} onKey={press} testIDPrefix="entry.numpad" />
               </View>
@@ -211,15 +233,29 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
           </View>
         ) : null}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing.margin }} testID="entry.footer">
+      <View
+        style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing.margin }}
+        testID="entry.footer"
+      >
         <View style={{ flex: 1 }}>
           {error ? (
-            <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[typography.label, { color: colors.danger }]} testID="entry.error">
+            <Text
+              accessibilityLiveRegion="assertive"
+              accessibilityRole="alert"
+              style={[typography.label, { color: colors.danger }]}
+              testID="entry.error"
+            >
               {t(error)}
             </Text>
           ) : null}
         </View>
-        <PillButton label={t('finance.entry.save')} icon="check" onPress={save} disabled={!canSave} testID="entry.save" />
+        <PillButton
+          label={t('finance.entry.save')}
+          icon="check"
+          onPress={save}
+          disabled={!canSave}
+          testID="entry.save"
+        />
       </View>
     </View>
   );

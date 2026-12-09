@@ -78,17 +78,35 @@ describe('validateNewEntry', () => {
 
   it('checks in order: amount, note, date format, future, wallet, category', () => {
     const everythingWrong: NewEntryContext = { today: TODAY, wallet: null, category: null };
-    expect(validateNewEntry({ amount: 0, note: 'a'.repeat(101), occurredOn: 'x' }, everythingWrong)).toBe(FINANCE_ERRORS.amountInvalid);
-    expect(validateNewEntry({ amount: 1, note: 'a'.repeat(101), occurredOn: 'x' }, everythingWrong)).toBe(FINANCE_ERRORS.noteTooLong);
-    expect(validateNewEntry({ amount: 1, note: null, occurredOn: 'x' }, everythingWrong)).toBe(FINANCE_ERRORS.dateInvalid);
-    expect(validateNewEntry({ amount: 1, note: null, occurredOn: '2027-01-01' }, everythingWrong)).toBe(FINANCE_ERRORS.dateInFuture);
-    expect(validateNewEntry({ amount: 1, note: null, occurredOn: TODAY }, everythingWrong)).toBe(FINANCE_ERRORS.walletNotFound);
-    expect(
-      validateNewEntry({ amount: 1, note: null, occurredOn: '2026-11-01' }, { ...everythingWrong, wallet: { ...context.wallet!, archivedAt: 'x' } }),
-    ).toBe(FINANCE_ERRORS.walletArchived);
-    expect(validateNewEntry({ amount: 1, note: null, occurredOn: '2026-11-01' }, { ...everythingWrong, wallet: context.wallet })).toBe(
-      FINANCE_ERRORS.walletBeforeStart,
+    expect(validateNewEntry({ amount: 0, note: 'a'.repeat(101), occurredOn: 'x' }, everythingWrong)).toBe(
+      FINANCE_ERRORS.amountInvalid,
     );
-    expect(validateNewEntry(input, { ...everythingWrong, wallet: context.wallet })).toBe(FINANCE_ERRORS.categoryNotFound);
+    expect(validateNewEntry({ amount: 1, note: 'a'.repeat(101), occurredOn: 'x' }, everythingWrong)).toBe(
+      FINANCE_ERRORS.noteTooLong,
+    );
+    expect(validateNewEntry({ amount: 1, note: null, occurredOn: 'x' }, everythingWrong)).toBe(
+      FINANCE_ERRORS.dateInvalid,
+    );
+    expect(validateNewEntry({ amount: 1, note: null, occurredOn: '2027-01-01' }, everythingWrong)).toBe(
+      FINANCE_ERRORS.dateInFuture,
+    );
+    expect(validateNewEntry({ amount: 1, note: null, occurredOn: TODAY }, everythingWrong)).toBe(
+      FINANCE_ERRORS.walletNotFound,
+    );
+    expect(
+      validateNewEntry(
+        { amount: 1, note: null, occurredOn: '2026-11-01' },
+        { ...everythingWrong, wallet: { ...context.wallet!, archivedAt: 'x' } },
+      ),
+    ).toBe(FINANCE_ERRORS.walletArchived);
+    expect(
+      validateNewEntry(
+        { amount: 1, note: null, occurredOn: '2026-11-01' },
+        { ...everythingWrong, wallet: context.wallet },
+      ),
+    ).toBe(FINANCE_ERRORS.walletBeforeStart);
+    expect(validateNewEntry(input, { ...everythingWrong, wallet: context.wallet })).toBe(
+      FINANCE_ERRORS.categoryNotFound,
+    );
   });
 });

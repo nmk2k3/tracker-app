@@ -5,7 +5,10 @@ describe('core.currency setting (AD-5)', () => {
     const stored = serializeCurrencySetting({ code: 'USD', exponent: 2 });
     expect(JSON.parse(stored)).toEqual({ code: 'USD', exponent: 2 });
     expect(parseCurrencySetting(stored)).toEqual({ code: 'USD', exponent: 2 });
-    expect(parseCurrencySetting(serializeCurrencySetting({ code: 'VND', exponent: 0 }))).toEqual({ code: 'VND', exponent: 0 });
+    expect(parseCurrencySetting(serializeCurrencySetting({ code: 'VND', exponent: 0 }))).toEqual({
+      code: 'VND',
+      exponent: 0,
+    });
   });
 
   it.each([

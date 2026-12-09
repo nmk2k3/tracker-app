@@ -32,7 +32,8 @@ function journalProblems(outDir) {
   const problems = [];
   for (const { tag } of journal.entries) {
     if (!existsSync(path.join(outDir, `${tag}.sql`))) problems.push(`journal entry ${tag} has no ${tag}.sql`);
-    if (bundle !== null && !bundle.includes(`'./${tag}.sql'`)) problems.push(`migrations.js does not import ${tag}.sql`);
+    if (bundle !== null && !bundle.includes(`'./${tag}.sql'`))
+      problems.push(`migrations.js does not import ${tag}.sql`);
   }
   return problems;
 }
@@ -47,11 +48,10 @@ function main() {
   }
   // drizzle-kit resolves --out relative to its cwd, so run it from the repo root.
   const out = path.relative(ROOT, path.resolve(ROOT, args.out));
-  const result = spawnSync(
-    process.execPath,
-    [DRIZZLE_KIT_BIN, 'check', '--dialect', 'sqlite', '--out', out],
-    { cwd: ROOT, encoding: 'utf8' },
-  );
+  const result = spawnSync(process.execPath, [DRIZZLE_KIT_BIN, 'check', '--dialect', 'sqlite', '--out', out], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim();
   const problems = [];
   if (result.status !== 0) problems.push(`drizzle-kit check exited ${result.status}`);

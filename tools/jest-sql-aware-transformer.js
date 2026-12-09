@@ -32,7 +32,8 @@ function createTransformer({ babelJest, babelOptions } = {}) {
   const base = (loaded.default ?? loaded).createTransformer(babelOptions);
   return {
     ...base,
-    getCacheKey: (sourceText, sourcePath, options) => withSql(base.getCacheKey(sourceText, sourcePath, options), sourceText, sourcePath),
+    getCacheKey: (sourceText, sourcePath, options) =>
+      withSql(base.getCacheKey(sourceText, sourcePath, options), sourceText, sourcePath),
     getCacheKeyAsync: async (sourceText, sourcePath, options) =>
       withSql(await base.getCacheKeyAsync(sourceText, sourcePath, options), sourceText, sourcePath),
   };

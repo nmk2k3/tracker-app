@@ -25,7 +25,15 @@ export default function Setup() {
       {/* Dark icons on paper, light on ink: the default would be white on cream on Android. */}
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <View
-        style={[styles.page, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}
+        style={[
+          styles.page,
+          {
+            paddingTop: insets.top,
+            paddingBottom: insets.bottom,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}
         testID="setup.page"
       >
         <SetupFlow onDone={finishSetup} />

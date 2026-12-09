@@ -9,7 +9,10 @@ import { DatabaseErrorScreen } from './database-error-screen';
 import { setThemePreference, ThemeProvider } from './theme';
 
 jest.mock('expo-localization', () => ({ getLocales: jest.fn() }));
-jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: jest.fn(() => 'light') }));
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
+  __esModule: true,
+  default: jest.fn(() => 'light'),
+}));
 const useColorScheme = jest.requireMock('react-native/Libraries/Utilities/useColorScheme').default as jest.Mock;
 
 const mockLocale = (languageTag: string) => (getLocales as jest.Mock).mockReturnValue([{ languageTag }]);

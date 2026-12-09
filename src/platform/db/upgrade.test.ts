@@ -22,7 +22,9 @@ describe('migration upgrade harness', () => {
   afterEach(() => temp.cleanup());
 
   function appliedMigrations(file: string) {
-    return dumpDatabase(file).rows.__drizzle_migrations.map((row) => Number((row as { created_at: number }).created_at));
+    return dumpDatabase(file).rows.__drizzle_migrations.map((row) =>
+      Number((row as { created_at: number }).created_at),
+    );
   }
 
   it('migrates an empty database to the current schema', async () => {
@@ -46,9 +48,7 @@ describe('migration upgrade harness', () => {
       db.$client.close();
 
       const after = dumpDatabase(file);
-      expect(appliedMigrations(file)).toEqual(
-        expect.arrayContaining(journal.entries.map((entry) => entry.when)),
-      );
+      expect(appliedMigrations(file)).toEqual(expect.arrayContaining(journal.entries.map((entry) => entry.when)));
       for (const [table, rows] of Object.entries(before.rows)) {
         if (table !== '__drizzle_migrations') expect(after.rows[table]).toHaveLength(rows.length);
       }

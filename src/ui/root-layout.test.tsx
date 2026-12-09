@@ -24,7 +24,10 @@ jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: mockDe
 // root provider a phone's (status bar 47, home indicator 34).
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
-  initialWindowMetrics: { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } },
+  initialWindowMetrics: {
+    frame: { x: 0, y: 0, width: 390, height: 844 },
+    insets: { top: 47, left: 0, right: 0, bottom: 34 },
+  },
 }));
 // The OS scheme is light throughout.
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => 'light' }));
@@ -83,7 +86,12 @@ const storeSetting = (key: string, value: string) => {
 };
 const storeLanguage = (value: string) => storeSetting('core.language', value);
 
-const financeTrackers = () => db.select().from(tracker).all().filter((t) => t.moduleKey === 'finance');
+const financeTrackers = () =>
+  db
+    .select()
+    .from(tracker)
+    .all()
+    .filter((t) => t.moduleKey === 'finance');
 
 describe('RootLayout', () => {
   it('renders the Stack only once startup and seeding finish', async () => {
@@ -145,15 +153,18 @@ describe('RootLayout', () => {
     ['en-US', 'vi', 'vi'],
     ['vi-VN', 'fr', 'vi'],
     ['en-US', null, 'en'],
-  ])('on a %s device with stored core.language %s, the UI language is %s after startup', async (tag, stored, expected) => {
-    mockDeviceTag = tag;
-    if (stored) storeLanguage(stored);
-    startAppDatabase.mockResolvedValueOnce(db);
-    await render(<RootLayout />);
-    await act(async () => {});
-    expect(screen.getByTestId('stack')).toBeTruthy();
-    expect(currentLanguage()).toBe(expected);
-  });
+  ])(
+    'on a %s device with stored core.language %s, the UI language is %s after startup',
+    async (tag, stored, expected) => {
+      mockDeviceTag = tag;
+      if (stored) storeLanguage(stored);
+      startAppDatabase.mockResolvedValueOnce(db);
+      await render(<RootLayout />);
+      await act(async () => {});
+      expect(screen.getByTestId('stack')).toBeTruthy();
+      expect(currentLanguage()).toBe(expected);
+    },
+  );
 
   it.each([
     ['dark', 'dark'],
@@ -241,7 +252,7 @@ describe('RootLayout', () => {
     await act(async () => resetToasts());
   });
 
-    it('keeps the entry sheet unreachable before setup', async () => {
+  it('keeps the entry sheet unreachable before setup', async () => {
     startAppDatabase.mockResolvedValueOnce(db);
     await render(<RootLayout />);
     await act(async () => {});

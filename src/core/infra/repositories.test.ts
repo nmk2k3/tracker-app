@@ -25,7 +25,9 @@ describe('core repositories', () => {
 
   describe('tracker', () => {
     it('inserts with a UUIDv7 id, timestamps and defaults', () => {
-      const t = runInTransaction((tx) => insertTracker(tx, { primitive: 'duration', name: 'Sleep', privacy: 'private' }));
+      const t = runInTransaction((tx) =>
+        insertTracker(tx, { primitive: 'duration', name: 'Sleep', privacy: 'private' }),
+      );
       expect(t).toMatchObject({
         primitive: 'duration',
         name: 'Sleep',
@@ -40,7 +42,13 @@ describe('core repositories', () => {
 
     it('finds by id and by module key', () => {
       const t = runInTransaction((tx) =>
-        insertTracker(tx, { primitive: 'amount', name: 'finance', privacy: 'private', privacyLocked: true, moduleKey: 'finance' }),
+        insertTracker(tx, {
+          primitive: 'amount',
+          name: 'finance',
+          privacy: 'private',
+          privacyLocked: true,
+          moduleKey: 'finance',
+        }),
       );
       runInTransaction((tx) => {
         expect(findTrackerById(tx, t.id)).toEqual(t);
@@ -51,7 +59,9 @@ describe('core repositories', () => {
     });
 
     it('updates privacy and bumps updated_at', () => {
-      const t = runInTransaction((tx) => insertTracker(tx, { primitive: 'count', name: 'Push-ups', privacy: 'private' }));
+      const t = runInTransaction((tx) =>
+        insertTracker(tx, { primitive: 'count', name: 'Push-ups', privacy: 'private' }),
+      );
       jest.useFakeTimers({ now: new Date(Date.parse(t.updatedAt) + 1000) });
       try {
         const updated = runInTransaction((tx) => updateTrackerPrivacy(tx, t.id, 'shareable'));
@@ -66,8 +76,12 @@ describe('core repositories', () => {
 
   describe('entry', () => {
     it('inserts, finds and lists live entries, excluding tombstones', () => {
-      const trackerId = runInTransaction((tx) => insertTracker(tx, { primitive: 'count', name: 'Water', privacy: 'private' })).id;
-      const other = runInTransaction((tx) => insertTracker(tx, { primitive: 'count', name: 'Tea', privacy: 'private' })).id;
+      const trackerId = runInTransaction((tx) =>
+        insertTracker(tx, { primitive: 'count', name: 'Water', privacy: 'private' }),
+      ).id;
+      const other = runInTransaction((tx) =>
+        insertTracker(tx, { primitive: 'count', name: 'Tea', privacy: 'private' }),
+      ).id;
       const [late, early, gone] = runInTransaction((tx) => [
         insertEntry(tx, { trackerId, occurredOn: '2026-12-02', value: 2 }),
         insertEntry(tx, { trackerId, occurredOn: '2026-12-01', value: 1, kind: 'k', subjectKey: 's', note: 'n' }),
@@ -88,7 +102,9 @@ describe('core repositories', () => {
     });
 
     it('defaults optional fields to null', () => {
-      const trackerId = runInTransaction((tx) => insertTracker(tx, { primitive: 'nested', name: 'Gym', privacy: 'private' })).id;
+      const trackerId = runInTransaction((tx) =>
+        insertTracker(tx, { primitive: 'nested', name: 'Gym', privacy: 'private' }),
+      ).id;
       const e = runInTransaction((tx) => insertEntry(tx, { trackerId, occurredOn: '2026-12-01' }));
       expect(e).toMatchObject({ value: null, kind: null, subjectKey: null, note: null, deletedAt: null });
     });

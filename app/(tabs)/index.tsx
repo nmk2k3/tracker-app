@@ -34,7 +34,10 @@ export default function Home() {
       {/* Dark icons on paper, light on ink (DESIGN.md setup-step): Android's default is white on cream. */}
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <SafeAreaView edges={['top', 'left', 'right']} style={[styles.page, { paddingHorizontal: spacing.margin }]}>
-        <Text accessibilityRole="header" style={[typography.title, { color: colors.inkPrimary, paddingTop: spacing[4] }]}>
+        <Text
+          accessibilityRole="header"
+          style={[typography.title, { color: colors.inkPrimary, paddingTop: spacing[4] }]}
+        >
           {t('core.appName')}
         </Text>
         <HomeEmptyState onAdd={openEntry} />

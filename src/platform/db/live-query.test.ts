@@ -62,7 +62,10 @@ describe('useLiveQuery', () => {
     const { result } = await renderHook(() => useLiveQuery(query));
     expect(result.current.error?.message).toMatch(/no such table/);
     expect(result.current.loaded).toBe(false);
-    expect(consoleError).toHaveBeenCalledWith('Live query failed', expect.objectContaining({ message: expect.stringMatching(/no such table/) }));
+    expect(consoleError).toHaveBeenCalledWith(
+      'Live query failed',
+      expect.objectContaining({ message: expect.stringMatching(/no such table/) }),
+    );
     consoleError.mockRestore();
   });
 });

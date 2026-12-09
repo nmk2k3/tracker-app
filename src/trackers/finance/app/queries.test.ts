@@ -23,7 +23,12 @@ describe('finance query hooks', () => {
     db = createTestDatabase();
     setClock(() => new Date(2026, 11, 6, 12, 0));
     seedFinance();
-    const setup = completeSetup({ language: 'vi', currency: 'VND', cashOpeningBalance: 0, cashStartDate: '2026-12-01' });
+    const setup = completeSetup({
+      language: 'vi',
+      currency: 'VND',
+      cashOpeningBalance: 0,
+      cashStartDate: '2026-12-01',
+    });
     if (!setup.ok) throw new Error(setup.code);
     cashId = setup.value.id;
   });
@@ -34,12 +39,22 @@ describe('finance query hooks', () => {
     setDatabase(null);
   });
 
-  const categoryId = (key: string) => (db.$client.prepare('SELECT id FROM fin_category WHERE key = ?').get(key) as { id: string }).id;
+  const categoryId = (key: string) =>
+    (db.$client.prepare('SELECT id FROM fin_category WHERE key = ?').get(key) as { id: string }).id;
 
   it('useEntrySheetData: seeded chips in order with i18n label keys, and the cash wallet by default', async () => {
     const { result } = await renderHook(() => useEntrySheetData());
     expect(result.current.loaded).toBe(true);
-    expect(result.current.categories.map((c) => c.key)).toEqual(['food', 'transport', 'shopping', 'bills', 'entertainment', 'salary', 'other', 'other_income']);
+    expect(result.current.categories.map((c) => c.key)).toEqual([
+      'food',
+      'transport',
+      'shopping',
+      'bills',
+      'entertainment',
+      'salary',
+      'other',
+      'other_income',
+    ]);
     expect(result.current.categories[0]).toEqual({
       id: categoryId('food'),
       key: 'food',
@@ -53,7 +68,9 @@ describe('finance query hooks', () => {
   });
 
   it('re-orders by usage and follows the last-used wallet after an entry is logged', async () => {
-    const bank = runInTransaction((tx) => insertWallet(tx, { key: null, name: 'Bank', type: 'bank', openingBalance: 0, startDate: '2026-12-01' }));
+    const bank = runInTransaction((tx) =>
+      insertWallet(tx, { key: null, name: 'Bank', type: 'bank', openingBalance: 0, startDate: '2026-12-01' }),
+    );
     const { result } = await renderHook(() => useEntrySheetData());
     // The bank wallet appeared before the first read: two active wallets, cash (oldest) first.
     expect(result.current.activeWalletCount).toBe(2);
@@ -62,7 +79,16 @@ describe('finance query hooks', () => {
     expect(logEntry({ amount: 1000, walletId: bank.id, categoryId: categoryId('bills') }).ok).toBe(true);
     expect(logEntry({ amount: 1000, walletId: bank.id, categoryId: categoryId('salary') }).ok).toBe(true);
     await act(async () => emitDatabaseChange('entry', 'fin_entry', 'setting'));
-    expect(result.current.categories.map((c) => c.key)).toEqual(['bills', 'food', 'transport', 'shopping', 'entertainment', 'salary', 'other', 'other_income']);
+    expect(result.current.categories.map((c) => c.key)).toEqual([
+      'bills',
+      'food',
+      'transport',
+      'shopping',
+      'entertainment',
+      'salary',
+      'other',
+      'other_income',
+    ]);
     expect(result.current.defaultWallet).toEqual({ id: bank.id, labelKey: null, name: 'Bank' });
   });
 

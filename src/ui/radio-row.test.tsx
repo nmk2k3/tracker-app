@@ -15,7 +15,10 @@ it('renders a labelled radio group whose rows expose their checked state', async
       <RadioRow label="Dark" selected={false} onPress={onPress} last testID="row.dark" />
     </RadioGroup>,
   );
-  expect(screen.getByTestId('group').props).toMatchObject({ accessibilityRole: 'radiogroup', accessibilityLabel: 'Theme' });
+  expect(screen.getByTestId('group').props).toMatchObject({
+    accessibilityRole: 'radiogroup',
+    accessibilityLabel: 'Theme',
+  });
   const light = screen.getByTestId('row.light');
   expect(light.props).toMatchObject({ accessibilityRole: 'radio', accessibilityLabel: 'Light, default' });
   expect(light.props.accessibilityState).toMatchObject({ checked: true });
@@ -23,7 +26,10 @@ it('renders a labelled radio group whose rows expose their checked state', async
   expect(screen.getByTestId('row.dark').props.accessibilityState).toMatchObject({ checked: false });
   expect(StyleSheet.flatten(light.props.style)).toMatchObject({ borderBottomWidth: 1, minHeight: 48 });
   expect(StyleSheet.flatten(screen.getByTestId('row.dark').props.style)).toMatchObject({ borderBottomWidth: 0 });
-  expect(StyleSheet.flatten(screen.getByTestId('row.light.indicator').props.style)).toMatchObject({ borderWidth: 6, borderColor: '#2F5D8A' });
+  expect(StyleSheet.flatten(screen.getByTestId('row.light.indicator').props.style)).toMatchObject({
+    borderWidth: 6,
+    borderColor: '#2F5D8A',
+  });
   fireEvent.press(screen.getByTestId('row.dark'));
   expect(onPress).toHaveBeenCalledTimes(1);
 });

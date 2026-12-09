@@ -1,4 +1,10 @@
-import { isDeclaredSettingKey, isReadOnlySettingKey, READ_ONLY_SETTING_KEYS, SETTING_KEYS, settingKeyOwner } from './settings-keys';
+import {
+  isDeclaredSettingKey,
+  isReadOnlySettingKey,
+  READ_ONLY_SETTING_KEYS,
+  SETTING_KEYS,
+  settingKeyOwner,
+} from './settings-keys';
 
 describe('settings keys (AD-9)', () => {
   it.each([

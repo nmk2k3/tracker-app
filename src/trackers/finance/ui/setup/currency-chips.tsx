@@ -61,7 +61,9 @@ export function CurrencyChips({
               testID={`setup.currency.${code}.chip`}
             >
               <Flag id={CURRENCIES[code].flag} size={FLAG_SIZE} testID={`setup.currency.${code}.flag`} />
-              <Text style={[typography.label, { color: isSelected ? colors.surfaceBase : colors.inkPrimary }]}>{code}</Text>
+              <Text style={[typography.label, { color: isSelected ? colors.surfaceBase : colors.inkPrimary }]}>
+                {code}
+              </Text>
             </View>
           </TapTarget>
         );

@@ -17,7 +17,8 @@ const US_WHITE = '#FFFFFF';
 const US_BLUE = '#3C3B6E';
 
 // 24-unit box; the disc fills it inside the ring.
-const STAR = 'M12 6.8 L13.35 10.74 L17.52 10.81 L14.19 13.31 L15.41 17.29 L12 14.9 L8.59 17.29 L9.81 13.31 L6.48 10.81 L10.65 10.74 Z';
+const STAR =
+  'M12 6.8 L13.35 10.74 L17.52 10.81 L14.19 13.31 L15.41 17.29 L12 14.9 L8.59 17.29 L9.81 13.31 L6.48 10.81 L10.65 10.74 Z';
 const US_BANDS = 7;
 const BAND = 24 / US_BANDS;
 
@@ -61,7 +62,15 @@ export function Flag({ id, size = 20, testID }: { id: FlagId; size?: number; tes
         </ClipPath>
       </Defs>
       <Drawing id={id} clip={clip} />
-      <Circle cx={12} cy={12} r={11.5} fill="none" stroke={colors.borderHairline} strokeWidth={1} testID={testID ? `${testID}.ring` : undefined} />
+      <Circle
+        cx={12}
+        cy={12}
+        r={11.5}
+        fill="none"
+        stroke={colors.borderHairline}
+        strokeWidth={1}
+        testID={testID ? `${testID}.ring` : undefined}
+      />
     </Svg>
   );
 }

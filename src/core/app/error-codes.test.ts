@@ -4,10 +4,12 @@ import vi from '../../../locales/vi.json';
 import { CORE_ERRORS } from './error-codes';
 
 function resolve(locale: unknown, dotted: string): unknown {
-  return dotted.split('.').reduce<unknown>(
-    (node, key) => (node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined),
-    locale,
-  );
+  return dotted
+    .split('.')
+    .reduce<unknown>(
+      (node, key) => (node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined),
+      locale,
+    );
 }
 
 describe('CORE_ERRORS', () => {

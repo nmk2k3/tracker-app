@@ -43,7 +43,13 @@ export function Numpad({
   ];
   const glyph = (key: Exclude<PadKey, 'backspace'>) => (key === 'decimal' ? decimalSeparator(language) : key);
   const label = (key: PadKey) =>
-    key === 'backspace' ? t('finance.numpad.backspace') : key === 'decimal' ? t('finance.numpad.decimal') : key === '000' ? t('finance.numpad.thousand') : key;
+    key === 'backspace'
+      ? t('finance.numpad.backspace')
+      : key === 'decimal'
+        ? t('finance.numpad.decimal')
+        : key === '000'
+          ? t('finance.numpad.thousand')
+          : key;
 
   return (
     <View style={{ gap }} testID={`${testIDPrefix}`}>
@@ -56,7 +62,9 @@ export function Numpad({
               accessibilityLabel={label(key)}
               onPress={() => onKey(key)}
               onLongPress={key === 'backspace' ? () => onKey('clear') : undefined}
-              accessibilityActions={key === 'backspace' ? [{ name: 'clear', label: t('finance.numpad.clear') }] : undefined}
+              accessibilityActions={
+                key === 'backspace' ? [{ name: 'clear', label: t('finance.numpad.clear') }] : undefined
+              }
               onAccessibilityAction={
                 key === 'backspace'
                   ? (event) => {
@@ -65,7 +73,12 @@ export function Numpad({
                   : undefined
               }
               testID={`${testIDPrefix}.${key}`}
-              style={{ flex: 1, height: KEY_HEIGHT, borderRadius: radius.md, backgroundColor: bare ? undefined : colors.surfaceSunken }}
+              style={{
+                flex: 1,
+                height: KEY_HEIGHT,
+                borderRadius: radius.md,
+                backgroundColor: bare ? undefined : colors.surfaceSunken,
+              }}
             >
               {key === 'backspace' ? (
                 <Icon name="backspace" color={colors.inkPrimary} size={26} />

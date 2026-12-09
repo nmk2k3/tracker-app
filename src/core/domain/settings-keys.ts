@@ -49,7 +49,10 @@ export function isDeclaredSettingKey(key: string): key is SettingKey {
  * whenever a wallet exists (AD-5). `finance.lastWalletId` is written only by `logEntry`,
  * inside its transaction (AD-9).
  */
-export const READ_ONLY_SETTING_KEYS: ReadonlySet<string> = new Set<SettingKey>(['core.currency', 'finance.lastWalletId']);
+export const READ_ONLY_SETTING_KEYS: ReadonlySet<string> = new Set<SettingKey>([
+  'core.currency',
+  'finance.lastWalletId',
+]);
 
 export function isReadOnlySettingKey(key: string): boolean {
   return READ_ONLY_SETTING_KEYS.has(key);

@@ -38,4 +38,3 @@ export const DEFAULT_CURRENCY: CurrencyCode = 'VND';
 export function isCurrencyCode(value: unknown): value is CurrencyCode {
   return typeof value === 'string' && Object.hasOwn(CURRENCIES, value);
 }
-

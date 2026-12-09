@@ -42,7 +42,10 @@ beforeEach(() => initI18n('vi'));
 
 describe('visibleTiles', () => {
   it('shows every option up to MAX_TILES', () => {
-    expect(visibleTiles(STUBS.slice(0, MAX_TILES), 'dd')).toEqual({ tiles: STUBS.slice(0, MAX_TILES), overflow: false });
+    expect(visibleTiles(STUBS.slice(0, MAX_TILES), 'dd')).toEqual({
+      tiles: STUBS.slice(0, MAX_TILES),
+      overflow: false,
+    });
   });
 
   it('beyond MAX_TILES, shows MAX_TILES − 1 and keeps the selected one visible', () => {

@@ -12,7 +12,10 @@ jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'vi-VN
 // root provider a phone's (status bar 47, home indicator 34).
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
-  initialWindowMetrics: { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } },
+  initialWindowMetrics: {
+    frame: { x: 0, y: 0, width: 390, height: 844 },
+    insets: { top: 47, left: 0, right: 0, bottom: 34 },
+  },
 }));
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');

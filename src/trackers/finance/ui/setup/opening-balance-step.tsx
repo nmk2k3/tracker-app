@@ -7,7 +7,15 @@
 import { useEffect } from 'react';
 import { BackHandler, ScrollView, Text, View } from 'react-native';
 
-import { bufferToDisplay, CURRENCIES, formatMoneyFor, parseMoney, type CurrencyCode, type NumpadBuffer, type NumpadKey } from '../../../../platform/format';
+import {
+  bufferToDisplay,
+  CURRENCIES,
+  formatMoneyFor,
+  parseMoney,
+  type CurrencyCode,
+  type NumpadBuffer,
+  type NumpadKey,
+} from '../../../../platform/format';
 import { useT, type Language } from '../../../../platform/i18n';
 import { RoundButton } from '../../../../ui/buttons';
 import { Flag } from '../../../../ui/flag';
@@ -54,7 +62,11 @@ export function OpeningBalanceStep({
 
   return (
     <View style={{ flex: 1 }} testID="setup.step2">
-      <SetupTopBar step={2} onBack={onBack} skip={{ label: t('finance.setup.skip'), onPress: onSkip, disabled: saving }} />
+      <SetupTopBar
+        step={2}
+        onBack={onBack}
+        skip={{ label: t('finance.setup.skip'), onPress: onSkip, disabled: saving }}
+      />
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing.margin }}>
         <SetupTitle>{t('finance.setup.cashQuestion')}</SetupTitle>
         <View style={{ flex: 1, justifyContent: 'center', paddingBottom: spacing[4] }}>
@@ -70,16 +82,28 @@ export function OpeningBalanceStep({
             {bufferToDisplay(buffer, context)}
           </Text>
           {/* The notebook's ruled line under the figure, like an entry row's hairline. */}
-          <View style={{ height: 1, marginTop: spacing[1], backgroundColor: colors.borderHairline }} testID="setup.amountRule" />
+          <View
+            style={{ height: 1, marginTop: spacing[1], backgroundColor: colors.borderHairline }}
+            testID="setup.amountRule"
+          />
           {/* On the same axis below: the currency's flag and "VND · Tính từ hôm nay". Plain
               text, not a chip: neither is editable here (the start date waits for the date
               picker, Story 1.6). The row wraps inside the margin at any font size. */}
           <View
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing[2], marginTop: spacing[2] }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: spacing[2],
+              marginTop: spacing[2],
+            }}
             testID="setup.amountCurrency"
           >
             <Flag id={flag} size={16} testID="setup.amountCurrency.flag" />
-            <Text style={[typography.meta, { flexShrink: 1, color: colors.inkSecondary, textAlign: 'center' }]} testID="setup.startDate">
+            <Text
+              style={[typography.meta, { flexShrink: 1, color: colors.inkSecondary, textAlign: 'center' }]}
+              testID="setup.startDate"
+            >
               {t('finance.setup.currencyFromToday', { code: currency })}
             </Text>
           </View>
@@ -92,13 +116,24 @@ export function OpeningBalanceStep({
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing[2] }} testID="setup.footer">
           <View style={{ flex: 2, paddingRight: spacing[2] }}>
             {error ? (
-              <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[typography.label, { color: colors.danger }]} testID="setup.error">
+              <Text
+                accessibilityLiveRegion="assertive"
+                accessibilityRole="alert"
+                style={[typography.label, { color: colors.danger }]}
+                testID="setup.error"
+              >
                 {t(error)}
               </Text>
             ) : null}
           </View>
           <View style={{ flex: 1, alignItems: 'center' }} testID="setup.footer.thirdColumn">
-            <RoundButton label={t('finance.setup.done')} icon="check" onPress={onDone} disabled={saving} testID="setup.done" />
+            <RoundButton
+              label={t('finance.setup.done')}
+              icon="check"
+              onPress={onDone}
+              disabled={saving}
+              testID="setup.done"
+            />
           </View>
         </View>
       </View>

@@ -54,7 +54,12 @@ describe('theme tokens (DESIGN.md)', () => {
   });
 
   it('matches the DESIGN.md type scale', () => {
-    expect(typography.amountDisplay).toMatchObject({ fontSize: 34, lineHeight: 40, fontWeight: '600', letterSpacing: -0.5 });
+    expect(typography.amountDisplay).toMatchObject({
+      fontSize: 34,
+      lineHeight: 40,
+      fontWeight: '600',
+      letterSpacing: -0.5,
+    });
     expect(typography.title).toMatchObject({ fontSize: 20, lineHeight: 28, fontWeight: '600' });
     expect(typography.body).toMatchObject({ fontSize: 16, lineHeight: 24, fontWeight: '400' });
     expect(typography.amount).toMatchObject({ fontSize: 16, lineHeight: 24, fontWeight: '500' });
@@ -65,7 +70,9 @@ describe('theme tokens (DESIGN.md)', () => {
   });
 
   it('has the 4px spacing scale and radius tokens', () => {
-    expect([1, 2, 3, 4, 5, 6, 7].map((step) => spacing[step as keyof typeof spacing])).toEqual([4, 8, 12, 16, 24, 32, 48]);
+    expect([1, 2, 3, 4, 5, 6, 7].map((step) => spacing[step as keyof typeof spacing])).toEqual([
+      4, 8, 12, 16, 24, 32, 48,
+    ]);
     expect(spacing).toMatchObject({ margin: 16, dotGridPitch: 16, tapMin: 48 });
     expect(radius).toEqual({ sm: 6, md: 12, lg: 20, full: 9999 });
   });

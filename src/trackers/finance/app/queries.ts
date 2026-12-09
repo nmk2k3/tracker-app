@@ -39,23 +39,30 @@ export type EntrySheetData = {
 /** Everything the entry sheet shows besides the user's own input. */
 export function useEntrySheetData(): EntrySheetData {
   const db = getDatabase();
-  const categories = useLiveQuery(useMemo(() => categoriesQuery(db), [db]), [db]);
-  const usage = useLiveQuery(useMemo(() => categoryUsageQuery(db), [db]), [db]);
-  const wallets = useLiveQuery(useMemo(() => walletsQuery(db), [db]), [db]);
+  const categories = useLiveQuery(
+    useMemo(() => categoriesQuery(db), [db]),
+    [db],
+  );
+  const usage = useLiveQuery(
+    useMemo(() => categoryUsageQuery(db), [db]),
+    [db],
+  );
+  const wallets = useLiveQuery(
+    useMemo(() => walletsQuery(db), [db]),
+    [db],
+  );
 
   const ordered = useMemo(() => {
     const uses: Record<string, number> = {};
     for (const row of usage.data) if (row.categoryId !== null) uses[row.categoryId] = row.uses;
-    return orderCategories(categories.data, uses).map(
-      (category): CategoryOption => ({
-        id: category.id,
-        key: category.key,
-        kind: category.kind,
-        icon: category.icon,
-        labelKey: categoryLabelKey(category),
-        label: category.label,
-      }),
-    );
+    return orderCategories(categories.data, uses).map((category): CategoryOption => ({
+      id: category.id,
+      key: category.key,
+      kind: category.kind,
+      icon: category.icon,
+      labelKey: categoryLabelKey(category),
+      label: category.label,
+    }));
   }, [categories.data, usage.data]);
 
   // `finance.lastWalletId` changes only inside `logEntry`, which also writes an entry, so
@@ -78,6 +85,9 @@ export function useEntrySheetData(): EntrySheetData {
 /** Whether any live finance entry exists; undefined only if the read has not landed (it failed). */
 export function useHasEntries(): boolean | undefined {
   const db = getDatabase();
-  const { data, loaded } = useLiveQuery(useMemo(() => anyEntryQuery(db), [db]), [db]);
+  const { data, loaded } = useLiveQuery(
+    useMemo(() => anyEntryQuery(db), [db]),
+    [db],
+  );
   return loaded ? data.length > 0 : undefined;
 }

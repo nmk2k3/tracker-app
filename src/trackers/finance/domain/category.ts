@@ -79,10 +79,9 @@ const seedRank = (key: string | null) => {
  * kind the most used first, then the seed order, then the oldest; the fallbacks always last.
  * `usage` maps a category id to its number of live entries (absent means 0).
  */
-export function orderCategories<T extends Pick<Category, 'id' | 'key' | 'kind' | 'createdAt' | 'archivedAt' | 'deletedAt'>>(
-  categories: readonly T[],
-  usage: Readonly<Record<string, number>>,
-): T[] {
+export function orderCategories<
+  T extends Pick<Category, 'id' | 'key' | 'kind' | 'createdAt' | 'archivedAt' | 'deletedAt'>,
+>(categories: readonly T[], usage: Readonly<Record<string, number>>): T[] {
   const rank = (category: T) => [
     isOtherCategoryKey(category.key) ? 1 : 0,
     category.kind === 'expense' ? 0 : 1,

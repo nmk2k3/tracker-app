@@ -34,8 +34,19 @@ describe('createCategory', () => {
 
   it('inserts a user category with no key, the normalised name, its kind and icon', () => {
     const result = createCategory({ label: '  Học   phí ', kind: 'expense', icon: 'graduation-cap' });
-    expect(result).toEqual({ ok: true, value: { id: expect.any(String), label: 'Học phí', kind: 'expense', icon: 'graduation-cap' } });
-    expect(rows()).toEqual([expect.objectContaining({ key: null, label: 'Học phí', kind: 'expense', icon: 'graduation-cap', archived_at: null })]);
+    expect(result).toEqual({
+      ok: true,
+      value: { id: expect.any(String), label: 'Học phí', kind: 'expense', icon: 'graduation-cap' },
+    });
+    expect(rows()).toEqual([
+      expect.objectContaining({
+        key: null,
+        label: 'Học phí',
+        kind: 'expense',
+        icon: 'graduation-cap',
+        archived_at: null,
+      }),
+    ]);
   });
 
   it.each([
@@ -47,12 +58,18 @@ describe('createCategory', () => {
   });
 
   it('rejects an icon outside the editor grid', () => {
-    expect(createCategory({ label: 'Cà phê', kind: 'expense', icon: 'skull' as never })).toEqual({ ok: false, code: FINANCE_ERRORS.categoryIconInvalid });
+    expect(createCategory({ label: 'Cà phê', kind: 'expense', icon: 'skull' as never })).toEqual({
+      ok: false,
+      code: FINANCE_ERRORS.categoryIconInvalid,
+    });
   });
 
   it('rejects a seeded name of the same kind in either language, ignoring case', () => {
     for (const label of ['ăn uống', 'FOOD', 'Khác']) {
-      expect(createCategory({ label, kind: 'expense', icon: 'tag' })).toEqual({ ok: false, code: FINANCE_ERRORS.categoryNameTaken });
+      expect(createCategory({ label, kind: 'expense', icon: 'tag' })).toEqual({
+        ok: false,
+        code: FINANCE_ERRORS.categoryNameTaken,
+      });
     }
     expect(rows()).toEqual([]);
   });
@@ -60,7 +77,10 @@ describe('createCategory', () => {
   it('allows the same name on the other side, and rejects a repeat of a user name', () => {
     expect(createCategory({ label: 'Ăn uống', kind: 'income', icon: 'tag' }).ok).toBe(true);
     expect(createCategory({ label: 'Thưởng', kind: 'income', icon: 'gift' }).ok).toBe(true);
-    expect(createCategory({ label: 'thưởng', kind: 'income', icon: 'gift' })).toEqual({ ok: false, code: FINANCE_ERRORS.categoryNameTaken });
+    expect(createCategory({ label: 'thưởng', kind: 'income', icon: 'gift' })).toEqual({
+      ok: false,
+      code: FINANCE_ERRORS.categoryNameTaken,
+    });
     expect(rows().map((row) => row.label)).toEqual(['Ăn uống', 'Thưởng']);
   });
 
@@ -75,7 +95,10 @@ describe('createCategory', () => {
     insertCategory.mockImplementationOnce(() => {
       throw new Error('disk I/O error');
     });
-    expect(createCategory({ label: 'Cà phê', kind: 'expense', icon: 'coffee' })).toEqual({ ok: false, code: FINANCE_ERRORS.saveFailed });
+    expect(createCategory({ label: 'Cà phê', kind: 'expense', icon: 'coffee' })).toEqual({
+      ok: false,
+      code: FINANCE_ERRORS.saveFailed,
+    });
     expect(rows()).toEqual([]);
     consoleError.mockRestore();
   });

@@ -9,7 +9,14 @@ import { entry, setting, tracker } from './schema';
 const stamps = () => ({ createdAt: nowIso(), updatedAt: nowIso() });
 
 function insertTracker(db: NodeDatabase, values: Partial<typeof tracker.$inferInsert> = {}) {
-  const row = { id: newId(), primitive: 'amount', name: 'Finance', privacy: 'private' as const, ...stamps(), ...values };
+  const row = {
+    id: newId(),
+    primitive: 'amount',
+    name: 'Finance',
+    privacy: 'private' as const,
+    ...stamps(),
+    ...values,
+  };
   db.insert(tracker).values(row).run();
   return row;
 }
@@ -41,7 +48,9 @@ describe('core schema', () => {
 
   it('stores an entry with nullable value, kind, subject_key, note and deleted_at', () => {
     const { id: trackerId } = insertTracker(db);
-    db.insert(entry).values({ id: newId(), trackerId, occurredOn: '2026-12-01', ...stamps() }).run();
+    db.insert(entry)
+      .values({ id: newId(), trackerId, occurredOn: '2026-12-01', ...stamps() })
+      .run();
     const [row] = db.select().from(entry).all();
     expect(row).toMatchObject({
       trackerId,
@@ -56,7 +65,10 @@ describe('core schema', () => {
 
   it('rejects an entry for a tracker that does not exist', () => {
     expect(() =>
-      db.insert(entry).values({ id: newId(), trackerId: 'missing', occurredOn: '2026-12-01', ...stamps() }).run(),
+      db
+        .insert(entry)
+        .values({ id: newId(), trackerId: 'missing', occurredOn: '2026-12-01', ...stamps() })
+        .run(),
     ).toThrow(/FOREIGN KEY/);
   });
 
@@ -66,9 +78,14 @@ describe('core schema', () => {
   });
 
   it('keeps setting.key unique', () => {
-    db.insert(setting).values({ id: newId(), key: 'core.language', value: 'vi', ...stamps() }).run();
+    db.insert(setting)
+      .values({ id: newId(), key: 'core.language', value: 'vi', ...stamps() })
+      .run();
     expect(() =>
-      db.insert(setting).values({ id: newId(), key: 'core.language', value: 'en', ...stamps() }).run(),
+      db
+        .insert(setting)
+        .values({ id: newId(), key: 'core.language', value: 'en', ...stamps() })
+        .run(),
     ).toThrow(/UNIQUE/);
   });
 

@@ -11,7 +11,10 @@ type Node = { type: string; props: Record<string, unknown>; children: (Node | st
 function findByType(node: unknown, type: string): Node[] {
   if (!node || typeof node !== 'object') return [];
   const list = (Array.isArray(node) ? node : [node]) as Node[];
-  return list.flatMap((n) => [...(n.type === type ? [n] : []), ...(n.children ?? []).flatMap((c) => findByType(c, type))]);
+  return list.flatMap((n) => [
+    ...(n.type === type ? [n] : []),
+    ...(n.children ?? []).flatMap((c) => findByType(c, type)),
+  ]);
 }
 
 describe('DotGridCanvas', () => {
@@ -27,7 +30,9 @@ describe('DotGridCanvas', () => {
       </ThemeProvider>,
     );
     const tree = screen.toJSON();
-    expect(StyleSheet.flatten(findByType(tree, 'View')[0].props.style as object)).toMatchObject({ backgroundColor: base });
+    expect(StyleSheet.flatten(findByType(tree, 'View')[0].props.style as object)).toMatchObject({
+      backgroundColor: base,
+    });
 
     const [pattern] = findByType(tree, 'RNSVGPattern');
     expect(pattern.props).toMatchObject({ width: 16, height: 16 });

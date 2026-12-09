@@ -19,7 +19,9 @@ const MODULE_SPEC = {
 
 function rowCounts(db: NodeDatabase) {
   const tables = db
-    .all<{ name: string }>(sql`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '__drizzle%'`)
+    .all<{ name: string }>(
+      sql`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '__drizzle%'`,
+    )
     .map((t) => t.name);
   return Object.fromEntries(
     tables.map((name) => [name, db.all<{ n: number }>(sql.raw(`SELECT count(*) AS n FROM "${name}"`))[0].n]),
@@ -134,7 +136,10 @@ describe('core commands', () => {
     });
 
     it('rejects writes to read-only core.currency without writing', () => {
-      expect(setSetting('core.currency', '{"code":"USD","exponent":2}')).toEqual({ ok: false, code: 'core.settingReadOnly' });
+      expect(setSetting('core.currency', '{"code":"USD","exponent":2}')).toEqual({
+        ok: false,
+        code: 'core.settingReadOnly',
+      });
       expect(rowCounts(db).setting).toBe(0);
       expect(getSetting('core.currency')).toEqual({ ok: true, value: null });
     });
@@ -142,12 +147,16 @@ describe('core commands', () => {
 
   describe('setting operations in a transaction', () => {
     it('upsertSettings writes several keys, read-only ones included, and readSetting reads them', () => {
-      runInTransaction((tx) => upsertSettings(tx, { 'core.currency': 'c', 'core.language': 'vi', 'core.theme': undefined }));
-      expect(runInTransaction((tx) => [readSetting(tx, 'core.currency'), readSetting(tx, 'core.language'), readSetting(tx, 'core.theme')])).toEqual([
-        'c',
-        'vi',
-        null,
-      ]);
+      runInTransaction((tx) =>
+        upsertSettings(tx, { 'core.currency': 'c', 'core.language': 'vi', 'core.theme': undefined }),
+      );
+      expect(
+        runInTransaction((tx) => [
+          readSetting(tx, 'core.currency'),
+          readSetting(tx, 'core.language'),
+          readSetting(tx, 'core.theme'),
+        ]),
+      ).toEqual(['c', 'vi', null]);
       runInTransaction((tx) => upsertSettings(tx, { 'core.language': 'en' }));
       expect(getSetting('core.language')).toEqual({ ok: true, value: 'en' });
       expect(rowCounts(db).setting).toBe(2);

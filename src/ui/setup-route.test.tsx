@@ -57,9 +57,16 @@ it('Done writes the cash wallet and settings together, then flips the guard and 
   expect(rows('fin_wallet')).toEqual([]);
 
   await press('setup.done');
-  expect(rows('fin_wallet')).toEqual([expect.objectContaining({ key: 'cash', opening_balance: 2050, start_date: '2026-12-03' })]);
+  expect(rows('fin_wallet')).toEqual([
+    expect.objectContaining({ key: 'cash', opening_balance: 2050, start_date: '2026-12-03' }),
+  ]);
   const settings = Object.fromEntries(rows('setting').map((r) => [r.key, r.value])) as Record<string, string>;
-  expect(Object.keys(settings).sort()).toEqual(['core.currency', 'core.installedOn', 'core.language', 'core.setupDoneAt']);
+  expect(Object.keys(settings).sort()).toEqual([
+    'core.currency',
+    'core.installedOn',
+    'core.language',
+    'core.setupDoneAt',
+  ]);
   expect(settings['core.language']).toBe('en');
   expect(JSON.parse(settings['core.currency'])).toEqual({ code: 'USD', exponent: 2 });
   expect(settings['core.installedOn']).toBe('2026-12-03');
@@ -89,5 +96,10 @@ it('killed mid-setup: unmounting leaves no wallet, currency or settings', async 
 
 it('pads the page by the safe-area insets from the first render, not after a native layout pass', async () => {
   await renderSetup();
-  expect(StyleSheet.flatten(screen.getByTestId('setup.page').props.style)).toMatchObject({ paddingTop: 47, paddingBottom: 34, paddingLeft: 0, paddingRight: 0 });
+  expect(StyleSheet.flatten(screen.getByTestId('setup.page').props.style)).toMatchObject({
+    paddingTop: 47,
+    paddingBottom: 34,
+    paddingLeft: 0,
+    paddingRight: 0,
+  });
 });

@@ -134,8 +134,17 @@ export function LanguageTiles<T extends string>({
           testID={id}
           style={tileStyle(isSelected)}
         >
-          <LandmarkSketch id={option.landmark} size={SKETCH_SIZE} progress={sketchProgress(index)} testID={`${id}.sketch`} />
-          <Text numberOfLines={2} style={[typography.body, { color: colors.inkPrimary, textAlign: 'center' }]} testID={`${id}.name`}>
+          <LandmarkSketch
+            id={option.landmark}
+            size={SKETCH_SIZE}
+            progress={sketchProgress(index)}
+            testID={`${id}.sketch`}
+          />
+          <Text
+            numberOfLines={2}
+            style={[typography.body, { color: colors.inkPrimary, textAlign: 'center' }]}
+            testID={`${id}.name`}
+          >
             {option.name}
           </Text>
           {isSelected ? <CheckBadge pop={picked && !reduceMotion} testID={`${id}.check`} /> : null}
@@ -175,7 +184,12 @@ export function LanguageTiles<T extends string>({
 
   return (
     <>
-      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: spacing[3] }} testID={`${testIDPrefix}.grid`}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={label}
+        style={{ gap: spacing[3] }}
+        testID={`${testIDPrefix}.grid`}
+      >
         {rows}
       </View>
       {overflow ? (
@@ -184,7 +198,12 @@ export function LanguageTiles<T extends string>({
           title={label}
           cancelLabel={cancelLabel}
           closeLabel={closeLabel}
-          options={options.map((option) => ({ value: option.value, glyph: option.glyph, name: option.name, accessibilityLabel: option.name }))}
+          options={options.map((option) => ({
+            value: option.value,
+            glyph: option.glyph,
+            name: option.name,
+            accessibilityLabel: option.name,
+          }))}
           selected={selected}
           onSelect={pick}
           onClose={() => setSheetOpen(false)}

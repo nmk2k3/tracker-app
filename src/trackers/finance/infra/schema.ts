@@ -32,7 +32,9 @@ export const finWallet = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (table) => [
-    uniqueIndex('fin_wallet_key_live_unique').on(table.key).where(sql`${table.deletedAt} IS NULL`),
+    uniqueIndex('fin_wallet_key_live_unique')
+      .on(table.key)
+      .where(sql`${table.deletedAt} IS NULL`),
     check('fin_wallet_type_check', sql`${table.type} IN ${oneOf(WALLET_TYPES)}`),
     check('fin_wallet_opening_balance_check', sql`${table.openingBalance} >= 0`),
   ],
@@ -57,7 +59,9 @@ export const finCategory = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (table) => [
-    uniqueIndex('fin_category_key_live_unique').on(table.key).where(sql`${table.deletedAt} IS NULL`),
+    uniqueIndex('fin_category_key_live_unique')
+      .on(table.key)
+      .where(sql`${table.deletedAt} IS NULL`),
     check('fin_category_kind_check', sql`${table.kind} IN ${oneOf(CATEGORY_KINDS)}`),
   ],
 );

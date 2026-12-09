@@ -61,7 +61,10 @@ export function sketchTimeline(count: number) {
 const WASH_CURVE = [0, 0.25, 0.5, 0.75, 1];
 const WASH_EASED = WASH_CURVE.map((t) => 1 - (1 - t) ** 2);
 
-export type SketchProgress = { ink: Animated.AnimatedInterpolation<number>; wash: Animated.AnimatedInterpolation<number> };
+export type SketchProgress = {
+  ink: Animated.AnimatedInterpolation<number>;
+  wash: Animated.AnimatedInterpolation<number>;
+};
 
 /**
  * The one draw-in timeline for `count` sketches shown together. Returns each sketch's
@@ -107,7 +110,12 @@ export function useSketchTimeline(count: number, drawIn: boolean): (index: numbe
       Array.from({ length: count }, (_, index) => {
         const [washStart, washEnd] = timeline.wash(index);
         return {
-          ink: ink.interpolate({ inputRange: timeline.ink(index), outputRange: [0, 1], easing: DRAW_EASING, extrapolate: 'clamp' }),
+          ink: ink.interpolate({
+            inputRange: timeline.ink(index),
+            outputRange: [0, 1],
+            easing: DRAW_EASING,
+            extrapolate: 'clamp',
+          }),
           wash: wash.interpolate({
             inputRange: WASH_CURVE.map((t) => washStart + t * (washEnd - washStart)),
             outputRange: WASH_EASED,
@@ -123,7 +131,11 @@ export function useSketchTimeline(count: number, drawIn: boolean): (index: numbe
 }
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
-const hidden = { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
+const hidden = {
+  accessible: false,
+  accessibilityElementsHidden: true,
+  importantForAccessibility: 'no-hide-descendants',
+} as const;
 
 export function LandmarkSketch({
   id,
@@ -145,18 +157,31 @@ export function LandmarkSketch({
     () =>
       progress
         ? sketch.strokes.map(({ length }, index) =>
-            progress.ink.interpolate({ inputRange: strokeRange(index, sketch.strokes.length), outputRange: [length + 1, 0], extrapolate: 'clamp' }),
+            progress.ink.interpolate({
+              inputRange: strokeRange(index, sketch.strokes.length),
+              outputRange: [length + 1, 0],
+              extrapolate: 'clamp',
+            }),
           )
         : null,
     [sketch, progress],
   );
 
   const box = `0 0 ${SKETCH_VIEWBOX} ${SKETCH_VIEWBOX}`;
-  const stroke = { fill: 'none', stroke: colors.inkPrimary, strokeWidth: SKETCH_STROKE, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+  const stroke = {
+    fill: 'none',
+    stroke: colors.inkPrimary,
+    strokeWidth: SKETCH_STROKE,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+  } as const;
 
   return (
     <View style={{ width: size, height: size }} testID={testID} {...hidden}>
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: progress ? progress.wash : 1 }]} testID={testID ? `${testID}.wash` : undefined}>
+      <Animated.View
+        style={[StyleSheet.absoluteFill, { opacity: progress ? progress.wash : 1 }]}
+        testID={testID ? `${testID}.wash` : undefined}
+      >
         <Svg width={size} height={size} viewBox={box}>
           <G fill={colors.emptyDay} fillOpacity={WASH_OPACITY[scheme]}>
             {sketch.wash.map((d) => (

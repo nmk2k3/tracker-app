@@ -26,7 +26,13 @@ export function extendMigrations(dir: string, extra: { tag: string; sql: string 
   const journal = JSON.parse(readFileSync(journalPath, 'utf8'));
   const last = journal.entries[journal.entries.length - 1];
   extra.forEach(({ tag, sql }, i) => {
-    journal.entries.push({ idx: last.idx + i + 1, version: last.version, when: last.when + (i + 1) * 1000, tag, breakpoints: true });
+    journal.entries.push({
+      idx: last.idx + i + 1,
+      version: last.version,
+      when: last.when + (i + 1) * 1000,
+      tag,
+      breakpoints: true,
+    });
     writeFileSync(path.join(folder, `${tag}.sql`), sql);
   });
   writeFileSync(journalPath, JSON.stringify(journal, null, 2));

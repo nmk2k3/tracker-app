@@ -46,14 +46,11 @@ const usages = SCANNED.flatMap((dir) => sourceFiles(path.join(ROOT, dir))).flatM
 
 describe('t() key literals', () => {
   it('extracts single, double and template literals but not interpolated ones', () => {
-    expect(keyLiterals(`t('a.b'); t("c.d"); t(\`e.f\`); t( 'g' , {}); t(\`h.\${x}\`); at('no'); i18n.t('i.j'); translate(language, 'k.l'); translate('vi', \`m.\${n}\`)`)).toEqual([
-      'a.b',
-      'c.d',
-      'e.f',
-      'g',
-      'i.j',
-      'k.l',
-    ]);
+    expect(
+      keyLiterals(
+        `t('a.b'); t("c.d"); t(\`e.f\`); t( 'g' , {}); t(\`h.\${x}\`); at('no'); i18n.t('i.j'); translate(language, 'k.l'); translate('vi', \`m.\${n}\`)`,
+      ),
+    ).toEqual(['a.b', 'c.d', 'e.f', 'g', 'i.j', 'k.l']);
   });
 
   it('resolves plural and nested keys only when present', () => {
@@ -96,13 +93,13 @@ describe('t() key literals', () => {
 
 function missing(list: { file: string; key: string }[]): string[] {
   return list.flatMap(({ file, key }) =>
-      (
-        [
-          ['vi', vi],
-          ['en', en],
-        ] as const
-      )
-        .filter(([, locale]) => !hasKey(locale, key))
-        .map(([name]) => `${file}: ${key} (missing in ${name})`),
+    (
+      [
+        ['vi', vi],
+        ['en', en],
+      ] as const
+    )
+      .filter(([, locale]) => !hasKey(locale, key))
+      .map(([name]) => `${file}: ${key} (missing in ${name})`),
   );
 }

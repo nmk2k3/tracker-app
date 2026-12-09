@@ -36,7 +36,13 @@ export function insertEntry(tx: Transaction, values: NewEntry): Entry {
 
 /** A live entry by id; null when absent or tombstoned. */
 export function findEntryById(tx: Transaction, id: string): Entry | null {
-  return tx.select().from(entry).where(and(eq(entry.id, id), isNull(entry.deletedAt))).get() ?? null;
+  return (
+    tx
+      .select()
+      .from(entry)
+      .where(and(eq(entry.id, id), isNull(entry.deletedAt)))
+      .get() ?? null
+  );
 }
 
 /** A tracker's live entries, oldest day first, then by creation. */

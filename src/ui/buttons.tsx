@@ -37,7 +37,13 @@ export function PrimaryButton({ label, onPress, disabled = false, testID }: Butt
   );
 }
 
-export function TextButton({ label, onPress, disabled = false, testID, tone = 'accent' }: ButtonProps & { tone?: 'accent' | 'ink' }) {
+export function TextButton({
+  label,
+  onPress,
+  disabled = false,
+  testID,
+  tone = 'accent',
+}: ButtonProps & { tone?: 'accent' | 'ink' }) {
   const { colors, spacing, typography } = useTheme();
   return (
     <TapTarget
@@ -48,7 +54,14 @@ export function TextButton({ label, onPress, disabled = false, testID, tone = 'a
       testID={testID}
       style={{ alignSelf: 'center', paddingHorizontal: spacing[4] }}
     >
-      <Text style={[typography.label, { color: disabled ? colors.inkDisabled : tone === 'ink' ? colors.inkPrimary : colors.accent }]}>{label}</Text>
+      <Text
+        style={[
+          typography.label,
+          { color: disabled ? colors.inkDisabled : tone === 'ink' ? colors.inkPrimary : colors.accent },
+        ]}
+      >
+        {label}
+      </Text>
     </TapTarget>
   );
 }
