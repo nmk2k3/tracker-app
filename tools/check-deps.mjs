@@ -35,8 +35,7 @@ const BANNED = [
   'react-native-device-info',
 ];
 
-const toRegex = (pattern) =>
-  new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\/]/g, '\\$&').replace(/\*/g, '.*')}$`);
+const toRegex = (pattern) => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\/]/g, '\\$&').replace(/\*/g, '.*')}$`);
 
 function isBanned(name) {
   return BANNED.some((pattern) => toRegex(pattern).test(name));

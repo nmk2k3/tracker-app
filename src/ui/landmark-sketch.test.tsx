@@ -4,13 +4,23 @@ import { act, render, renderHook, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 
 import { LANGUAGE_LANDMARKS, type LandmarkId } from '../platform/i18n';
-import { DRAW_IN_MS, LandmarkSketch, sketchTimeline, strokeRange, TILE_STAGGER_MS, useSketchTimeline, WASH_AT, WASH_IN_MS } from './landmark-sketch';
+import {
+  DRAW_IN_MS,
+  LandmarkSketch,
+  sketchTimeline,
+  strokeRange,
+  TILE_STAGGER_MS,
+  useSketchTimeline,
+  WASH_AT,
+  WASH_IN_MS,
+} from './landmark-sketch';
 import { LANDMARK_SKETCHES } from './landmark-sketches';
 
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'vi-VN' }] }));
 
 type HostNode = { type: string; props: Record<string, unknown>; children: (HostNode | string)[] };
-const hostNodes = (node: HostNode | string): HostNode[] => (typeof node === 'string' ? [] : [node, ...node.children.flatMap(hostNodes)]);
+const hostNodes = (node: HostNode | string): HostNode[] =>
+  typeof node === 'string' ? [] : [node, ...node.children.flatMap(hostNodes)];
 const paths = () => hostNodes(screen.root as unknown as HostNode).filter((node) => node.type === 'RNSVGPath');
 const isEnabled = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
 const hidden = { includeHiddenElements: true } as const;
@@ -40,7 +50,6 @@ describe('landmark sketch data', () => {
     for (const id of Object.values(LANGUAGE_LANDMARKS)) expect(LANDMARK_SKETCHES[id as LandmarkId]).toBeDefined();
   });
 });
-
 
 // Two sketches on one timeline, as the language grid shows them.
 function Pair({ drawIn = true }: { drawIn?: boolean }) {
@@ -106,7 +115,8 @@ describe('useSketchTimeline', () => {
     await frames.present();
     const [ink, wash] = timing.mock.calls.map(([value]) => value as Animated.Value);
     const { totalMs } = sketchTimeline(2);
-    const read = (node: Animated.AnimatedInterpolation<number>) => (node as unknown as { __getValue: () => number }).__getValue();
+    const read = (node: Animated.AnimatedInterpolation<number>) =>
+      (node as unknown as { __getValue: () => number }).__getValue();
     const [first, second] = [result.current(0), result.current(1)];
     ink.setValue(60 / totalMs);
     expect(read(second!.ink)).toBe(0);

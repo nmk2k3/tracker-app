@@ -90,7 +90,11 @@ describe('toast', () => {
     await act(async () => {});
     await act(async () => showToast('Đã lưu'));
     await act(async () => jest.advanceTimersByTime(TOAST_DURATION_MS));
-    expect(timing).toHaveBeenLastCalledWith(expect.anything(), { toValue: 0, duration: TOAST_FADE_MS, useNativeDriver: true });
+    expect(timing).toHaveBeenLastCalledWith(expect.anything(), {
+      toValue: 0,
+      duration: TOAST_FADE_MS,
+      useNativeDriver: true,
+    });
     expect(screen.getByTestId('toast.message')).toHaveTextContent('Đã lưu');
     await act(async () => jest.advanceTimersByTime(TOAST_FADE_MS + 50));
     expect(screen.queryByTestId('toast')).toBeNull();

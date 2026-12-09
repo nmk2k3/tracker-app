@@ -81,7 +81,9 @@ export function generate(outDir) {
   }
   const foreign = existing.filter((name) => !OWNED.includes(name));
   if (foreign.length > 0) {
-    throw new Error(`${outDir} holds files the generator does not own (${foreign.join(', ')}); refusing to write there`);
+    throw new Error(
+      `${outDir} holds files the generator does not own (${foreign.join(', ')}); refusing to write there`,
+    );
   }
   for (const dir of OWNED) rmSync(path.join(outDir, dir), { recursive: true, force: true });
   mkdirSync(path.join(outDir, 'android'), { recursive: true });

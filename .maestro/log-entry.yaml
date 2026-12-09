@@ -6,46 +6,46 @@ appId: app.trabit
 - launchApp:
     clearState: true
 - tapOn:
-    id: "setup.next"
+    id: 'setup.next'
 - tapOn:
-    id: "setup.skip"
+    id: 'setup.skip'
 - assertVisible:
-    id: "home.empty"
+    id: 'home.empty'
 # Tap 1: the add-button.
 - tapOn:
-    id: "home.add"
+    id: 'home.add'
 - assertVisible:
-    id: "entry.sheet"
+    id: 'entry.sheet'
 # Amount keystrokes (not counted): 25000.
 - tapOn:
-    id: "entry.numpad.2"
+    id: 'entry.numpad.2'
 - tapOn:
-    id: "entry.numpad.5"
+    id: 'entry.numpad.5'
 - tapOn:
-    id: "entry.numpad.000"
+    id: 'entry.numpad.000'
 - assertVisible:
-    id: "entry.amount"
-    text: ".*25.000.*"
+    id: 'entry.amount'
+    text: '.*25.000.*'
 # Tap 2: the category.
 - tapOn:
-    id: "entry.category.food"
+    id: 'entry.category.food'
 # Tap 3: save.
 - tapOn:
-    id: "entry.save"
+    id: 'entry.save'
 - assertVisible:
-    id: "toast.message"
+    id: 'toast.message'
 - assertNotVisible:
-    id: "entry.sheet"
+    id: 'entry.sheet'
 # The first entry hides the empty state; the add-button stays.
 - assertNotVisible:
-    id: "home.empty"
+    id: 'home.empty'
 - assertVisible:
-    id: "home.add"
+    id: 'home.add'
 # The entry persisted: after a relaunch (state kept) Home still has it.
 - launchApp:
     clearState: false
     stopApp: true
 - assertNotVisible:
-    id: "home.empty"
+    id: 'home.empty'
 - assertVisible:
-    id: "home.add"
+    id: 'home.add'

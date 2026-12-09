@@ -36,7 +36,10 @@ function hostNodes(node: HostNode | string): HostNode[] {
   return typeof node === 'string' ? [] : [node, ...node.children.flatMap(hostNodes)];
 }
 // The sketches are decorative (hidden from assistive tech), so walk the host tree directly.
-const dashedPaths = () => hostNodes(screen.root as unknown as HostNode).filter((node) => node.type === 'RNSVGPath' && node.props.strokeDasharray !== undefined);
+const dashedPaths = () =>
+  hostNodes(screen.root as unknown as HostNode).filter(
+    (node) => node.type === 'RNSVGPath' && node.props.strokeDasharray !== undefined,
+  );
 const hidden = { includeHiddenElements: true } as const;
 
 beforeEach(() => {
@@ -93,7 +96,9 @@ describe('setup step 1', () => {
     expect(screen.getByTestId('setup.language.grid').props.accessibilityRole).toBe('radiogroup');
     for (const code of LANGUAGES) {
       expect(screen.getByTestId(`setup.language.${code}.sketch`, hidden)).toBeTruthy();
-      expect(screen.getByTestId(`setup.language.${code}.name`)).toHaveTextContent(translate('vi', `finance.setup.languageName.${code}`));
+      expect(screen.getByTestId(`setup.language.${code}.name`)).toHaveTextContent(
+        translate('vi', `finance.setup.languageName.${code}`),
+      );
       expect(flat(`setup.language.${code}`).minHeight).toBe(140);
       // Up to two lines, never shrunk.
       const name = screen.getByTestId(`setup.language.${code}.name`);
@@ -128,9 +133,18 @@ describe('setup step 1', () => {
       expect(screen.getByTestId(`setup.currency.${code}.flag`, hidden)).toBeTruthy();
       expect(within(screen.getByTestId(`setup.currency.${code}`)).getByText(code)).toBeTruthy();
     }
-    expect(flat('setup.currency.VND.chip')).toMatchObject({ height: 40, borderRadius: 9999, backgroundColor: colors.light.inkPrimary });
-    expect(StyleSheet.flatten(within(screen.getByTestId('setup.currency.VND')).getByText('VND').props.style).color).toBe(colors.light.surfaceBase);
-    expect(flat('setup.currency.USD.chip')).toMatchObject({ backgroundColor: colors.light.surfaceRaised, borderColor: colors.light.borderHairline });
+    expect(flat('setup.currency.VND.chip')).toMatchObject({
+      height: 40,
+      borderRadius: 9999,
+      backgroundColor: colors.light.inkPrimary,
+    });
+    expect(
+      StyleSheet.flatten(within(screen.getByTestId('setup.currency.VND')).getByText('VND').props.style).color,
+    ).toBe(colors.light.surfaceBase);
+    expect(flat('setup.currency.USD.chip')).toMatchObject({
+      backgroundColor: colors.light.surfaceRaised,
+      borderColor: colors.light.borderHairline,
+    });
     await choose('currency', 'USD');
     expect(screen.getByTestId('setup.currency.USD').props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByTestId('setup.currency.VND').props.accessibilityState).toMatchObject({ checked: false });
@@ -142,7 +156,9 @@ describe('setup step 1', () => {
     const next = flat('setup.next');
     expect(next).toMatchObject({ height: 48, borderRadius: 9999, backgroundColor: colors.light.accent });
     expect(next.alignSelf).toBeUndefined();
-    expect(StyleSheet.flatten(screen.getByTestId('setup.next').parent?.props.style)).toMatchObject({ justifyContent: 'flex-end' });
+    expect(StyleSheet.flatten(screen.getByTestId('setup.next').parent?.props.style)).toMatchObject({
+      justifyContent: 'flex-end',
+    });
     expect(screen.getByTestId('setup.next')).toHaveTextContent('Tiếp');
   });
 
@@ -227,7 +243,10 @@ describe('setup step 1', () => {
     const spring = jest.spyOn(Animated, 'spring');
     await renderFlow();
     expect(dashedPaths()).toHaveLength(0);
-    for (const code of LANGUAGES) expect(StyleSheet.flatten(screen.getByTestId(`setup.language.${code}.sketch.wash`, hidden).props.style).opacity).toBe(1);
+    for (const code of LANGUAGES)
+      expect(
+        StyleSheet.flatten(screen.getByTestId(`setup.language.${code}.sketch.wash`, hidden).props.style).opacity,
+      ).toBe(1);
     await choose('language', 'en');
     expect(screen.getByTestId('setup.language.en.check')).toBeTruthy();
     expect(timing).not.toHaveBeenCalled();
@@ -246,8 +265,14 @@ describe('setup step 1', () => {
 
   it('every language and currency has a name in both locales', () => {
     for (const language of LANGUAGES) {
-      for (const code of LANGUAGES) expect(translate(language, `finance.setup.languageName.${code}`)).not.toBe(`finance.setup.languageName.${code}`);
-      for (const code of Object.keys(CURRENCIES)) expect(translate(language, `finance.setup.currencyName.${code}`)).not.toBe(`finance.setup.currencyName.${code}`);
+      for (const code of LANGUAGES)
+        expect(translate(language, `finance.setup.languageName.${code}`)).not.toBe(
+          `finance.setup.languageName.${code}`,
+        );
+      for (const code of Object.keys(CURRENCIES))
+        expect(translate(language, `finance.setup.currencyName.${code}`)).not.toBe(
+          `finance.setup.currencyName.${code}`,
+        );
     }
   });
 
@@ -339,14 +364,21 @@ describe('setup step 2', () => {
     const trailing = screen.getByTestId('setup.topBar.trailing');
     expect(within(trailing).getByTestId('setup.skip')).toBeTruthy();
     expect(StyleSheet.flatten(trailing.props.style)).toMatchObject({ alignItems: 'flex-end' });
-    expect(StyleSheet.flatten(within(screen.getByTestId('setup.skip')).getByText('Bỏ qua').props.style)).toMatchObject({ color: colors.light.inkPrimary, fontSize: 14 });
+    expect(StyleSheet.flatten(within(screen.getByTestId('setup.skip')).getByText('Bỏ qua').props.style)).toMatchObject({
+      color: colors.light.inkPrimary,
+      fontSize: 14,
+    });
     // Flush right, mirroring the back icon: the 48dp target keeps its size, its text sits on
     // the trailing edge, and bar inset 4 + trailing padding 12 put it on the 16dp margin.
     const skip = flat('setup.skip');
     expect(skip).toMatchObject({ alignItems: 'flex-end', paddingRight: 12, minHeight: 48 });
-    expect(StyleSheet.flatten(screen.getByTestId('setup.topBar').props.style).paddingHorizontal + skip.paddingRight).toBe(16);
+    expect(
+      StyleSheet.flatten(screen.getByTestId('setup.topBar').props.style).paddingHorizontal + skip.paddingRight,
+    ).toBe(16);
     // Equal-flex slots either side keep the dots centred on the screen.
-    const [leading, , trailingSlot] = screen.getByTestId('setup.topBar').children as unknown as { props: { style: object } }[];
+    const [leading, , trailingSlot] = screen.getByTestId('setup.topBar').children as unknown as {
+      props: { style: object };
+    }[];
     expect(StyleSheet.flatten(leading.props.style)).toMatchObject({ flex: 1 });
     expect(StyleSheet.flatten(trailingSlot.props.style)).toMatchObject({ flex: 1 });
     expect(screen.getByTestId('setup.back').props.accessibilityLabel).toBe('Quay lại');
@@ -386,7 +418,12 @@ describe('setup step 2', () => {
     expect(amount()).toBe(`1.500.000${NBSP}₫`);
     expect(screen.getByTestId('setup.amount').props.accessibilityLabel).toBe('1.500.000 đồng');
     await press('setup.done');
-    expect(completeSetup).toHaveBeenCalledWith({ language: 'vi', currency: 'VND', cashOpeningBalance: 1500000, cashStartDate: '2026-12-03' });
+    expect(completeSetup).toHaveBeenCalledWith({
+      language: 'vi',
+      currency: 'VND',
+      cashOpeningBalance: 1500000,
+      cashStartDate: '2026-12-03',
+    });
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
@@ -418,7 +455,12 @@ describe('setup step 2', () => {
     await pressKeys('1', '2', 'decimal', '5', '0', '9');
     expect(amount()).toBe('$12.50');
     await press('setup.done');
-    expect(completeSetup).toHaveBeenCalledWith({ language: 'en', currency: 'USD', cashOpeningBalance: 1250, cashStartDate: '2026-12-03' });
+    expect(completeSetup).toHaveBeenCalledWith({
+      language: 'en',
+      currency: 'USD',
+      cashOpeningBalance: 1250,
+      cashStartDate: '2026-12-03',
+    });
   });
 
   it('backspace removes a digit and long-press clears', async () => {
@@ -437,7 +479,9 @@ describe('setup step 2', () => {
     await pressKeys('5', '000');
     await press('setup.done');
     expect(onDone).not.toHaveBeenCalled();
-    expect(within(screen.getByTestId('setup.footer')).getByTestId('setup.error')).toHaveTextContent('Chưa lưu được. Thử lại.');
+    expect(within(screen.getByTestId('setup.footer')).getByTestId('setup.error')).toHaveTextContent(
+      'Chưa lưu được. Thử lại.',
+    );
     expect(amount()).toBe(`5.000${NBSP}₫`);
     await press('setup.done');
     expect(completeSetup).toHaveBeenCalledTimes(2);

@@ -70,8 +70,20 @@ export function PickerSheet<T extends string>({
     >
       {/* The Android dialog has its own window, so it sets its own status bar content. */}
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
-      <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.surfaceRaised }} testID={testID}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: ROW_HEIGHT, paddingHorizontal: spacing[1], gap: spacing[1] }}>
+      <SafeAreaView
+        edges={['top', 'bottom', 'left', 'right']}
+        style={{ flex: 1, backgroundColor: colors.surfaceRaised }}
+        testID={testID}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            minHeight: ROW_HEIGHT,
+            paddingHorizontal: spacing[1],
+            gap: spacing[1],
+          }}
+        >
           {Platform.OS === 'ios' ? (
             <TextButton label={cancelLabel} onPress={onClose} tone="ink" testID={dismissID} />
           ) : (
@@ -79,7 +91,11 @@ export function PickerSheet<T extends string>({
               <Icon name="x" color={colors.inkPrimary} size={24} />
             </TapTarget>
           )}
-          <Text accessibilityRole="header" numberOfLines={1} style={[typography.title, { flex: 1, color: colors.inkPrimary }]}>
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={[typography.title, { flex: 1, color: colors.inkPrimary }]}
+          >
             {title}
           </Text>
         </View>
@@ -116,7 +132,10 @@ export function PickerSheet<T extends string>({
                   adjustsFontSizeToFit
                   numberOfLines={1}
                   maxFontSizeMultiplier={GLYPH_MAX_SCALE}
-                  style={[typography.title, { width: PICKER_GLYPH_WIDTH, textAlign: 'center', color: colors.inkPrimary }]}
+                  style={[
+                    typography.title,
+                    { width: PICKER_GLYPH_WIDTH, textAlign: 'center', color: colors.inkPrimary },
+                  ]}
                   testID={`${rowTestIDPrefix}.${item.value}.glyph`}
                 >
                   {item.glyph}
@@ -129,7 +148,10 @@ export function PickerSheet<T extends string>({
                     {item.detail}
                   </Text>
                 ) : null}
-                <View style={{ width: 24, alignItems: 'center' }} testID={isSelected ? `${rowTestIDPrefix}.${item.value}.check` : undefined}>
+                <View
+                  style={{ width: 24, alignItems: 'center' }}
+                  testID={isSelected ? `${rowTestIDPrefix}.${item.value}.check` : undefined}
+                >
                   {isSelected ? <Icon name="check" color={colors.accent} /> : null}
                 </View>
               </TapTarget>

@@ -19,7 +19,13 @@ export function KindToggle({ kind, onChange }: { kind: CategoryKind; onChange: (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={t('finance.entry.side')}
-      style={{ flexDirection: 'row', alignSelf: 'center', borderRadius: radius.full, backgroundColor: colors.surfaceSunken, paddingHorizontal: spacing[1] }}
+      style={{
+        flexDirection: 'row',
+        alignSelf: 'center',
+        borderRadius: radius.full,
+        backgroundColor: colors.surfaceSunken,
+        paddingHorizontal: spacing[1],
+      }}
       testID="entry.kind"
     >
       {SIDES.map((side) => {

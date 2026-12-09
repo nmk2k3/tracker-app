@@ -20,7 +20,13 @@ describe('jest-sql-aware-transformer', () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   const transformer = createTransformer(options);
-  const opts = () => ({ config: { rootDir: dir, cwd: dir }, configString: '{}', instrument: false, transformerConfig: options, cacheFS: new Map() });
+  const opts = () => ({
+    config: { rootDir: dir, cwd: dir },
+    configString: '{}',
+    instrument: false,
+    transformerConfig: options,
+    cacheFS: new Map(),
+  });
 
   it('is wired into jest.config.js for JS/TS files', () => {
     expect(transformerPath).toBe(path.resolve(__dirname, '../jest-sql-aware-transformer.js'));

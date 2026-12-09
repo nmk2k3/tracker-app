@@ -42,8 +42,10 @@ const METRICS = { frame: { x: 0, y: 0, width: 360, height: 760 }, insets: { top:
 const TODAY = '2026-12-06';
 
 let db: NodeDatabase;
-const rows = (table: string) => db.$client.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all() as Record<string, unknown>[];
-const categoryId = (key: string) => (db.$client.prepare('SELECT id FROM fin_category WHERE key = ?').get(key) as { id: string }).id;
+const rows = (table: string) =>
+  db.$client.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all() as Record<string, unknown>[];
+const categoryId = (key: string) =>
+  (db.$client.prepare('SELECT id FROM fin_category WHERE key = ?').get(key) as { id: string }).id;
 const press = (testID: string) => act(async () => fireEvent.press(screen.getByTestId(testID)));
 const pressKeys = async (...keys: string[]) => {
   for (const key of keys) await press(`entry.numpad.${key}`);
@@ -51,11 +53,14 @@ const pressKeys = async (...keys: string[]) => {
 const amount = () => ([] as unknown[]).concat(screen.getByTestId('entry.amount').props.children).join('');
 const flat = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
 const saveDisabled = () => screen.getByTestId('entry.save').props.accessibilityState.disabled;
-const userCategory = (label: string) => db.$client.prepare('SELECT * FROM fin_category WHERE label = ?').get(label) as Record<string, string> | undefined;
+const userCategory = (label: string) =>
+  db.$client.prepare('SELECT * FROM fin_category WHERE label = ?').get(label) as Record<string, string> | undefined;
 const checked = (testID: string) => screen.getByTestId(testID).props.accessibilityState.checked;
 const chipIDs = () => screen.getAllByTestId(/^entry\.category\.[a-z_]+$/).map((node) => node.props.testID);
 const windowOf = (width: number, fontScale = 1) =>
-  jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width, height: 900, scale: 3, fontScale });
+  jest
+    .spyOn(require('react-native'), 'useWindowDimensions')
+    .mockReturnValue({ width, height: 900, scale: 3, fontScale });
 
 async function renderSheet(onSaved = jest.fn()) {
   await render(
@@ -132,7 +137,13 @@ describe('entry sheet', () => {
 
     await press('entry.save');
     expect(rows('entry')).toEqual([
-      expect.objectContaining({ value: 25000, kind: 'expense', occurred_on: TODAY, subject_key: categoryId('food'), deleted_at: null }),
+      expect.objectContaining({
+        value: 25000,
+        kind: 'expense',
+        occurred_on: TODAY,
+        subject_key: categoryId('food'),
+        deleted_at: null,
+      }),
     ]);
     expect(rows('fin_entry')).toEqual([expect.objectContaining({ category_id: categoryId('food') })]);
     expect(lightImpact).toHaveBeenCalledTimes(2);
@@ -150,7 +161,9 @@ describe('entry sheet', () => {
     expect(lightImpact).toHaveBeenCalledTimes(1);
     await press('entry.save');
     expect(logEntry).toHaveBeenCalledWith(expect.objectContaining({ amount: 30000, categoryId: null }));
-    expect(rows('entry')).toEqual([expect.objectContaining({ value: 30000, kind: 'expense', subject_key: categoryId('other') })]);
+    expect(rows('entry')).toEqual([
+      expect.objectContaining({ value: 30000, kind: 'expense', subject_key: categoryId('other') }),
+    ]);
   });
 
   it('Thu shows only income categories, turns the amount green, and saves an income', async () => {
@@ -176,7 +189,9 @@ describe('entry sheet', () => {
     await press('entry.category.salary');
     expect(flat('entry.category.salary.chip')).toMatchObject({ backgroundColor: colors.light.income });
     await press('entry.save');
-    expect(rows('entry')).toEqual([expect.objectContaining({ value: 5_000_000, kind: 'income', subject_key: categoryId('salary') })]);
+    expect(rows('entry')).toEqual([
+      expect.objectContaining({ value: 5_000_000, kind: 'income', subject_key: categoryId('salary') }),
+    ]);
   });
 
   it('on Thu with nothing hidden, "Thêm" opens a panel holding only "Mới"', async () => {
@@ -190,14 +205,18 @@ describe('entry sheet', () => {
   it('the chips + numpad block keeps its closed height while the panel is open', async () => {
     await renderSheet();
     await act(async () => {
-      fireEvent(screen.getByTestId('entry.block'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 411, height: 420 } } });
+      fireEvent(screen.getByTestId('entry.block'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 411, height: 420 } },
+      });
     });
     expect(flat('entry.block')?.height).toBeUndefined();
     await press('entry.categories.more');
     expect(flat('entry.block')).toMatchObject({ height: 420 });
     // A layout pass while open does not overwrite the held height.
     await act(async () => {
-      fireEvent(screen.getByTestId('entry.block'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 411, height: 600 } } });
+      fireEvent(screen.getByTestId('entry.block'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 411, height: 600 } },
+      });
     });
     expect(flat('entry.block')).toMatchObject({ height: 420 });
   });
@@ -228,7 +247,9 @@ describe('entry sheet', () => {
     await pressKeys('2', '000');
     await press('entry.save');
     expect(logEntry).toHaveBeenCalledWith(expect.objectContaining({ categoryId: null, kind: 'income' }));
-    expect(rows('entry')).toEqual([expect.objectContaining({ value: 2000, kind: 'income', subject_key: categoryId('other_income') })]);
+    expect(rows('entry')).toEqual([
+      expect.objectContaining({ value: 2000, kind: 'income', subject_key: categoryId('other_income') }),
+    ]);
   });
 
   it('switching back to Chi clears an income category and shows the expense chips again', async () => {
@@ -245,7 +266,10 @@ describe('entry sheet', () => {
 
   it('the toggle fills the active side with its own colour; the other stays quiet', async () => {
     await renderSheet();
-    expect(flat('entry.kind.expense.fill')).toMatchObject({ backgroundColor: colors.light.expense, borderRadius: 9999 });
+    expect(flat('entry.kind.expense.fill')).toMatchObject({
+      backgroundColor: colors.light.expense,
+      borderRadius: 9999,
+    });
     expect(flat('entry.kind.income.fill').backgroundColor).toBe('transparent');
     await press('entry.kind.income');
     expect(flat('entry.kind.income.fill').backgroundColor).toBe(colors.light.income);
@@ -255,9 +279,18 @@ describe('entry sheet', () => {
   it('the selected chip fills with its side colour and on-accent text; the others raised with a hairline', async () => {
     await renderSheet();
     await press('entry.category.food');
-    expect(flat('entry.category.food.chip')).toMatchObject({ minHeight: 40, borderRadius: 9999, backgroundColor: colors.light.expense });
-    expect(flat('entry.category.bills.chip')).toMatchObject({ backgroundColor: colors.light.surfaceRaised, borderColor: colors.light.borderHairline });
-    expect(StyleSheet.flatten(within(screen.getByTestId('entry.category.food')).getByText('Ăn uống').props.style).color).toBe(colors.light.onAccent);
+    expect(flat('entry.category.food.chip')).toMatchObject({
+      minHeight: 40,
+      borderRadius: 9999,
+      backgroundColor: colors.light.expense,
+    });
+    expect(flat('entry.category.bills.chip')).toMatchObject({
+      backgroundColor: colors.light.surfaceRaised,
+      borderColor: colors.light.borderHairline,
+    });
+    expect(
+      StyleSheet.flatten(within(screen.getByTestId('entry.category.food')).getByText('Ăn uống').props.style).color,
+    ).toBe(colors.light.onAccent);
   });
 
   it('"Thêm" opens the rest right under the chip rows, laid out like them, ending with "Mới"', async () => {
@@ -266,7 +299,9 @@ describe('entry sheet', () => {
     expect(screen.getByTestId('entry.categories.more').props.accessibilityLabel).toBe('Thu gọn');
     expect(screen.getByTestId('entry.categories.more').props.accessibilityState).toMatchObject({ expanded: true });
     const panel = within(screen.getByTestId('entry.panel'));
-    expect(panel.getAllByTestId(/^entry\.panel\.category\.[a-z]+$/).map((n) => n.props.testID)).toEqual(['entry.panel.category.other']);
+    expect(panel.getAllByTestId(/^entry\.panel\.category\.[a-z]+$/).map((n) => n.props.testID)).toEqual([
+      'entry.panel.category.other',
+    ]);
     expect(panel.getByTestId('entry.panel.new')).toHaveTextContent('Mới');
     // Same flow as the rows above: chips share the row, and "Mới" is one more chip on it,
     // at most half wide when alone.
@@ -352,7 +387,9 @@ describe('entry sheet', () => {
 
     await pressKeys('2', '000', '000');
     await press('entry.save');
-    expect(rows('entry')).toEqual([expect.objectContaining({ value: 2_000_000, kind: 'income', subject_key: created!.id })]);
+    expect(rows('entry')).toEqual([
+      expect.objectContaining({ value: 2_000_000, kind: 'income', subject_key: created!.id }),
+    ]);
   });
 
   it('a taken name is refused inline and the creator stays open with the name', async () => {
@@ -422,7 +459,11 @@ describe('entry sheet', () => {
     await renderSheet();
     // Hidden from assistive tech, so it is found only among hidden elements.
     const handle = screen.getByTestId('entry.handle', { includeHiddenElements: true });
-    expect(StyleSheet.flatten(handle.props.style)).toMatchObject({ width: 32, height: 4, backgroundColor: colors.light.borderHairline });
+    expect(StyleSheet.flatten(handle.props.style)).toMatchObject({
+      width: 32,
+      height: 4,
+      backgroundColor: colors.light.borderHairline,
+    });
     expect(handle.props.importantForAccessibility).toBe('no-hide-descendants');
   });
 
@@ -510,7 +551,9 @@ describe('entry sheet', () => {
     // twice in one act, through the config React Native exposes to tests (two un-awaited
     // fireEvent calls would overlap their own act scopes and leak into later tests).
     type Responder = { testOnly_pressabilityConfig: () => { onPress: () => void } };
-    const { onStartShouldSetResponder } = screen.getByTestId('entry.save').props as { onStartShouldSetResponder: Responder };
+    const { onStartShouldSetResponder } = screen.getByTestId('entry.save').props as {
+      onStartShouldSetResponder: Responder;
+    };
     const { onPress } = onStartShouldSetResponder.testOnly_pressabilityConfig();
     await act(async () => {
       onPress();
@@ -565,7 +608,7 @@ describe('visibleCategories', () => {
 });
 
 describe('iconOrder', () => {
-  it('puts the preselected glyph first, then the side\'s own, and keeps every glyph once', () => {
+  it("puts the preselected glyph first, then the side's own, and keeps every glyph once", () => {
     const expense = iconOrder('expense');
     const income = iconOrder('income');
     expect(expense[0]).toBe('tag');

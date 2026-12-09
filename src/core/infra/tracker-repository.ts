@@ -52,11 +52,6 @@ export function findTrackerByModuleKey(tx: Transaction, moduleKey: string): Trac
 
 /** Sets the privacy and bumps `updated_at` (AD-8). Returns the updated row, or null if absent. */
 export function updateTrackerPrivacy(tx: Transaction, id: string, privacy: Privacy): Tracker | null {
-  const row = tx
-    .update(tracker)
-    .set({ privacy, updatedAt: nowIso() })
-    .where(eq(tracker.id, id))
-    .returning()
-    .get();
+  const row = tx.update(tracker).set({ privacy, updatedAt: nowIso() }).where(eq(tracker.id, id)).returning().get();
   return row ? toTracker(row) : null;
 }

@@ -22,7 +22,10 @@ function hasSourceFile(dir) {
 const ESM_PACKAGES = ['uuid'];
 function transformIgnorePatterns() {
   const [first, ...rest] = require('jest-expo/jest-preset').transformIgnorePatterns;
-  const allowList = first.replace('/node_modules/(?!(', `/node_modules/(?!(${ESM_PACKAGES.map((name) => `${name}/`).join('|')}|`);
+  const allowList = first.replace(
+    '/node_modules/(?!(',
+    `/node_modules/(?!(${ESM_PACKAGES.map((name) => `${name}/`).join('|')}|`,
+  );
   if (allowList === first) throw new Error('jest.config.js: unexpected jest-expo transformIgnorePatterns');
   return [allowList, ...rest];
 }
@@ -33,7 +36,8 @@ const JS_TRANSFORM = '\\.[jt]sx?$';
 function transform() {
   const preset = require('jest-expo/jest-preset').transform;
   const babel = preset[JS_TRANSFORM];
-  if (!Array.isArray(babel) || !babel[0].includes('babel-jest')) throw new Error('jest.config.js: unexpected jest-expo transform');
+  if (!Array.isArray(babel) || !babel[0].includes('babel-jest'))
+    throw new Error('jest.config.js: unexpected jest-expo transform');
   return {
     ...preset,
     [JS_TRANSFORM]: [

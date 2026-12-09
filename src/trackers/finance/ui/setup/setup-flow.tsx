@@ -3,7 +3,15 @@
 // starts again at step 1 with nothing stored.
 import { useCallback, useRef, useState } from 'react';
 
-import { CURRENCIES, DEFAULT_CURRENCY, EMPTY_BUFFER, parseMoney, pressNumpadKey, type CurrencyCode, type NumpadKey } from '../../../../platform/format';
+import {
+  CURRENCIES,
+  DEFAULT_CURRENCY,
+  EMPTY_BUFFER,
+  parseMoney,
+  pressNumpadKey,
+  type CurrencyCode,
+  type NumpadKey,
+} from '../../../../platform/format';
 import { currentLanguage, setLanguage, type Language } from '../../../../platform/i18n';
 import { today } from '../../app/calendar';
 import { completeSetup, SETUP_ALREADY_DONE } from '../../app/complete-setup';

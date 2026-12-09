@@ -43,7 +43,9 @@ export function pressNumpadKey(buffer: NumpadBuffer, key: NumpadKey, exponent: n
       return EMPTY_BUFFER;
     case 'backspace':
       if (buffer.frac !== null) {
-        return buffer.frac === '' ? { int: buffer.int, frac: null } : { int: buffer.int, frac: buffer.frac.slice(0, -1) };
+        return buffer.frac === ''
+          ? { int: buffer.int, frac: null }
+          : { int: buffer.int, frac: buffer.frac.slice(0, -1) };
       }
       return buffer.int === '' ? buffer : { int: buffer.int.slice(0, -1), frac: null };
     case 'decimal':
@@ -71,7 +73,11 @@ export type ParseMoneyOptions = { allowZero?: boolean };
  * `allowZero`, e.g. an opening balance), over `MAX_MINOR_UNITS`, or malformed.
  * Never parses a display string.
  */
-export function parseMoney(buffer: NumpadBuffer, exponent: number, { allowZero = false }: ParseMoneyOptions = {}): number | null {
+export function parseMoney(
+  buffer: NumpadBuffer,
+  exponent: number,
+  { allowZero = false }: ParseMoneyOptions = {},
+): number | null {
   const frac = buffer.frac ?? '';
   if (!DIGITS.test(buffer.int) || !DIGITS.test(frac) || frac.length > exponent) return null;
   const int = buffer.int.replace(/^0+/, '');

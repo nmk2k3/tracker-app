@@ -23,15 +23,32 @@ export function insertCategory(tx: Transaction, category: NewCategory): Category
 
 /** A live category by its stable key; null when absent or tombstoned. */
 export function findCategoryByKey(tx: Transaction, key: string): Category | null {
-  return tx.select().from(finCategory).where(and(eq(finCategory.key, key), isNull(finCategory.deletedAt))).get() ?? null;
+  return (
+    tx
+      .select()
+      .from(finCategory)
+      .where(and(eq(finCategory.key, key), isNull(finCategory.deletedAt)))
+      .get() ?? null
+  );
 }
 
 /** A live category by id (archived ones included); null when absent or tombstoned. */
 export function findCategoryById(tx: Transaction, id: string): Category | null {
-  return tx.select().from(finCategory).where(and(eq(finCategory.id, id), isNull(finCategory.deletedAt))).get() ?? null;
+  return (
+    tx
+      .select()
+      .from(finCategory)
+      .where(and(eq(finCategory.id, id), isNull(finCategory.deletedAt)))
+      .get() ?? null
+  );
 }
 
 /** Every live category, archived ones included, oldest first. */
 export function listCategories(tx: Transaction): Category[] {
-  return tx.select().from(finCategory).where(isNull(finCategory.deletedAt)).orderBy(asc(finCategory.createdAt), asc(finCategory.id)).all();
+  return tx
+    .select()
+    .from(finCategory)
+    .where(isNull(finCategory.deletedAt))
+    .orderBy(asc(finCategory.createdAt), asc(finCategory.id))
+    .all();
 }

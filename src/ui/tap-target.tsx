@@ -39,7 +39,8 @@ export function TapTarget({
   const isDisabled = !!disabled || !!accessibilityState?.disabled;
   // The floor never lowers a larger minimum the caller asked for.
   const own = StyleSheet.flatten(style) ?? {};
-  const atLeast = (value: ViewStyle['minHeight'], floor: number) => (typeof value === 'number' ? Math.max(value, floor) : floor);
+  const atLeast = (value: ViewStyle['minHeight'], floor: number) =>
+    typeof value === 'number' ? Math.max(value, floor) : floor;
 
   const handleFocus = (event: NativeSyntheticEvent<TargetedEvent>) => {
     setFocused(true);

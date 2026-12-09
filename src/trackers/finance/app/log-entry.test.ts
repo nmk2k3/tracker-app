@@ -24,8 +24,10 @@ const TODAY = '2026-12-06';
 const START = '2026-12-01';
 
 type Row = Record<string, unknown>;
-const rows = (db: NodeDatabase, table: string) => db.$client.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all() as Row[];
-const count = (db: NodeDatabase, table: string) => (db.$client.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
+const rows = (db: NodeDatabase, table: string) =>
+  db.$client.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all() as Row[];
+const count = (db: NodeDatabase, table: string) =>
+  (db.$client.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
 const lastWalletId = () => {
   const stored = getSetting('finance.lastWalletId');
   return stored.ok ? stored.value : 'unreadable';
@@ -63,7 +65,15 @@ describe('logEntry', () => {
     const result = logEntry({ amount: 25000, walletId: cashId, categoryId: categories.food });
     expect(result).toEqual({
       ok: true,
-      value: { id: expect.any(String), amount: 25000, kind: 'expense', occurredOn: TODAY, walletId: cashId, categoryId: categories.food, note: null },
+      value: {
+        id: expect.any(String),
+        amount: 25000,
+        kind: 'expense',
+        occurredOn: TODAY,
+        walletId: cashId,
+        categoryId: categories.food,
+        note: null,
+      },
     });
     const finance = rows(db, 'tracker')[0];
     expect(rows(db, 'entry')).toEqual([
@@ -88,13 +98,17 @@ describe('logEntry', () => {
   it('income: kind comes from the category', () => {
     const result = logEntry({ amount: 5_000_000, walletId: cashId, categoryId: categories.salary });
     expect(result.ok && result.value.kind).toBe('income');
-    expect(rows(db, 'entry')).toEqual([expect.objectContaining({ value: 5_000_000, kind: 'income', subject_key: categories.salary })]);
+    expect(rows(db, 'entry')).toEqual([
+      expect.objectContaining({ value: 5_000_000, kind: 'income', subject_key: categories.salary }),
+    ]);
   });
 
   it('no category on the income side: filed under the income fallback', () => {
     const result = logEntry({ amount: 70000, walletId: cashId, categoryId: null, kind: 'income' });
     expect(result.ok && result.value).toMatchObject({ kind: 'income', categoryId: categories.other_income });
-    expect(rows(db, 'entry')).toEqual([expect.objectContaining({ kind: 'income', subject_key: categories.other_income })]);
+    expect(rows(db, 'entry')).toEqual([
+      expect.objectContaining({ kind: 'income', subject_key: categories.other_income }),
+    ]);
   });
 
   it('kind is ignored when a category is given: the category decides', () => {
@@ -110,9 +124,17 @@ describe('logEntry', () => {
   });
 
   it('accepts the largest amount, a past date inside the wallet range, and a trimmed note', () => {
-    const result = logEntry({ amount: MAX_AMOUNT_MINOR, walletId: cashId, categoryId: categories.bills, occurredOn: START, note: '  điện  ' });
+    const result = logEntry({
+      amount: MAX_AMOUNT_MINOR,
+      walletId: cashId,
+      categoryId: categories.bills,
+      occurredOn: START,
+      note: '  điện  ',
+    });
     expect(result.ok).toBe(true);
-    expect(rows(db, 'entry')).toEqual([expect.objectContaining({ value: MAX_AMOUNT_MINOR, occurred_on: START, note: 'điện' })]);
+    expect(rows(db, 'entry')).toEqual([
+      expect.objectContaining({ value: MAX_AMOUNT_MINOR, occurred_on: START, note: 'điện' }),
+    ]);
   });
 
   it('a blank note is stored as none; a 100-character note fits', () => {
@@ -128,22 +150,34 @@ describe('logEntry', () => {
     ['non-integer', 12.5],
     ['not a number', Number.NaN],
   ])('rejects an amount that is %s with finance.amountInvalid, writing nothing', (_name, amount) => {
-    expect(logEntry({ amount, walletId: cashId, categoryId: categories.food })).toEqual({ ok: false, code: 'finance.amountInvalid' });
+    expect(logEntry({ amount, walletId: cashId, categoryId: categories.food })).toEqual({
+      ok: false,
+      code: 'finance.amountInvalid',
+    });
     expectNothingWritten();
   });
 
   it('rejects a future date', () => {
-    expect(logEntry({ amount: 1000, walletId: cashId, occurredOn: '2026-12-07' })).toEqual({ ok: false, code: 'finance.dateInFuture' });
+    expect(logEntry({ amount: 1000, walletId: cashId, occurredOn: '2026-12-07' })).toEqual({
+      ok: false,
+      code: 'finance.dateInFuture',
+    });
     expectNothingWritten();
   });
 
   it('rejects a malformed date', () => {
-    expect(logEntry({ amount: 1000, walletId: cashId, occurredOn: '2026-13-01' })).toEqual({ ok: false, code: 'finance.dateInvalid' });
+    expect(logEntry({ amount: 1000, walletId: cashId, occurredOn: '2026-13-01' })).toEqual({
+      ok: false,
+      code: 'finance.dateInvalid',
+    });
     expectNothingWritten();
   });
 
   it('rejects a day before the wallet start date', () => {
-    expect(logEntry({ amount: 1000, walletId: cashId, occurredOn: '2026-11-30' })).toEqual({ ok: false, code: 'finance.walletBeforeStart' });
+    expect(logEntry({ amount: 1000, walletId: cashId, occurredOn: '2026-11-30' })).toEqual({
+      ok: false,
+      code: 'finance.walletBeforeStart',
+    });
     expectNothingWritten();
   });
 
@@ -157,23 +191,42 @@ describe('logEntry', () => {
     ['an unknown id', (id: string) => `${id}-nope`],
     ['a tombstoned wallet', (id: string) => id],
   ])('rejects %s with finance.walletNotFound', (name, walletId) => {
-    if (name.includes('tombstoned')) db.$client.prepare('UPDATE fin_wallet SET deleted_at = ? WHERE id = ?').run('2026-12-05T00:00:00.000Z', cashId);
-    expect(logEntry({ amount: 1000, walletId: walletId(cashId), categoryId: categories.food })).toEqual({ ok: false, code: 'finance.walletNotFound' });
+    if (name.includes('tombstoned'))
+      db.$client.prepare('UPDATE fin_wallet SET deleted_at = ? WHERE id = ?').run('2026-12-05T00:00:00.000Z', cashId);
+    expect(logEntry({ amount: 1000, walletId: walletId(cashId), categoryId: categories.food })).toEqual({
+      ok: false,
+      code: 'finance.walletNotFound',
+    });
     expectNothingWritten();
   });
 
-  it.each(['unknown', 'deleted', 'archived', 'empty'])('rejects a %s category with finance.categoryNotFound', (state) => {
-    let categoryId = categories.food;
-    if (state === 'unknown') categoryId = 'no-such-category';
-    if (state === 'empty') categoryId = '';
-    if (state === 'deleted') db.$client.prepare('UPDATE fin_category SET deleted_at = ? WHERE id = ?').run('2026-12-05T00:00:00.000Z', categoryId);
-    if (state === 'archived') db.$client.prepare('UPDATE fin_category SET archived_at = ? WHERE id = ?').run('2026-12-05T00:00:00.000Z', categoryId);
-    expect(logEntry({ amount: 1000, walletId: cashId, categoryId })).toEqual({ ok: false, code: 'finance.categoryNotFound' });
-    expectNothingWritten();
-  });
+  it.each(['unknown', 'deleted', 'archived', 'empty'])(
+    'rejects a %s category with finance.categoryNotFound',
+    (state) => {
+      let categoryId = categories.food;
+      if (state === 'unknown') categoryId = 'no-such-category';
+      if (state === 'empty') categoryId = '';
+      if (state === 'deleted')
+        db.$client
+          .prepare('UPDATE fin_category SET deleted_at = ? WHERE id = ?')
+          .run('2026-12-05T00:00:00.000Z', categoryId);
+      if (state === 'archived')
+        db.$client
+          .prepare('UPDATE fin_category SET archived_at = ? WHERE id = ?')
+          .run('2026-12-05T00:00:00.000Z', categoryId);
+      expect(logEntry({ amount: 1000, walletId: cashId, categoryId })).toEqual({
+        ok: false,
+        code: 'finance.categoryNotFound',
+      });
+      expectNothingWritten();
+    },
+  );
 
   it('rejects a 101-character note', () => {
-    expect(logEntry({ amount: 1000, walletId: cashId, note: 'a'.repeat(101) })).toEqual({ ok: false, code: 'finance.noteTooLong' });
+    expect(logEntry({ amount: 1000, walletId: cashId, note: 'a'.repeat(101) })).toEqual({
+      ok: false,
+      code: 'finance.noteTooLong',
+    });
     expectNothingWritten();
   });
 
@@ -186,7 +239,10 @@ describe('logEntry', () => {
       expect(count(db, 'fin_entry')).toBe(1);
       throw new Error('disk full');
     });
-    expect(logEntry({ amount: 25000, walletId: cashId, categoryId: categories.food })).toEqual({ ok: false, code: 'finance.saveFailed' });
+    expect(logEntry({ amount: 25000, walletId: cashId, categoryId: categories.food })).toEqual({
+      ok: false,
+      code: 'finance.saveFailed',
+    });
     expectNothingWritten();
 
     expect(logEntry({ amount: 25000, walletId: cashId, categoryId: categories.food }).ok).toBe(true);
@@ -205,7 +261,9 @@ describe('logEntry', () => {
   });
 
   it('remembers the wallet of the latest entry in finance.lastWalletId; the settings port cannot write it', () => {
-    const bank = runInTransaction((tx) => insertWallet(tx, { key: null, name: 'Bank', type: 'bank', openingBalance: 0, startDate: START }));
+    const bank = runInTransaction((tx) =>
+      insertWallet(tx, { key: null, name: 'Bank', type: 'bank', openingBalance: 0, startDate: START }),
+    );
     expect(logEntry({ amount: 1000, walletId: bank.id }).ok).toBe(true);
     expect(lastWalletId()).toBe(bank.id);
     expect(logEntry({ amount: 1000, walletId: cashId }).ok).toBe(true);
@@ -226,7 +284,9 @@ describe('logEntry', () => {
   it('the database enforces fin_entry foreign keys', () => {
     expect(() =>
       db.$client
-        .prepare(`INSERT INTO fin_entry (entry_id, wallet_id, category_id, created_at, updated_at) VALUES ('nope', ?, ?, 'x', 'x')`)
+        .prepare(
+          `INSERT INTO fin_entry (entry_id, wallet_id, category_id, created_at, updated_at) VALUES ('nope', ?, ?, 'x', 'x')`,
+        )
         .run(cashId, categories.food),
     ).toThrow(/FOREIGN KEY/);
   });

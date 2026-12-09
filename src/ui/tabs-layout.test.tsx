@@ -98,7 +98,12 @@ describe('Home', () => {
     db = createTestDatabase();
     setClock(() => new Date(2026, 11, 6, 9, 0));
     seedFinance();
-    const setup = completeSetup({ language: 'vi', currency: 'VND', cashOpeningBalance: 0, cashStartDate: '2026-12-01' });
+    const setup = completeSetup({
+      language: 'vi',
+      currency: 'VND',
+      cashOpeningBalance: 0,
+      cashStartDate: '2026-12-01',
+    });
     if (!setup.ok) throw new Error(setup.code);
     cashId = setup.value.id;
   });
@@ -161,7 +166,11 @@ describe('Home', () => {
       borderRadius: 9999,
       backgroundColor: colors.light.accent,
     });
-    expect(StyleSheet.flatten(screen.getByTestId('home.addSlot').props.style)).toMatchObject({ position: 'absolute', right: 16, bottom: 16 });
+    expect(StyleSheet.flatten(screen.getByTestId('home.addSlot').props.style)).toMatchObject({
+      position: 'absolute',
+      right: 16,
+      bottom: 16,
+    });
   });
 
   it('hides the empty state once an entry exists; the add-button stays', async () => {

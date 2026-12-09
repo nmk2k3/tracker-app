@@ -7,10 +7,26 @@ import { createTestDatabase, type NodeDatabase } from '../../../platform/db/node
 import { DEFAULT_CATEGORIES } from '../domain/category';
 import { ensureSeeded, seedFinance } from './ensure-seeded';
 
-type TrackerRow = { id: string; module_key: string | null; primitive: string; privacy: string; privacy_locked: number; updated_at: string };
+type TrackerRow = {
+  id: string;
+  module_key: string | null;
+  primitive: string;
+  privacy: string;
+  privacy_locked: number;
+  updated_at: string;
+};
 const trackerRows = (db: NodeDatabase) => db.$client.prepare('SELECT * FROM tracker').all() as TrackerRow[];
-type CategoryRow = { id: string; key: string | null; label: string | null; kind: string; icon: string; archived_at: string | null; deleted_at: string | null };
-const categoryRows = (db: NodeDatabase) => db.$client.prepare('SELECT * FROM fin_category ORDER BY rowid').all() as CategoryRow[];
+type CategoryRow = {
+  id: string;
+  key: string | null;
+  label: string | null;
+  kind: string;
+  icon: string;
+  archived_at: string | null;
+  deleted_at: string | null;
+};
+const categoryRows = (db: NodeDatabase) =>
+  db.$client.prepare('SELECT * FROM fin_category ORDER BY rowid').all() as CategoryRow[];
 
 describe('finance seeding', () => {
   let db: NodeDatabase;
@@ -63,7 +79,16 @@ describe('finance seeding', () => {
         expect.objectContaining({ key, kind, icon, label: null, archived_at: null, deleted_at: null }),
       ),
     );
-    expect(categoryRows(db).map((c) => c.key)).toEqual(['food', 'transport', 'shopping', 'bills', 'entertainment', 'salary', 'other', 'other_income']);
+    expect(categoryRows(db).map((c) => c.key)).toEqual([
+      'food',
+      'transport',
+      'shopping',
+      'bills',
+      'entertainment',
+      'salary',
+      'other',
+      'other_income',
+    ]);
     expect(categoryRows(db).find((c) => c.key === 'salary')?.kind).toBe('income');
     expect(categoryRows(db).find((c) => c.key === 'other')?.kind).toBe('expense');
     expect(categoryRows(db).find((c) => c.key === 'other_income')?.kind).toBe('income');
@@ -85,7 +110,9 @@ describe('finance seeding', () => {
   it('the database rejects a category kind other than income or expense', () => {
     expect(() =>
       db.$client
-        .prepare(`INSERT INTO fin_category (id, kind, icon, created_at, updated_at) VALUES ('x', 'transfer', 'tag', 'x', 'x')`)
+        .prepare(
+          `INSERT INTO fin_category (id, kind, icon, created_at, updated_at) VALUES ('x', 'transfer', 'tag', 'x', 'x')`,
+        )
         .run(),
     ).toThrow(/CHECK constraint/);
   });
@@ -93,7 +120,11 @@ describe('finance seeding', () => {
   it('keeps a key unique among live categories', () => {
     seedFinance();
     expect(() =>
-      db.$client.prepare(`INSERT INTO fin_category (id, key, kind, icon, created_at, updated_at) VALUES ('x', 'food', 'expense', 'tag', 'x', 'x')`).run(),
+      db.$client
+        .prepare(
+          `INSERT INTO fin_category (id, key, kind, icon, created_at, updated_at) VALUES ('x', 'food', 'expense', 'tag', 'x', 'x')`,
+        )
+        .run(),
     ).toThrow(/UNIQUE/);
   });
 

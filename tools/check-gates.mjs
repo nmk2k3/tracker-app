@@ -90,11 +90,17 @@ function checkMigrations() {
 
 // A committed tab icon edited by hand: the generator's output no longer matches it.
 function checkIcons() {
-  const result = run(path.join(ROOT, 'tools', 'generate-tab-icons.mjs'), [
-    '--check',
-    path.join(FIXTURES, 'icons'),
-  ]);
+  const result = run(path.join(ROOT, 'tools', 'generate-tab-icons.mjs'), ['--check', path.join(FIXTURES, 'icons')]);
   return [expectFailure('check:icons', result, [/differs: android\/tab_home\.xml/])];
+}
+
+// A file that breaks the repo's Prettier style: format:check must flag it. The fixture
+// folder is in .prettierignore, so an empty --ignore-path lets Prettier see it.
+function checkFormat() {
+  const prettier = require.resolve('prettier/bin/prettier.cjs');
+  // --no-color: CI forces colour, which would wrap "warn" in escape codes and break the match.
+  const result = run(prettier, ['--check', '--no-color', '--ignore-path=', path.join(FIXTURES, 'format', 'bad.ts')]);
+  return [expectFailure('format:check', result, [/\[warn\] .*bad\.ts/])];
 }
 
 function parseHeader(source, file) {
@@ -139,6 +145,7 @@ async function main() {
     ...checkLocales(),
     ...checkMigrations(),
     ...checkIcons(),
+    ...checkFormat(),
   ];
 
   let failed = 0;

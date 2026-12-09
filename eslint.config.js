@@ -104,7 +104,7 @@ const NET_ALLOWED = ['src/platform/net/**', 'src/survey/**'];
 const netMessage = 'AD-11: network I/O only in src/platform/net (used by src/survey).';
 const NET_NAMES = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'];
 const NET_RE = `/^(${NET_NAMES.join('|')})$/`;
-const GLOBAL_OBJ = "[object.name=/^(globalThis|global|window|self)$/]";
+const GLOBAL_OBJ = '[object.name=/^(globalThis|global|window|self)$/]';
 const netGlobals = NET_NAMES.map((name) => ({ name, message: netMessage }));
 const netSyntax = [
   { selector: `MemberExpression${GLOBAL_OBJ}[computed=false][property.name=${NET_RE}]`, message: netMessage },
@@ -115,7 +115,15 @@ const netSyntax = [
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['node_modules/**', 'dist/**', 'coverage/**', '.expo/**', '_bmad*/**', '.claude/**', 'tools/gate-fixtures/**'],
+    ignores: [
+      'node_modules/**',
+      'dist/**',
+      'coverage/**',
+      '.expo/**',
+      '_bmad*/**',
+      '.claude/**',
+      'tools/gate-fixtures/**',
+    ],
   },
   {
     settings: {
@@ -146,7 +154,13 @@ module.exports = defineConfig([
   {
     files: ['tools/**/*.mjs', '*.config.js', 'jest.config.js'],
     languageOptions: {
-      globals: { process: 'readonly', console: 'readonly', __dirname: 'readonly', require: 'readonly', module: 'writable' },
+      globals: {
+        process: 'readonly',
+        console: 'readonly',
+        __dirname: 'readonly',
+        require: 'readonly',
+        module: 'writable',
+      },
     },
   },
 ]);

@@ -101,10 +101,20 @@ export function CategoryCreator({
           ]}
           testID="entry.create.name"
         />
-        <PillButton label={t('finance.entry.create')} onPress={submit} disabled={name.trim() === ''} testID="entry.create.submit" />
+        <PillButton
+          label={t('finance.entry.create')}
+          onPress={submit}
+          disabled={name.trim() === ''}
+          testID="entry.create.submit"
+        />
       </View>
       {error ? (
-        <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[typography.label, { color: colors.danger }]} testID="entry.create.error">
+        <Text
+          accessibilityLiveRegion="assertive"
+          accessibilityRole="alert"
+          style={[typography.label, { color: colors.danger }]}
+          testID="entry.create.error"
+        >
           {t(error)}
         </Text>
       ) : null}
@@ -132,7 +142,9 @@ export function CategoryCreator({
                 }}
                 testID={`entry.create.icon.${glyph}`}
               >
-                {isIconName(glyph) ? <Icon name={glyph} color={selected ? colors.onAccent : colors.inkSecondary} size={22} /> : null}
+                {isIconName(glyph) ? (
+                  <Icon name={glyph} color={selected ? colors.onAccent : colors.inkSecondary} size={22} />
+                ) : null}
               </TapTarget>
             </View>
           );

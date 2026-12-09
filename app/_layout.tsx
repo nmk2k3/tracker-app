@@ -45,7 +45,10 @@ function Routes() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.surfaceBase } }}>
         <Stack.Protected guard={setupDone}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="entry" options={{ ...sheetOptions(theme), ...(reduceMotion ? { animation: 'none' } : {}) }} />
+          <Stack.Screen
+            name="entry"
+            options={{ ...sheetOptions(theme), ...(reduceMotion ? { animation: 'none' } : {}) }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!setupDone}>
           {/* Reached only by the launch guard, never pushed: appears in place, no entry slide. */}

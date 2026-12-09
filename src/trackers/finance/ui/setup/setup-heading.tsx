@@ -53,7 +53,15 @@ export function ProgressDots({ step }: { step: number }) {
   );
 }
 
-export function SetupTopBar({ step, onBack, skip }: { step: number; onBack?: () => void; skip?: { label: string; onPress: () => void; disabled: boolean } }) {
+export function SetupTopBar({
+  step,
+  onBack,
+  skip,
+}: {
+  step: number;
+  onBack?: () => void;
+  skip?: { label: string; onPress: () => void; disabled: boolean };
+}) {
   const t = useT();
   const { colors, spacing, typography } = useTheme();
   // Each platform's own back mark: an arrow on Android, a chevron on iOS.
@@ -70,7 +78,12 @@ export function SetupTopBar({ step, onBack, skip }: { step: number; onBack?: () 
     >
       <View style={{ flex: 1, alignItems: 'flex-start' }}>
         {onBack ? (
-          <TapTarget accessibilityRole="button" accessibilityLabel={t('finance.setup.back')} onPress={onBack} testID="setup.back">
+          <TapTarget
+            accessibilityRole="button"
+            accessibilityLabel={t('finance.setup.back')}
+            onPress={onBack}
+            testID="setup.back"
+          >
             <Icon name={backIcon} color={colors.inkPrimary} size={24} />
           </TapTarget>
         ) : null}
@@ -88,7 +101,9 @@ export function SetupTopBar({ step, onBack, skip }: { step: number; onBack?: () 
             testID="setup.skip"
             style={{ alignItems: 'flex-end', paddingLeft: spacing[4], paddingRight: SKIP_TRAILING_INSET }}
           >
-            <Text style={[typography.label, { color: skip.disabled ? colors.inkDisabled : colors.inkPrimary }]}>{skip.label}</Text>
+            <Text style={[typography.label, { color: skip.disabled ? colors.inkDisabled : colors.inkPrimary }]}>
+              {skip.label}
+            </Text>
           </TapTarget>
         ) : null}
       </View>

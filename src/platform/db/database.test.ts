@@ -3,8 +3,7 @@ import { sql } from 'drizzle-orm';
 import { ensureDatabase, getDatabase, runInTransaction, setDatabase } from './database';
 import { createTestDatabase, type NodeDatabase } from './node';
 
-const count = (db: NodeDatabase) =>
-  db.all<{ n: number }>(sql`SELECT count(*) AS n FROM setting`)[0].n;
+const count = (db: NodeDatabase) => db.all<{ n: number }>(sql`SELECT count(*) AS n FROM setting`)[0].n;
 
 const insertSetting = (key: string) =>
   sql`INSERT INTO setting (id, key, value, created_at, updated_at) VALUES (${key}, ${key}, 'v', 'now', 'now')`;
@@ -82,7 +81,10 @@ describe('ensureDatabase', () => {
     const init = jest.fn(() => {
       seen.push(getDatabase());
     });
-    const [a, b] = await Promise.all([ensureDatabase(() => Promise.resolve(db), init), ensureDatabase(() => Promise.resolve(db), init)]);
+    const [a, b] = await Promise.all([
+      ensureDatabase(() => Promise.resolve(db), init),
+      ensureDatabase(() => Promise.resolve(db), init),
+    ]);
     expect(a).toBe(db);
     expect(b).toBe(db);
     expect(seen).toEqual([db]);

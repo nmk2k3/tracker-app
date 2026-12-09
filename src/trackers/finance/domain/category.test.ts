@@ -61,7 +61,12 @@ describe('default categories', () => {
   it('names the fallback of each side', () => {
     expect(otherCategoryKey('expense')).toBe('other');
     expect(otherCategoryKey('income')).toBe('other_income');
-    expect([OTHER_CATEGORY_KEY, OTHER_INCOME_CATEGORY_KEY, 'salary', null].map(isOtherCategoryKey)).toEqual([true, true, false, false]);
+    expect([OTHER_CATEGORY_KEY, OTHER_INCOME_CATEGORY_KEY, 'salary', null].map(isOtherCategoryKey)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 
   it('every default has a label in both locales', () => {
@@ -173,12 +178,22 @@ describe('new category rules', () => {
 
   it('checks name, length, kind, icon, then uniqueness, in that order', () => {
     expect(validateNewCategory({ label: null, kind: 'x', icon: 'x' }, [])).toBe(FINANCE_ERRORS.categoryNameRequired);
-    expect(validateNewCategory({ label: ' ', kind: 'expense', icon: 'tag' }, [])).toBe(FINANCE_ERRORS.categoryNameRequired);
-    expect(validateNewCategory({ label: 'x'.repeat(CATEGORY_NAME_MAX_CHARS + 1), kind: 'x', icon: 'x' }, [])).toBe(FINANCE_ERRORS.categoryNameTooLong);
-    expect(validateNewCategory({ label: 'x'.repeat(CATEGORY_NAME_MAX_CHARS), kind: 'expense', icon: 'tag' }, [])).toBeNull();
+    expect(validateNewCategory({ label: ' ', kind: 'expense', icon: 'tag' }, [])).toBe(
+      FINANCE_ERRORS.categoryNameRequired,
+    );
+    expect(validateNewCategory({ label: 'x'.repeat(CATEGORY_NAME_MAX_CHARS + 1), kind: 'x', icon: 'x' }, [])).toBe(
+      FINANCE_ERRORS.categoryNameTooLong,
+    );
+    expect(
+      validateNewCategory({ label: 'x'.repeat(CATEGORY_NAME_MAX_CHARS), kind: 'expense', icon: 'tag' }, []),
+    ).toBeNull();
     expect(validateNewCategory({ label: 'Gym', kind: 'gift', icon: 'x' }, [])).toBe(FINANCE_ERRORS.categoryKindInvalid);
-    expect(validateNewCategory({ label: 'Gym', kind: 'expense', icon: 'skull' }, ['gym'])).toBe(FINANCE_ERRORS.categoryIconInvalid);
-    expect(validateNewCategory({ label: 'GYM ', kind: 'expense', icon: 'barbell' }, ['gym'])).toBe(FINANCE_ERRORS.categoryNameTaken);
+    expect(validateNewCategory({ label: 'Gym', kind: 'expense', icon: 'skull' }, ['gym'])).toBe(
+      FINANCE_ERRORS.categoryIconInvalid,
+    );
+    expect(validateNewCategory({ label: 'GYM ', kind: 'expense', icon: 'barbell' }, ['gym'])).toBe(
+      FINANCE_ERRORS.categoryNameTaken,
+    );
     expect(validateNewCategory({ label: 'Gym', kind: 'expense', icon: 'barbell' }, ['Yoga'])).toBeNull();
   });
 

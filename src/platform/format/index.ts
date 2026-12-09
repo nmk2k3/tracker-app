@@ -1,5 +1,12 @@
 // platform/format public API (AD-5, AD-7, AD-12): the only place money and dates are formatted.
-export { CURRENCIES, DEFAULT_CURRENCY, isCurrencyCode, type Currency, type CurrencyCode, type FlagId } from './currencies';
+export {
+  CURRENCIES,
+  DEFAULT_CURRENCY,
+  isCurrencyCode,
+  type Currency,
+  type CurrencyCode,
+  type FlagId,
+} from './currencies';
 export { formatDate, formatDateFor, parseLocalDate, type DateParts, type DateVariant } from './date';
 export { MINUS, NBSP, PLUS } from './locale-tables';
 export {

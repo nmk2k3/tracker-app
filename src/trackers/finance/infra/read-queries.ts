@@ -11,12 +11,20 @@ import { finCategory, finWallet } from './schema';
 
 /** Live categories (archived ones included; the domain decides what to offer). */
 export function categoriesQuery(db: AppDatabase) {
-  return db.select().from(finCategory).where(isNull(finCategory.deletedAt)).orderBy(asc(finCategory.createdAt), asc(finCategory.id));
+  return db
+    .select()
+    .from(finCategory)
+    .where(isNull(finCategory.deletedAt))
+    .orderBy(asc(finCategory.createdAt), asc(finCategory.id));
 }
 
 /** Live wallets, archived ones included, oldest first. */
 export function walletsQuery(db: AppDatabase) {
-  return db.select().from(finWallet).where(isNull(finWallet.deletedAt)).orderBy(asc(finWallet.createdAt), asc(finWallet.id));
+  return db
+    .select()
+    .from(finWallet)
+    .where(isNull(finWallet.deletedAt))
+    .orderBy(asc(finWallet.createdAt), asc(finWallet.id));
 }
 
 const liveFinanceEntry = and(eq(tracker.moduleKey, FINANCE_MODULE_KEY), isNull(entry.deletedAt));
@@ -33,5 +41,10 @@ export function categoryUsageQuery(db: AppDatabase) {
 
 /** One live finance entry id, or none. */
 export function anyEntryQuery(db: AppDatabase) {
-  return db.select({ id: entry.id }).from(entry).innerJoin(tracker, eq(entry.trackerId, tracker.id)).where(liveFinanceEntry).limit(1);
+  return db
+    .select({ id: entry.id })
+    .from(entry)
+    .innerJoin(tracker, eq(entry.trackerId, tracker.id))
+    .where(liveFinanceEntry)
+    .limit(1);
 }

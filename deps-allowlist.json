@@ -32,7 +32,5 @@
     "react-native-safe-area-context",
     "react-native-screens"
   ],
-  "buildProfiles": [
-    "expo-dev-client"
-  ]
+  "buildProfiles": ["expo-dev-client"]
 }

@@ -48,6 +48,8 @@ export function resolveDefaultWallet<T extends Pick<Wallet, 'id' | 'archivedAt' 
   const last = lastWalletId === null ? undefined : active.find((wallet) => wallet.id === lastWalletId);
   if (last) return last;
   return (
-    [...active].sort((a, b) => (a.createdAt === b.createdAt ? (a.id < b.id ? -1 : 1) : a.createdAt < b.createdAt ? -1 : 1))[0] ?? null
+    [...active].sort((a, b) =>
+      a.createdAt === b.createdAt ? (a.id < b.id ? -1 : 1) : a.createdAt < b.createdAt ? -1 : 1,
+    )[0] ?? null
   );
 }

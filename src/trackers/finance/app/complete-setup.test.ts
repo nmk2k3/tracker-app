@@ -19,7 +19,9 @@ const realInsertWallet = jest.requireActual('../infra/wallet-repository').insert
 
 type SettingRow = { key: string; value: string };
 const settings = (db: NodeDatabase) =>
-  Object.fromEntries((db.$client.prepare('SELECT key, value FROM setting').all() as SettingRow[]).map((r) => [r.key, r.value]));
+  Object.fromEntries(
+    (db.$client.prepare('SELECT key, value FROM setting').all() as SettingRow[]).map((r) => [r.key, r.value]),
+  );
 const wallets = (db: NodeDatabase) => db.$client.prepare('SELECT * FROM fin_wallet').all() as Record<string, unknown>[];
 
 const TODAY = '2026-12-03';
@@ -56,10 +58,21 @@ describe('completeSetup', () => {
       }),
     });
     expect(wallets(db)).toEqual([
-      expect.objectContaining({ key: 'cash', type: 'cash', opening_balance: 1500000, start_date: TODAY, deleted_at: null }),
+      expect.objectContaining({
+        key: 'cash',
+        type: 'cash',
+        opening_balance: 1500000,
+        start_date: TODAY,
+        deleted_at: null,
+      }),
     ]);
     const stored = settings(db);
-    expect(Object.keys(stored).sort()).toEqual(['core.currency', 'core.installedOn', 'core.language', 'core.setupDoneAt']);
+    expect(Object.keys(stored).sort()).toEqual([
+      'core.currency',
+      'core.installedOn',
+      'core.language',
+      'core.setupDoneAt',
+    ]);
     expect(stored['core.language']).toBe('vi');
     expect(JSON.parse(stored['core.currency'])).toEqual({ code: 'VND', exponent: 0 });
     expect(stored['core.installedOn']).toBe(TODAY);
@@ -124,17 +137,25 @@ describe('completeSetup', () => {
   });
 
   it('locks the currency: the settings port rejects core.currency before and after setup', () => {
-    expect(setSetting('core.currency', '{"code":"USD","exponent":2}')).toEqual({ ok: false, code: 'core.settingReadOnly' });
+    expect(setSetting('core.currency', '{"code":"USD","exponent":2}')).toEqual({
+      ok: false,
+      code: 'core.settingReadOnly',
+    });
     expect(settings(db)).toEqual({});
     completeSetup(input);
-    expect(setSetting('core.currency', '{"code":"USD","exponent":2}')).toEqual({ ok: false, code: 'core.settingReadOnly' });
+    expect(setSetting('core.currency', '{"code":"USD","exponent":2}')).toEqual({
+      ok: false,
+      code: 'core.settingReadOnly',
+    });
     expect(JSON.parse((getSetting('core.currency') as { value: string }).value)).toEqual({ code: 'VND', exponent: 0 });
   });
 
   it('the database rejects a negative opening balance and an unknown type', () => {
     const insert = (balance: number, type: string) =>
       db.$client
-        .prepare(`INSERT INTO fin_wallet (id, type, opening_balance, start_date, created_at, updated_at) VALUES (?, ?, ?, ?, 'x', 'x')`)
+        .prepare(
+          `INSERT INTO fin_wallet (id, type, opening_balance, start_date, created_at, updated_at) VALUES (?, ?, ?, ?, 'x', 'x')`,
+        )
         .run(`${balance}${type}`, type, balance, TODAY);
     expect(() => insert(-1, 'cash')).toThrow(/CHECK constraint/);
     expect(() => insert(0, 'credit')).toThrow(/CHECK constraint/);

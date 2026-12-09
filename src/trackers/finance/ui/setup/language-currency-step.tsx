@@ -81,7 +81,9 @@ export function LanguageCurrencyStep({
               })
             }
           />
-          <Text style={[typography.meta, { color: colors.inkSecondary, marginTop: spacing[2] }]}>{t('finance.setup.currencyHelp')}</Text>
+          <Text style={[typography.meta, { color: colors.inkSecondary, marginTop: spacing[2] }]}>
+            {t('finance.setup.currencyHelp')}
+          </Text>
         </View>
       </ScrollView>
       <View

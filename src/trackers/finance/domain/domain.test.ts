@@ -48,7 +48,12 @@ describe('validateSetup', () => {
     isLanguage: (v: string) => v === 'vi' || v === 'en',
     isCurrency: (v: string) => v === 'VND' || v === 'USD',
   };
-  const valid: SetupInput = { language: 'vi', currency: 'VND', cashOpeningBalance: 1500000, cashStartDate: '2026-12-03' };
+  const valid: SetupInput = {
+    language: 'vi',
+    currency: 'VND',
+    cashOpeningBalance: 1500000,
+    cashStartDate: '2026-12-03',
+  };
 
   it('accepts valid input, including a zero balance and a past start', () => {
     expect(validateSetup(valid, rules)).toBeNull();
@@ -70,7 +75,12 @@ describe('validateSetup', () => {
 
 describe('FINANCE_ERRORS', () => {
   const resolve = (locale: unknown, dotted: string) =>
-    dotted.split('.').reduce<unknown>((node, key) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined), locale);
+    dotted
+      .split('.')
+      .reduce<unknown>(
+        (node, key) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined),
+        locale,
+      );
 
   it.each(Object.values(FINANCE_ERRORS))('%s has a non-empty string in en and vi', (code) => {
     for (const locale of [en, vi]) {

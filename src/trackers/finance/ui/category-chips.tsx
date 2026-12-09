@@ -56,7 +56,19 @@ const NEW_IN_ROW: ViewStyle = { flexGrow: 1, maxWidth: '50%', alignItems: 'stret
 // The categories beside it still share the spare width, so a shared row stays edge to edge.
 const COMPACT: ViewStyle = { flexGrow: 0, alignItems: 'stretch' };
 
-function ChipFrame({ selected, fill, dashed, testID, children }: { selected: boolean; fill: string; dashed?: boolean; testID?: string; children: ReactNode }) {
+function ChipFrame({
+  selected,
+  fill,
+  dashed,
+  testID,
+  children,
+}: {
+  selected: boolean;
+  fill: string;
+  dashed?: boolean;
+  testID?: string;
+  children: ReactNode;
+}) {
   const { colors, radius, spacing } = useTheme();
   return (
     <View
@@ -111,8 +123,15 @@ function Chip({
       testID={testID}
     >
       <ChipFrame selected={selected} fill={colors[category.kind]} testID={`${testID}.chip`}>
-        <Icon name={isIconName(category.icon) ? category.icon : 'dots-three'} color={selected ? colors.onAccent : colors.inkSecondary} size={18} />
-        <Text numberOfLines={1} style={[typography.label, { color: selected ? colors.onAccent : colors.inkPrimary, flexShrink: 1 }]}>
+        <Icon
+          name={isIconName(category.icon) ? category.icon : 'dots-three'}
+          color={selected ? colors.onAccent : colors.inkSecondary}
+          size={18}
+        />
+        <Text
+          numberOfLines={1}
+          style={[typography.label, { color: selected ? colors.onAccent : colors.inkPrimary, flexShrink: 1 }]}
+        >
           {label}
         </Text>
       </ChipFrame>
@@ -210,7 +229,13 @@ export function CategoryChips({
     >
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[2] }} testID="entry.categories.rows">
         {shown.map((category) => (
-          <Chip key={category.id} category={category} selected={category.id === selectedId} onToggle={onToggle} testIDPrefix="entry.category" />
+          <Chip
+            key={category.id}
+            category={category}
+            selected={category.id === selectedId}
+            onToggle={onToggle}
+            testIDPrefix="entry.category"
+          />
         ))}
         {/* Always "Thêm", on both sides: the panel holds the rest and ends with "Mới". */}
         <ActionChip
@@ -225,9 +250,21 @@ export function CategoryChips({
         {rest ? (
           <>
             {rest.categories.map((category) => (
-              <Chip key={category.id} category={category} selected={category.id === selectedId} onToggle={rest.onPick} testIDPrefix="entry.panel.category" />
+              <Chip
+                key={category.id}
+                category={category}
+                selected={category.id === selectedId}
+                onToggle={rest.onPick}
+                testIDPrefix="entry.panel.category"
+              />
             ))}
-            <ActionChip label={t('finance.entry.newCategory')} icon="plus" onPress={rest.onNew} style={NEW_IN_ROW} testID="entry.panel.new" />
+            <ActionChip
+              label={t('finance.entry.newCategory')}
+              icon="plus"
+              onPress={rest.onNew}
+              style={NEW_IN_ROW}
+              testID="entry.panel.new"
+            />
           </>
         ) : null}
       </View>

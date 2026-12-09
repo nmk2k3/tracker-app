@@ -8,7 +8,10 @@ import path from 'node:path';
 import { Icon, ICON_NAMES, iconPath, isIconName } from './icons';
 
 const phosphorPath = (name: string) => {
-  const svg = readFileSync(path.join(__dirname, '../../node_modules/@phosphor-icons/core/assets/regular', `${name}.svg`), 'utf8');
+  const svg = readFileSync(
+    path.join(__dirname, '../../node_modules/@phosphor-icons/core/assets/regular', `${name}.svg`),
+    'utf8',
+  );
   return / d="([^"]+)"/.exec(svg)?.[1];
 };
 
