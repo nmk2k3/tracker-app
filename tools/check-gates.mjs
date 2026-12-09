@@ -98,7 +98,8 @@ function checkIcons() {
 // folder is in .prettierignore, so an empty --ignore-path lets Prettier see it.
 function checkFormat() {
   const prettier = require.resolve('prettier/bin/prettier.cjs');
-  const result = run(prettier, ['--check', '--ignore-path=', path.join(FIXTURES, 'format', 'bad.ts')]);
+  // --no-color: CI forces colour, which would wrap "warn" in escape codes and break the match.
+  const result = run(prettier, ['--check', '--no-color', '--ignore-path=', path.join(FIXTURES, 'format', 'bad.ts')]);
   return [expectFailure('format:check', result, [/\[warn\] .*bad\.ts/])];
 }
 
