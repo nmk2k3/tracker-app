@@ -23,6 +23,8 @@ export type WalletOption = {
   id: string;
   labelKey: string | null;
   name: string | null;
+  /** Local `YYYY-MM-DD`, inclusive: no entry can be dated earlier (AD-6). */
+  startDate: string;
 };
 
 export type EntrySheetData = {
@@ -70,7 +72,9 @@ export function useEntrySheetData(): EntrySheetData {
   const defaultWallet = useMemo(() => {
     const stored = getSetting('finance.lastWalletId');
     const wallet = resolveDefaultWallet(wallets.data, stored.ok ? stored.value : null);
-    return wallet ? { id: wallet.id, labelKey: walletLabelKey(wallet), name: wallet.name } : null;
+    return wallet
+      ? { id: wallet.id, labelKey: walletLabelKey(wallet), name: wallet.name, startDate: wallet.startDate }
+      : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- usage.data marks a new entry
   }, [wallets.data, usage.data]);
 

@@ -5,6 +5,7 @@ import { Stack } from 'expo-router';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { applyStoredCurrency, refreshSetupStatus, useSetupDone } from '@/core/app/app-settings';
+import { useDayWatch } from '@/core/app/day-watch';
 import { getSetting } from '@/core/app/setting-commands';
 import { deviceLanguage, initI18n, resolveLanguage, setLanguage } from '@/platform/i18n';
 import { seedFinance } from '@/trackers/finance/app/ensure-seeded';
@@ -36,7 +37,9 @@ function seedModules() {
 // branches is reachable, and when the guard flips expo-router redirects to the other.
 // The entry sheet is a form sheet over Home (UX-DR34) that does not slide under Reduce
 // Motion. The toast host sits above every route, so "Đã lưu" outlives the closed sheet.
+// A foreground return checks whether the day moved on (AD-7 `onDayChange`).
 function Routes() {
+  useDayWatch();
   const theme = useTheme();
   const setupDone = useSetupDone();
   const reduceMotion = useReduceMotion();

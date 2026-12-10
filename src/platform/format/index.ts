@@ -7,7 +7,15 @@ export {
   type CurrencyCode,
   type FlagId,
 } from './currencies';
-export { formatDate, formatDateFor, parseLocalDate, type DateParts, type DateVariant } from './date';
+export {
+  formatDate,
+  formatDateFor,
+  parseLocalDate,
+  weekdayInitials,
+  weekdayInitialsFor,
+  type DateParts,
+  type DateVariant,
+} from './date';
 export { MINUS, NBSP, PLUS } from './locale-tables';
 export {
   appCurrencyCode,

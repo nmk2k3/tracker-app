@@ -1,0 +1,61 @@
+# Story 1.6 (CAP-2, TEA P1-019): five entries on yesterday take one date selection. The
+# chosen date stays selected across the following sheets, and Home shows the date-banner
+# until "Về hôm nay".
+# Precondition: an install set up at least one day ago. The cash wallet starts on the
+# setup day, and days before a wallet's start date are disabled, so on a fresh install
+# "Hôm qua" cannot be picked; this flow therefore keeps the app's state.
+appId: app.trabit
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- assertVisible:
+    id: 'home.add'
+# Cold start: the sticky date is today, so no banner.
+- assertNotVisible:
+    id: 'home.dateBanner'
+# Entry 1: the only date selection.
+- tapOn:
+    id: 'home.add'
+- tapOn:
+    id: 'entry.date.yesterday'
+- assertVisible:
+    id: 'entry.date.yesterday'
+    checked: true
+- tapOn:
+    id: 'entry.numpad.1'
+- tapOn:
+    id: 'entry.numpad.000'
+- tapOn:
+    id: 'entry.save'
+- assertNotVisible:
+    id: 'entry.sheet'
+- assertVisible:
+    id: 'home.dateBanner'
+# Entries 2 to 5: the sheet opens on yesterday; no date tap.
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: 'home.add'
+      - assertVisible:
+          id: 'entry.date.yesterday'
+          checked: true
+      - tapOn:
+          id: 'entry.numpad.2'
+      - tapOn:
+          id: 'entry.numpad.000'
+      - tapOn:
+          id: 'entry.save'
+      - assertNotVisible:
+          id: 'entry.sheet'
+# "Về hôm nay" hides the banner and the next sheet opens on today.
+- tapOn:
+    id: 'home.dateBanner.reset'
+- assertNotVisible:
+    id: 'home.dateBanner'
+- tapOn:
+    id: 'home.add'
+- assertVisible:
+    id: 'entry.date.today'
+    checked: true

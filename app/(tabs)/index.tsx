@@ -4,6 +4,7 @@ import { StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useT } from '@/platform/i18n';
+import { DateBanner } from '@/trackers/finance/ui/date-banner';
 import { HomeEmptyState } from '@/trackers/finance/ui/home-empty-state';
 import { RoundButton } from '@/ui/buttons';
 import { DotGridCanvas } from '@/ui/dot-grid-canvas';
@@ -11,7 +12,8 @@ import { useTheme } from '@/ui/theme';
 
 // Home on the dot-grid paper (UX-DR4), composed from module widgets (AD-21). The add
 // button (56px accent circle, bottom right, in the thumb zone) opens the entry sheet; the
-// empty state shows until the first entry exists. Figures and the feed arrive in 1.7.
+// empty state shows until the first entry exists. While new entries go to a day other than
+// today, the date-banner sits under the title. Figures and the feed arrive in 1.7.
 export default function Home() {
   const t = useT();
   const router = useRouter();
@@ -40,6 +42,7 @@ export default function Home() {
         >
           {t('core.appName')}
         </Text>
+        <DateBanner />
         <HomeEmptyState onAdd={openEntry} />
       </SafeAreaView>
       <View style={[styles.add, { right: spacing.margin, bottom: spacing[4] }]} testID="home.addSlot">

@@ -8,7 +8,7 @@ import { StyleSheet } from 'react-native';
 import TabsLayout from '../../app/(tabs)/_layout';
 // eslint-disable-next-line import/no-restricted-paths -- the test of the tab routes themselves
 import Home from '../../app/(tabs)/index';
-import { setClock } from '../core/domain/calendar';
+import { checkDayChange, setClock } from '../core/domain/calendar';
 import { setDatabase } from '../platform/db/database';
 import { emitDatabaseChange } from '../platform/db/expo-sqlite-mock';
 import { createTestDatabase, type NodeDatabase } from '../platform/db/node';
@@ -16,6 +16,7 @@ import { initI18n, setLanguage } from '../platform/i18n';
 import { completeSetup } from '../trackers/finance/app/complete-setup';
 import { seedFinance } from '../trackers/finance/app/ensure-seeded';
 import { logEntry } from '../trackers/finance/app/log-entry';
+import { useStickyDate } from '../trackers/finance/ui/sticky-date';
 import { ROUND_BUTTON_SIZE } from './buttons';
 import { colors, ThemeProvider } from './theme';
 
@@ -97,6 +98,9 @@ describe('Home', () => {
   beforeEach(() => {
     db = createTestDatabase();
     setClock(() => new Date(2026, 11, 6, 9, 0));
+    // A cold start on Dec 6: the calendar has seen today and the sticky date is on it.
+    checkDayChange();
+    useStickyDate.getState().resetToToday();
     seedFinance();
     const setup = completeSetup({
       language: 'vi',
@@ -190,5 +194,103 @@ describe('Home', () => {
     await act(async () => {});
     seen.push(screen.queryByTestId('home.empty') !== null);
     expect(seen).toEqual([false, false]);
+  });
+});
+
+describe('Home date-banner (CAP-2)', () => {
+  let db: NodeDatabase;
+
+  beforeEach(() => {
+    db = createTestDatabase();
+    setClock(() => new Date(2026, 11, 6, 9, 0));
+    checkDayChange();
+    useStickyDate.getState().resetToToday();
+    seedFinance();
+    const setup = completeSetup({
+      language: 'vi',
+      currency: 'VND',
+      cashOpeningBalance: 0,
+      cashStartDate: '2026-12-01',
+    });
+    if (!setup.ok) throw new Error(setup.code);
+  });
+
+  afterEach(async () => {
+    await act(async () => setLanguage('vi'));
+    setClock(null);
+    db.$client.close();
+    setDatabase(null);
+  });
+
+  const renderHome = async () => {
+    await render(<Home />);
+    await act(async () => {});
+  };
+  const select = (date: string) => act(async () => useStickyDate.getState().select(date));
+
+  it('is hidden while the sticky date is today', async () => {
+    await renderHome();
+    expect(screen.queryByTestId('home.dateBanner')).toBeNull();
+  });
+
+  it('shows the day new entries go to under the title, with "Về hôm nay"', async () => {
+    await renderHome();
+    await select('2026-12-05');
+    expect(screen.getByTestId('home.dateBanner.text')).toHaveTextContent('Đang ghi cho Thứ Bảy 5/12');
+    expect(screen.getByTestId('home.dateBanner.reset')).toHaveTextContent('Về hôm nay');
+    expect(screen.getByTestId('home.dateBanner.reset').props.accessibilityRole).toBe('button');
+    expect(StyleSheet.flatten(screen.getByTestId('home.dateBanner.reset').props.style)).toMatchObject({
+      minHeight: 48,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('home.dateBanner').props.style)).toMatchObject({
+      backgroundColor: colors.light.emptyDayFill,
+      marginHorizontal: -16,
+    });
+    await act(async () => setLanguage('en'));
+    expect(screen.getByTestId('home.dateBanner.text')).toHaveTextContent('Logging for Sat, Dec 5');
+    expect(screen.getByTestId('home.dateBanner.reset')).toHaveTextContent('Back to today');
+  });
+
+  it('puts "Về hôm nay" under the text, without the "·", when one line does not fit', async () => {
+    await renderHome();
+    await select('2026-12-05');
+    expect(screen.getByTestId('home.dateBanner.row')).toBeTruthy();
+    expect(screen.getByTestId('home.dateBanner.separator')).toBeTruthy();
+    const layout = (testID: string, width: number) =>
+      fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { width, height: 20 } } });
+    await act(async () => {
+      for (const index of [0, 1, 2]) {
+        fireEvent(screen.getByTestId(`home.dateBanner.measure.${index}`, { includeHiddenElements: true }), 'layout', {
+          nativeEvent: { layout: { width: 150, height: 20 } },
+        });
+      }
+    });
+    // Three labels of 150 and 24 of padding: 474 fits 500, not 360.
+    await act(async () => layout('home.dateBanner.row', 500));
+    expect(screen.getByTestId('home.dateBanner.row')).toBeTruthy();
+    await act(async () => layout('home.dateBanner.row', 360));
+    expect(screen.getByTestId('home.dateBanner.stack')).toBeTruthy();
+    expect(screen.queryByTestId('home.dateBanner.separator')).toBeNull();
+    expect(screen.getByTestId('home.dateBanner.reset')).toBeTruthy();
+  });
+
+  it('"Về hôm nay" hides it and puts the sticky date back on today', async () => {
+    await renderHome();
+    await select('2026-11-28');
+    await act(async () => fireEvent.press(screen.getByTestId('home.dateBanner.reset')));
+    expect(screen.queryByTestId('home.dateBanner')).toBeNull();
+    expect(useStickyDate.getState().date).toBe('2026-12-06');
+  });
+
+  it('hides at midnight, when the day change resets the sticky date', async () => {
+    await renderHome();
+    await select('2026-12-05');
+    expect(screen.getByTestId('home.dateBanner')).toBeTruthy();
+    setClock(() => new Date(2026, 11, 7, 0, 0, 1));
+    await act(async () => {
+      checkDayChange();
+    });
+    expect(useStickyDate.getState().date).toBe('2026-12-07');
+    expect(screen.queryByTestId('home.dateBanner')).toBeNull();
   });
 });

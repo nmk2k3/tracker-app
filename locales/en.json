@@ -35,7 +35,10 @@
     "format": {
       "date": {
         "short": "{{monthShort}} {{day}}",
-        "long": "{{weekday}}, {{monthLong}} {{day}}, {{year}}"
+        "long": "{{weekday}}, {{monthLong}} {{day}}, {{year}}",
+        "weekdayShort": "{{weekdayShort}}, {{monthShort}} {{day}}",
+        "monthYear": "{{monthLong}} {{year}}",
+        "day": "{{day}}"
       },
       "month": {
         "short": {
@@ -75,6 +78,24 @@
         "4": "Thursday",
         "5": "Friday",
         "6": "Saturday"
+      },
+      "weekdayShort": {
+        "0": "Sun",
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat"
+      },
+      "weekdayInitial": {
+        "0": "S",
+        "1": "M",
+        "2": "T",
+        "3": "W",
+        "4": "T",
+        "5": "F",
+        "6": "S"
       }
     }
   },
@@ -127,7 +148,9 @@
     "home": {
       "empty": "Log your first entry",
       "emptyLine": "This page is still blank.",
-      "add": "New entry"
+      "add": "New entry",
+      "dateBanner": "Logging for {{date}}",
+      "backToToday": "Back to today"
     },
     "amountInvalid": "That amount isn't valid.",
     "noteTooLong": "Notes can be up to 100 characters.",
@@ -169,7 +192,18 @@
       "newIncomeCategory": "New income category",
       "save": "Save",
       "saved": "Saved",
-      "side": "Type"
+      "side": "Type",
+      "date": {
+        "label": "Date",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "dayBefore": "2 days ago",
+        "calendar": "Calendar",
+        "chipSpoken": "{{label}}, {{date}}",
+        "calendarHint": "Pick another day",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month"
+      }
     },
     "icon": {
       "fork-knife": "Food",

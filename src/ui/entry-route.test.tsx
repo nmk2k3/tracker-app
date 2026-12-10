@@ -12,6 +12,7 @@ import { createTestDatabase, type NodeDatabase } from '../platform/db/node';
 import { initI18n } from '../platform/i18n';
 import { completeSetup } from '../trackers/finance/app/complete-setup';
 import { seedFinance } from '../trackers/finance/app/ensure-seeded';
+import { useStickyDate } from '../trackers/finance/ui/sticky-date';
 
 jest.mock('expo-sqlite', () => jest.requireActual('../platform/db/expo-sqlite-mock'));
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'vi-VN' }] }));
@@ -26,6 +27,8 @@ beforeEach(() => {
   initI18n('vi');
   db = createTestDatabase();
   setClock(() => new Date(2026, 11, 6, 9, 0));
+  // A cold start: the sticky date starts on the pinned today.
+  useStickyDate.getState().resetToToday();
   seedFinance();
   const setup = completeSetup({ language: 'vi', currency: 'VND', cashOpeningBalance: 0, cashStartDate: '2026-12-01' });
   if (!setup.ok) throw new Error(setup.code);

@@ -1,6 +1,6 @@
 // DESIGN.md entry-sheet (CAP-1; UX-DR8, DR9, DR13–15, DR24, DR34): the three-tap path.
 // Top to bottom: the Chi/Thu toggle, the amount at display scale (screen-reader focus
-// starts here) in its side's colour, the category chips of that side in at most two rows,
+// starts here) in its side's colour, the date-chip row, the category chips of that side in at most two rows,
 // the `keys` numpad, and a footer with any message on the left and the "Lưu" pill on the
 // right (a compact action, not a full-width slab).
 // The side is chosen on the toggle and the chips follow it, so an entry's kind and its
@@ -10,8 +10,12 @@
 // height, flowing on in the same rows right after "Thu gọn", so the sheet never changes
 // size; "Mới", at the end of them, opens the category creator over the chips and the numpad.
 // Picking a category, "Thu gọn", "Huỷ" or Android Back returns to the numpad.
-// Date chips, the wallet selector and the note field arrive in later stories; with one
-// wallet the selector stays hidden and the entry goes to the default wallet (AD-9).
+// The date chips read and write the sticky date (CAP-2, AD-7): a selection is written at
+// once, so the next entries keep it until it changes. "Lịch" opens the inline month
+// picker in the block's place at the block's height, like the creator; picking a day,
+// "Lịch" again or Android Back closes it. Switching sides keeps the date.
+// The wallet selector and the note field arrive in later stories; with one wallet the
+// selector stays hidden and the entry goes to the default wallet (AD-9).
 // Save writes through `logEntry`, then fires a light haptic, shows the "Đã lưu" toast
 // and closes. A failed write keeps the input and shows the message inline.
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
@@ -34,15 +38,19 @@ import { lightImpact } from '../../../ui/haptics';
 import { showToast } from '../../../ui/toast';
 import { useTheme } from '../../../ui/theme';
 import { useAfterFirstFrame } from '../../../ui/use-after-first-frame';
+import { today } from '../app/calendar';
 import type { CategoryKind } from '../app/create-category';
 import { logEntry } from '../app/log-entry';
 import { useEntrySheetData } from '../app/queries';
 import { CategoryChips, useVisibleCategories } from './category-chips';
 import { CategoryCreator } from './category-creator';
+import { DateChips } from './date-chips';
+import { DatePickerInline } from './date-picker-inline';
 import { KindToggle } from './kind-toggle';
 import { Numpad } from './numpad';
+import { useStickyDate } from './sticky-date';
 
-type Mode = 'numpad' | 'panel' | 'create';
+type Mode = 'numpad' | 'panel' | 'create' | 'date';
 
 /** A layer that keeps its place in the layout (so the sheet keeps its height) but is out of sight and reach. */
 const away = (hidden: boolean) =>
@@ -63,8 +71,12 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('numpad');
+  const date = useStickyDate((state) => state.date);
+  const selectDate = useStickyDate((state) => state.select);
   // Where "Huỷ" or Back returns from the creator: the panel when it was opened from there.
   const [createFrom, setCreateFrom] = useState<Mode>('numpad');
+  // Where closing the picker returns: the panel when it was opened from there.
+  const [dateFrom, setDateFrom] = useState<Mode>('numpad');
   // The chips + numpad block's height with the panel closed: held while it is open.
   const [blockHeight, setBlockHeight] = useState<number | null>(null);
   // A ref, not state, so a second tap in the same frame cannot log twice.
@@ -79,18 +91,21 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
   const spoken = formatMoneyFor(amount ?? 0, { variant: 'spoken' }, context);
   const canSave = loaded && amount !== null && defaultWallet !== null;
   const kindLabel = t(`finance.entry.${kind}`);
+  const day = today();
+  // Days before the wallet's start date would be rejected on save (AD-6), so they are not offered.
+  const minDate = defaultWallet?.startDate ?? day;
   const sideCategories = useMemo(() => categories.filter((category) => category.kind === kind), [categories, kind]);
   const { hidden } = useVisibleCategories(sideCategories, categoryId);
 
-  // Android Back closes the panel or the creator before it closes the sheet.
+  // Android Back closes the panel, the picker or the creator before it closes the sheet.
   useEffect(() => {
     if (mode === 'numpad') return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      setMode(mode === 'create' ? createFrom : 'numpad');
+      setMode(mode === 'create' ? createFrom : mode === 'date' ? dateFrom : 'numpad');
       return true;
     });
     return () => subscription.remove();
-  }, [mode, createFrom]);
+  }, [mode, createFrom, dateFrom]);
 
   // Screen-reader focus starts on the amount (UX-DR8), once the sheet is on screen, so
   // the screen reader's own focus on the new screen does not take it back.
@@ -121,6 +136,21 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
     setMode('numpad');
   };
 
+  const pickDate = (next: string) => {
+    setError(null);
+    selectDate(next);
+    if (mode === 'date') setMode(dateFrom);
+  };
+
+  const toggleCalendar = () => {
+    if (mode === 'date') {
+      setMode(dateFrom);
+      return;
+    }
+    setDateFrom(mode === 'panel' ? 'panel' : 'numpad');
+    setMode('date');
+  };
+
   const openCreator = () => {
     setCreateFrom(mode === 'panel' ? 'panel' : 'numpad');
     setMode('create');
@@ -129,7 +159,7 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
   const save = () => {
     if (saving.current || !canSave || amount === null || defaultWallet === null) return;
     saving.current = true;
-    const result = logEntry({ amount, walletId: defaultWallet.id, categoryId, kind });
+    const result = logEntry({ amount, walletId: defaultWallet.id, categoryId, kind, occurredOn: date });
     if (!result.ok) {
       saving.current = false;
       setError(result.code);
@@ -196,8 +226,24 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
       >
         {bufferToDisplay(buffer, context)}
       </Text>
+      {/* Visible but inert while the creator is open, so its draft cannot be lost to the picker. */}
+      <View
+        pointerEvents={mode === 'create' ? 'none' : 'auto'}
+        importantForAccessibility={mode === 'create' ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={mode === 'create'}
+        testID="entry.dateRow"
+      >
+        <DateChips
+          date={date}
+          today={day}
+          minDate={minDate}
+          pickerOpen={mode === 'date'}
+          onSelect={pickDate}
+          onToggleCalendar={toggleCalendar}
+        />
+      </View>
       <View>
-        <View {...away(mode === 'create')}>
+        <View {...away(mode === 'create' || mode === 'date')}>
           <View
             style={open && blockHeight !== null ? { height: blockHeight } : undefined}
             onLayout={(event) => {
@@ -227,6 +273,12 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
             </View>
           </View>
         </View>
+        {mode === 'date' ? (
+          // In the block's place at its height: the block stays laid out underneath.
+          <View style={StyleSheet.absoluteFill} testID="entry.datePicker.frame">
+            <DatePickerInline selected={date} today={day} minDate={minDate} onPick={pickDate} />
+          </View>
+        ) : null}
         {mode === 'create' ? (
           <View style={StyleSheet.absoluteFill}>
             <CategoryCreator kind={kind} onCreated={select} onCancel={() => setMode(createFrom)} />

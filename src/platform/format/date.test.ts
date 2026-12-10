@@ -1,5 +1,5 @@
 import { initI18n, setLanguage } from '../i18n';
-import { formatDate, formatDateFor, parseLocalDate } from './index';
+import { formatDate, formatDateFor, parseLocalDate, weekdayInitials, weekdayInitialsFor } from './index';
 
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'vi-VN' }] }));
 
@@ -39,6 +39,15 @@ describe('formatDateFor', () => {
     ['2026-12-06', 'long', 'vi', 'Chủ nhật, ngày 6 tháng 12 năm 2026'],
     ['2026-12-06', 'long', 'en', 'Sunday, December 6, 2026'],
     ['2026-01-31', 'short', 'en', 'Jan 31'],
+    ['2026-11-22', 'weekdayShort', 'vi', 'Chủ nhật 22/11'],
+    ['2026-11-21', 'weekdayShort', 'vi', 'Thứ Bảy 21/11'],
+    ['2026-11-21', 'weekdayShort', 'en', 'Sat, Nov 21'],
+    ['2026-12-07', 'weekdayShort', 'en', 'Mon, Dec 7'],
+    ['2026-11-01', 'monthYear', 'vi', 'Tháng 11, 2026'],
+    ['2026-11-30', 'monthYear', 'en', 'November 2026'],
+    ['2027-01-15', 'monthYear', 'vi', 'Tháng 1, 2027'],
+    ['2027-01-05', 'day', 'vi', '5'],
+    ['2027-01-25', 'day', 'en', '25'],
   ] as const)('%s %s %s → %s', (iso, variant, language, expected) => {
     expect(formatDateFor(iso, variant, language)).toBe(expected);
   });
@@ -54,6 +63,15 @@ describe('formatDateFor', () => {
     } finally {
       process.env.TZ = original;
     }
+  });
+});
+
+describe('weekdayInitials', () => {
+  it('lists the grid header Monday first', () => {
+    expect(weekdayInitialsFor('vi')).toEqual(['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']);
+    expect(weekdayInitialsFor('en')).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+    initI18n('en');
+    expect(weekdayInitials()).toEqual(weekdayInitialsFor('en'));
   });
 });
 

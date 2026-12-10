@@ -51,3 +51,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-5-log-entry.md`
   summary: Entry-sheet amount changes, the inline error and the "Đã lưu" toast rely on Android live regions; VoiceOver on iOS may announce none of them.
   evidence: maybe-false, medium if true. Needs an iOS device or simulator run with VoiceOver (iOS captures are already deferred).
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-6-sticky-date.md`
+  summary: Install the Maestro CLI and run `.maestro/sticky-date.yaml` (and `.maestro/log-entry.yaml`, which has never run either), in a CI emulator job or locally from WSL against the Windows emulator.
+  evidence: Neither the CLI nor an emulator runner exists in CI; setting one up is tooling outside Story 1.6. The sticky-date flow needs an install set up at least one day earlier (days before the cash wallet's start date are disabled), so a CI job must seed such a state or change the clock.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-6-sticky-date.md`
+  summary: Clamp the sticky date (and the inline picker's opening month) to the default wallet's start date when the default wallet or its start date changes.
+  evidence: maybe-false, medium if true. Unreachable while there is one wallet with a fixed start date; settle it in Epic 3 by switching the default wallet to one that starts after the sticky date, then opening the entry sheet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-6-sticky-date.md`
+  summary: The Home date-banner relies on an Android live region; VoiceOver on iOS may not announce it when it appears.
+  evidence: maybe-false, medium if true. Needs an iOS run with VoiceOver, alongside the other deferred iOS checks.

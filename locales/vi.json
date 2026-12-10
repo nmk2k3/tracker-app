@@ -35,7 +35,10 @@
     "format": {
       "date": {
         "short": "{{day}}/{{month}}",
-        "long": "{{weekday}}, ngày {{day}} tháng {{month}} năm {{year}}"
+        "long": "{{weekday}}, ngày {{day}} tháng {{month}} năm {{year}}",
+        "weekdayShort": "{{weekday}} {{day}}/{{month}}",
+        "monthYear": "Tháng {{month}}, {{year}}",
+        "day": "{{day}}"
       },
       "month": {
         "short": {
@@ -75,6 +78,24 @@
         "4": "Thứ Năm",
         "5": "Thứ Sáu",
         "6": "Thứ Bảy"
+      },
+      "weekdayShort": {
+        "0": "CN",
+        "1": "T2",
+        "2": "T3",
+        "3": "T4",
+        "4": "T5",
+        "5": "T6",
+        "6": "T7"
+      },
+      "weekdayInitial": {
+        "0": "CN",
+        "1": "T2",
+        "2": "T3",
+        "3": "T4",
+        "4": "T5",
+        "5": "T6",
+        "6": "T7"
       }
     }
   },
@@ -127,7 +148,9 @@
     "home": {
       "empty": "Ghi khoản đầu tiên",
       "emptyLine": "Trang này còn trống.",
-      "add": "Ghi khoản mới"
+      "add": "Ghi khoản mới",
+      "dateBanner": "Đang ghi cho {{date}}",
+      "backToToday": "Về hôm nay"
     },
     "amountInvalid": "Số tiền này chưa hợp lệ.",
     "noteTooLong": "Ghi chú dài tối đa 100 ký tự.",
@@ -169,7 +192,18 @@
       "newIncomeCategory": "Danh mục thu mới",
       "save": "Lưu",
       "saved": "Đã lưu",
-      "side": "Loại khoản"
+      "side": "Loại khoản",
+      "date": {
+        "label": "Ngày",
+        "today": "Hôm nay",
+        "yesterday": "Hôm qua",
+        "dayBefore": "Hôm kia",
+        "calendar": "Lịch",
+        "chipSpoken": "{{label}}, {{date}}",
+        "calendarHint": "Chọn ngày khác",
+        "previousMonth": "Tháng trước",
+        "nextMonth": "Tháng sau"
+      }
     },
     "icon": {
       "fork-knife": "Ăn uống",
