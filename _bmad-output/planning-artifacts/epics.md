@@ -354,7 +354,7 @@ So that logging a purchase takes three taps.
 **Then** they cover exponent 0 (VND) and 2 (USD), decimal separator, backspace, leading zeros, the fraction cap and the 12-digit limit, and `parseMoney` never reads a display string (TEA P0-003, P0-004)
 
 **Given** `logEntry`
-**When** it is called with a future date, a date before the wallet's start date, an archived wallet, an amount ≤ 0 or above `MAX_AMOUNT_MINOR`, or a note over `NOTE_MAX_CHARS`
+**When** it is called with a future date, an archived wallet, an amount ≤ 0 or above `MAX_AMOUNT_MINOR`, or a note over `NOTE_MAX_CHARS`
 **Then** each returns `{ok:false}` with its own namespaced code and writes nothing (TEA P0-006, P3-002)
 **And** when a repository write fails inside the transaction, neither `entry` nor `fin_entry` is persisted (AD-16, TEA P0-005)
 
@@ -644,11 +644,11 @@ So that Trabit matches where my money actually is.
 
 **Given** an entry dated before its wallet's start date
 **When** it is saved
-**Then** it is rejected with `finance.walletBeforeStart` shown inline (AD-6)
+**Then** it is accepted and counts in spending figures but not in that wallet's balance, which the opening balance already covers (AD-6)
 
 **Given** any wallet
 **When** its balance is computed
-**Then** it equals opening balance + its income − its expenses, and the Ví total equals Money left on Home
+**Then** it equals opening balance + its income − its expenses dated on or after its start date, and the Ví total equals Money left on Home
 
 ### Story 3.2: Wallet detail and editing a wallet
 
@@ -664,8 +664,7 @@ So that I can check one account against my bank app.
 
 **Given** Wallet detail
 **When** the user edits name, type, opening balance or start date
-**Then** the balance is recomputed and history is untouched
-**And** a start date later than the wallet's earliest live entry is rejected with `finance.startAfterEntries` (AD-6)
+**Then** the balance is recomputed and history is untouched; a later start date only moves which rows the balance counts (AD-6)
 
 **Given** the seeded `cash` wallet
 **When** the user has not renamed it

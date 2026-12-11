@@ -26,11 +26,11 @@ context:
 - AD-7: only `core/domain/calendar` computes today, day offsets and weeks (Monday first); no `toISOString()` for a date. `setTimeZone` takes a UTC-offset function (minutes east of UTC at an instant); the default is the device's.
 - `onDayChange(listener) → unsubscribe` fires when `checkDayChange()` sees a new `today()`. A midnight timer runs while there are listeners. A core/app hook calls `checkDayChange()` when AppState turns `active`; the root layout mounts it.
 - Store writers: chip or picker selection in create mode, "Về hôm nay", and the reset. Written on selection, not on save. Initial value = `today()` (cold start); it resets on `onDayChange`. Never persisted.
-- Selectable days are from the default wallet's `startDate` through today. Earlier and future days are disabled in the chips and the picker, because `logEntry` rejects them (`walletBeforeStart`, `dateInFuture`).
+- Any past day is selectable, before a wallet's start date too (AD-6, changed 2026-12-10); only future days are disabled, because `logEntry` rejects them (`dateInFuture`).
 - No resize: the date row is a fixed row. The picker replaces the chips + numpad block at its held height (`away()` layering, like the creator); it scrolls if taller.
 - DESIGN.md: date-chip selected = ink-primary fill + surface-base text. The four chips share the row equally (edge to edge, fixed widths). "Lịch" shows the picked date (`formatDate` short) when it is not one of the first three. Picker: 7 columns, 36px cells inside 48dp hits, selected in ink fill, disabled in ink-disabled.
-- Banner copy "Đang ghi cho Thứ Bảy 22/11 · Về hôm nay" through a new `platform/format` date variant. Every string in vi + en.
-- Required testIDs: `entry.date.{today,yesterday,dayBefore,calendar}`, `entry.datePicker`, `entry.datePicker.day.<YYYY-MM-DD>`, `home.dateBanner`, `home.dateBanner.reset`.
+- Home shows the sticky date in a day switcher under the title (replaces the UX-DR12 banner, 2026-12-10), formatted through `platform/format`. Every string in vi + en.
+- Required testIDs: `entry.date.{today,yesterday,dayBefore,calendar}`, `entry.datePicker`, `entry.datePicker.day.<YYYY-MM-DD>`, `home.day.pill`, `home.day.prev`, `home.day.next`, `home.day.open`, `home.day.today`.
 - Visual work goes through Impeccable within DESIGN.md and the user's taste (friendly, no slabs, no big cards, no reflow).
 
 **Never:** edit mode (1.8; nothing reads the store there), day-cell or Day detail writers (Epic 2), transfer sheet (Epic 3), Home figures (1.7), new runtime dependencies, persistence of the sticky date, and changing the wallet start-date rule.
@@ -45,7 +45,7 @@ context:
 | Batch backfill | pick Hôm qua once, save 5 | 5 entries dated yesterday; the store was written once | N/A |
 | Midnight while open | clock moves past midnight, timer fires | store resets to the new today; banner hides | N/A |
 | Foreground on a new day | AppState → active, new day | `onDayChange` fires once | none on the same day |
-| Before wallet start | start = today | Hôm qua, Hôm kia and earlier days disabled | command still rejects |
+| Before wallet start | start = today | every past day selectable; the entry saves | none (AD-6) |
 | Future | tomorrow in the picker | disabled; next-month arrow disabled in the current month | command rejects `finance.dateInFuture` |
 
 </frozen-after-approval>
@@ -106,7 +106,26 @@ Maestro: the CLI is not installed and CI has no emulator runner, and the 1.5 flo
   - The banner decides one line or two from widths measured off screen. When it stacks, it drops the "·" so it never dangles.
   - The banner text has a vertical inset, so a wrapped first line no longer touches the strip's top edge.
 
+- 2026-12-11, day switcher motion (Impeccable, reviewed by `impeccable-finish-reviewer` and four rounds of `impeccable-motion-reviewer`, final verdict "ship"):
+  - The middle of the pill is a clipped swiper strip of three days (before, this, after). It follows the finger 1:1, with a 0.15× rubber band towards the future at today. It slides a whole slot (220 ms, ease-out cubic, native driver) and then writes the day.
+  - Each day gets a fresh strip position (`useMemo` on the date, content keyed by day), so the new day mounts centred in the same render that changes it.
+  - Arrows and the touch surface stay mounted. The pan responder is created once and reads the latest handlers, so a gesture spanning a re-render keeps its own `dx`.
+  - A tap or release during a slide (until the new day is drawn) queues one step.
+  - The store's `landing` field drives the fill, "↺ Hôm nay" and the › arrow at the start of each slide.
+  - Under Reduce Motion, every change happens in place.
+  - The emulator was cold-booted mid-review (overloaded, per the capture memory).
+  - Captures: `.impeccable/review/s16b-*` (git-ignored).
+
 ## Spec Change Log
+
+- 2026-12-10, user direction after review (the human renegotiated the frozen intent; its bullets above are updated to match):
+  - "Lịch" must allow any day. Past days before the wallet's start date are now allowed. AD-6 in the spine is updated: `opening_balance` is the balance at the start of `start_date`, so earlier rows count in spending figures but never in the balance. `finance.walletBeforeStart` and the `startAfterEntries` rule are gone, and epics 1.5, 3.1 and 3.2 are updated to match. Future days stay disabled (AD-7); the user can still ask for them.
+  - The Home "Đang ghi cho … · Về hôm nay" banner is replaced by a day switcher under the title:
+    - One full-width 48dp pill, "‹ | Hôm nay  Thứ Năm 10/12 | ›". Swipe or tap the arrows to change day; tap the day to open a form-sheet month picker (`app/day-picker.tsx`).
+    - Away from today the pill takes the empty-day highlighter fill, and a "↺ Hôm nay" pill appears at the end of the title row. Its slot is always reserved, so nothing moves.
+    - The writers in AD-7 now include the day switcher.
+  - The entry sheet has a hairline between the date chips and the categories, so "when" and "what" read as two groups.
+  - KEEP: the four-chip date row that never reflows; the inline picker held at the block's height; the store, its writers and resets; every review fix above.
 
 ## Review Triage Log
 

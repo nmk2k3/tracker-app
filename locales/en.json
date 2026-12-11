@@ -35,6 +35,7 @@
     "format": {
       "date": {
         "short": "{{monthShort}} {{day}}",
+        "shortYear": "{{monthShort}} {{day}}, {{year}}",
         "long": "{{weekday}}, {{monthLong}} {{day}}, {{year}}",
         "weekdayShort": "{{weekdayShort}}, {{monthShort}} {{day}}",
         "monthYear": "{{monthLong}} {{year}}",
@@ -149,8 +150,14 @@
       "empty": "Log your first entry",
       "emptyLine": "This page is still blank.",
       "add": "New entry",
-      "dateBanner": "Logging for {{date}}",
-      "backToToday": "Back to today"
+      "backToToday": "Back to today",
+      "day": {
+        "spoken": "Logging for {{day}}, {{date}}",
+        "open": "Pick another day on the calendar",
+        "previous": "Previous day",
+        "next": "Next day",
+        "pickTitle": "Which day are you logging?"
+      }
     },
     "amountInvalid": "That amount isn't valid.",
     "noteTooLong": "Notes can be up to 100 characters.",
@@ -158,7 +165,6 @@
     "dateInFuture": "Pick today or an earlier day.",
     "walletNotFound": "That wallet isn't there anymore.",
     "walletArchived": "That wallet is put away. Reopen it to log here.",
-    "walletBeforeStart": "That day is before the wallet starts.",
     "categoryNotFound": "That category isn't there anymore.",
     "categoryNameRequired": "Give the category a name.",
     "categoryNameTooLong": "Names can be up to 30 characters.",

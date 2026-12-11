@@ -20,7 +20,7 @@ export type NewEntryInput = {
 export type NewEntryContext = {
   today: string;
   /** The live wallet with the requested id, or null when there is none. */
-  wallet: Pick<Wallet, 'archivedAt' | 'deletedAt' | 'startDate'> | null;
+  wallet: Pick<Wallet, 'archivedAt' | 'deletedAt'> | null;
   /** The live category with the requested id (or `other`), or null when there is none. */
   category: Pick<Category, 'archivedAt' | 'deletedAt'> | null;
 };
@@ -54,7 +54,6 @@ export function validateNewEntry(input: NewEntryInput, context: NewEntryContext)
   const { wallet, category } = context;
   if (wallet === null || wallet.deletedAt !== null) return FINANCE_ERRORS.walletNotFound;
   if (wallet.archivedAt !== null) return FINANCE_ERRORS.walletArchived;
-  if (input.occurredOn < wallet.startDate) return FINANCE_ERRORS.walletBeforeStart;
   if (category === null || !isCategoryActive(category)) return FINANCE_ERRORS.categoryNotFound;
   return null;
 }

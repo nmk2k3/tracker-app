@@ -2,8 +2,8 @@
 // pills sharing one fixed row edge to edge, so nothing reflows when the selection or a
 // label changes. The selected chip fills with ink and paper text. "Lịch" opens the inline
 // picker; once a day other than the first three is picked, it shows that day (`formatDate`
-// short) and stays selected. Days the entry command would reject (before the wallet's
-// start date, or after today) are disabled, not left to fail on save.
+// short) and stays selected. The three quick days are never in the future, so every chip
+// is always available (AD-6: backfill before a wallet's start date is allowed).
 // Labels never wrap or truncate: when the longest one does not fit its chip (large text,
 // English on a narrow phone), every label shrinks by the same factor, measured off screen,
 // so the four chips keep one type size and picking a day never changes the others. With a
@@ -58,11 +58,6 @@ const QUICK = [
   { key: 'dayBefore', offset: -2 },
 ] as const;
 
-/** Whether a day can take a new entry: from the wallet's start date through today. */
-export function isSelectableDay(date: string, minDate: string, today: string): boolean {
-  return date >= minDate && date <= today;
-}
-
 /** The day each quick chip stands for, given today. */
 export function quickDays(today: string): { key: (typeof QUICK)[number]['key']; date: string }[] {
   return QUICK.map(({ key, offset }) => ({ key, date: addDays(today, offset) }));
@@ -70,14 +65,12 @@ export function quickDays(today: string): { key: (typeof QUICK)[number]['key']; 
 
 function ChipFace({
   selected,
-  disabled,
   open = false,
   minHeight,
   testID,
   children,
 }: {
   selected: boolean;
-  disabled: boolean;
   /** "Lịch" while its picker is open: an ink outline at the same width, so nothing moves. */
   open?: boolean;
   minHeight: number;
@@ -98,7 +91,7 @@ function ChipFace({
         borderRadius: radius.full,
         borderWidth: 1,
         borderColor: selected || open ? colors.inkPrimary : colors.borderHairline,
-        backgroundColor: selected ? colors.inkPrimary : disabled ? 'transparent' : colors.surfaceRaised,
+        backgroundColor: selected ? colors.inkPrimary : colors.surfaceRaised,
       }}
       testID={testID}
     >
@@ -110,7 +103,6 @@ function ChipFace({
 export function DateChips({
   date,
   today,
-  minDate,
   pickerOpen,
   onSelect,
   onToggleCalendar,
@@ -118,8 +110,6 @@ export function DateChips({
   /** The sticky date. */
   date: string;
   today: string;
-  /** The default wallet's start date: no earlier day is selectable. */
-  minDate: string;
   pickerOpen: boolean;
   onSelect: (date: string) => void;
   onToggleCalendar: () => void;
@@ -148,12 +138,11 @@ export function DateChips({
   const { scale } = fit;
   // Two lines of the label at the default size, plus the chip's breathing room.
   const chipHeight = fit.lines === 2 ? 2 * typography.label.lineHeight + 8 : DATE_CHIP_HEIGHT;
-  const ink = (selected: boolean, disabled: boolean) =>
-    selected ? colors.surfaceBase : disabled ? colors.inkDisabled : colors.inkPrimary;
-  const labelStyle = (selected: boolean, disabled: boolean) => [
+  const ink = (selected: boolean) => (selected ? colors.surfaceBase : colors.inkPrimary);
+  const labelStyle = (selected: boolean) => [
     typography.label,
     scale < 1 ? { fontSize: typography.label.fontSize * scale, lineHeight: typography.label.lineHeight * scale } : null,
-    { color: ink(selected, disabled), flexShrink: 1 },
+    { color: ink(selected), flexShrink: 1 },
   ];
 
   return (
@@ -185,7 +174,6 @@ export function DateChips({
       </View>
       {quick.map(({ key, date: day }, index) => {
         const selected = day === date;
-        const disabled = !isSelectableDay(day, minDate, today);
         const label = quickLabels[index];
         return (
           <TapTarget
@@ -193,14 +181,13 @@ export function DateChips({
             accessibilityRole="radio"
             accessibilityLabel={t('finance.entry.date.chipSpoken', { label, date: formatDate(day, 'weekdayShort') })}
             accessibilityState={{ checked: selected }}
-            disabled={disabled}
             onPress={() => onSelect(day)}
             onLayout={index === 0 ? (event) => setChipWidth(event.nativeEvent.layout.width) : undefined}
             style={{ flex: 1, flexBasis: 0, alignItems: 'stretch' }}
             testID={`entry.date.${key}`}
           >
-            <ChipFace selected={selected} disabled={disabled} minHeight={chipHeight} testID={`entry.date.${key}.chip`}>
-              <Text numberOfLines={fit.lines} style={labelStyle(selected, disabled)}>
+            <ChipFace selected={selected} minHeight={chipHeight} testID={`entry.date.${key}.chip`}>
+              <Text numberOfLines={fit.lines} style={labelStyle(selected)}>
                 {label}
               </Text>
             </ChipFace>
@@ -223,16 +210,10 @@ export function DateChips({
         style={{ flex: 1, flexBasis: 0, alignItems: 'stretch' }}
         testID="entry.date.calendar"
       >
-        <ChipFace
-          selected={custom}
-          disabled={false}
-          open={pickerOpen}
-          minHeight={chipHeight}
-          testID="entry.date.calendar.chip"
-        >
+        <ChipFace selected={custom} open={pickerOpen} minHeight={chipHeight} testID="entry.date.calendar.chip">
           {/* Open, the glyph turns to a caret up, as "Thêm" does to "Thu gọn": tapping again closes. */}
-          <Icon name={pickerOpen ? 'caret-up' : 'calendar-blank'} color={ink(custom, false)} size={CALENDAR_ICON} />
-          <Text numberOfLines={fit.lines} style={labelStyle(custom, false)} testID="entry.date.calendar.label">
+          <Icon name={pickerOpen ? 'caret-up' : 'calendar-blank'} color={ink(custom)} size={CALENDAR_ICON} />
+          <Text numberOfLines={fit.lines} style={labelStyle(custom)} testID="entry.date.calendar.label">
             {calendarLabel}
           </Text>
         </ChipFace>

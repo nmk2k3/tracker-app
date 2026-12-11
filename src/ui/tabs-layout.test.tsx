@@ -16,10 +16,13 @@ import { initI18n, setLanguage } from '../platform/i18n';
 import { completeSetup } from '../trackers/finance/app/complete-setup';
 import { seedFinance } from '../trackers/finance/app/ensure-seeded';
 import { logEntry } from '../trackers/finance/app/log-entry';
+import { dayParts, followed, swipeTarget } from '../trackers/finance/ui/day-switcher';
 import { useStickyDate } from '../trackers/finance/ui/sticky-date';
 import { ROUND_BUTTON_SIZE } from './buttons';
 import { colors, ThemeProvider } from './theme';
 
+// The day switcher changes days without its slide, so the tests need no animation frames.
+jest.mock('./use-reduce-motion', () => ({ useReduceMotion: () => true }));
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'vi-VN' }] }));
 jest.mock('expo-sqlite', () => jest.requireActual('../platform/db/expo-sqlite-mock'));
 const mockPush = jest.fn();
@@ -197,13 +200,14 @@ describe('Home', () => {
   });
 });
 
-describe('Home date-banner (CAP-2)', () => {
+describe('Home day switcher (CAP-2)', () => {
   let db: NodeDatabase;
 
   beforeEach(() => {
     db = createTestDatabase();
     setClock(() => new Date(2026, 11, 6, 9, 0));
     checkDayChange();
+    setLanguage('vi');
     useStickyDate.getState().resetToToday();
     seedFinance();
     const setup = completeSetup({
@@ -228,69 +232,131 @@ describe('Home date-banner (CAP-2)', () => {
   };
   const select = (date: string) => act(async () => useStickyDate.getState().select(date));
 
-  it('is hidden while the sticky date is today', async () => {
+  const pill = () => StyleSheet.flatten(screen.getByTestId('home.day.pill').props.style);
+  const resetShown = () =>
+    StyleSheet.flatten(screen.getByTestId('home.day.resetSlot', { includeHiddenElements: true }).props.style)
+      .opacity === 1;
+  const disabled = (testID: string) => screen.getByTestId(testID).props.accessibilityState?.disabled === true;
+
+  it('shows today under the title on the plain pill, with the reset hidden and the day after out of reach', async () => {
     await renderHome();
-    expect(screen.queryByTestId('home.dateBanner')).toBeNull();
+    expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Hôm nay');
+    expect(screen.getByTestId('home.day.secondary')).toHaveTextContent('Chủ nhật 6/12');
+    expect(screen.getByTestId('home.day.open').props.accessibilityLabel).toBe('Đang ghi cho Hôm nay, Chủ nhật 6/12');
+    expect(pill()).toMatchObject({ height: 48, backgroundColor: colors.light.surfaceRaised });
+    expect(resetShown()).toBe(false);
+    expect(screen.getByTestId('home.day.resetSlot', { includeHiddenElements: true }).props.pointerEvents).toBe('none');
+    expect(disabled('home.day.next')).toBe(true);
+    expect(disabled('home.day.prev')).toBe(false);
   });
 
-  it('shows the day new entries go to under the title, with "Về hôm nay"', async () => {
+  it('the arrows step a day at a time and write the sticky date; away from today it highlights and offers the reset', async () => {
     await renderHome();
-    await select('2026-12-05');
-    expect(screen.getByTestId('home.dateBanner.text')).toHaveTextContent('Đang ghi cho Thứ Bảy 5/12');
-    expect(screen.getByTestId('home.dateBanner.reset')).toHaveTextContent('Về hôm nay');
-    expect(screen.getByTestId('home.dateBanner.reset').props.accessibilityRole).toBe('button');
-    expect(StyleSheet.flatten(screen.getByTestId('home.dateBanner.reset').props.style)).toMatchObject({
-      minHeight: 48,
-    });
-    expect(StyleSheet.flatten(screen.getByTestId('home.dateBanner').props.style)).toMatchObject({
-      backgroundColor: colors.light.emptyDayFill,
-      marginHorizontal: -16,
-    });
+    await act(async () => fireEvent.press(screen.getByTestId('home.day.prev')));
+    expect(useStickyDate.getState().date).toBe('2026-12-05');
+    expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Hôm qua');
+    expect(pill()).toMatchObject({ backgroundColor: colors.light.emptyDayFill });
+    expect(resetShown()).toBe(true);
+    await act(async () => fireEvent.press(screen.getByTestId('home.day.prev')));
+    await act(async () => fireEvent.press(screen.getByTestId('home.day.prev')));
+    // Past the three relative days: the weekday, then the date.
+    expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Thứ Năm');
+    expect(screen.getByTestId('home.day.secondary')).toHaveTextContent('3/12');
+    await act(async () => fireEvent.press(screen.getByTestId('home.day.next')));
+    expect(useStickyDate.getState().date).toBe('2026-12-04');
     await act(async () => setLanguage('en'));
-    expect(screen.getByTestId('home.dateBanner.text')).toHaveTextContent('Logging for Sat, Dec 5');
-    expect(screen.getByTestId('home.dateBanner.reset')).toHaveTextContent('Back to today');
+    expect(screen.getByTestId('home.day.primary')).toHaveTextContent('2 days ago');
   });
 
-  it('puts "Về hôm nay" under the text, without the "·", when one line does not fit', async () => {
+  it('the strip holds the day before beside today, and no day after it; a past day has both', async () => {
     await renderHome();
-    await select('2026-12-05');
-    expect(screen.getByTestId('home.dateBanner.row')).toBeTruthy();
-    expect(screen.getByTestId('home.dateBanner.separator')).toBeTruthy();
-    const layout = (testID: string, width: number) =>
-      fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { width, height: 20 } } });
-    await act(async () => {
-      for (const index of [0, 1, 2]) {
-        fireEvent(screen.getByTestId(`home.dateBanner.measure.${index}`, { includeHiddenElements: true }), 'layout', {
-          nativeEvent: { layout: { width: 150, height: 20 } },
-        });
-      }
-    });
-    // Three labels of 150 and 24 of padding: 474 fits 500, not 360.
-    await act(async () => layout('home.dateBanner.row', 500));
-    expect(screen.getByTestId('home.dateBanner.row')).toBeTruthy();
-    await act(async () => layout('home.dateBanner.row', 360));
-    expect(screen.getByTestId('home.dateBanner.stack')).toBeTruthy();
-    expect(screen.queryByTestId('home.dateBanner.separator')).toBeNull();
-    expect(screen.getByTestId('home.dateBanner.reset')).toBeTruthy();
+    const shown = () =>
+      screen
+        .getAllByText(/./, { includeHiddenElements: true })
+        .map((node) => node.props.children)
+        .flat()
+        .join(' ');
+    expect(shown()).toContain('Thứ Bảy 5/12');
+    expect(shown()).not.toContain('7/12');
+    await select('2026-12-04');
+    expect(shown()).toContain('3/12');
+    expect(shown()).toContain('Thứ Bảy 5/12');
   });
 
-  it('"Về hôm nay" hides it and puts the sticky date back on today', async () => {
+  it('the reset button puts the sticky date back on today', async () => {
     await renderHome();
     await select('2026-11-28');
-    await act(async () => fireEvent.press(screen.getByTestId('home.dateBanner.reset')));
-    expect(screen.queryByTestId('home.dateBanner')).toBeNull();
+    await act(async () => fireEvent.press(screen.getByTestId('home.day.today')));
     expect(useStickyDate.getState().date).toBe('2026-12-06');
+    expect(resetShown()).toBe(false);
   });
 
-  it('hides at midnight, when the day change resets the sticky date', async () => {
+  it('tapping the day opens the month picker sheet', async () => {
+    await renderHome();
+    await act(async () => fireEvent(screen.getByTestId('home.day.open'), 'accessibilityTap'));
+    expect(mockPush).toHaveBeenCalledWith('/day-picker');
+  });
+
+  it('a day in another year shows its year', async () => {
+    await renderHome();
+    await select('2025-12-31');
+    expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Thứ Tư');
+    expect(screen.getByTestId('home.day.secondary')).toHaveTextContent('31/12/2025');
+  });
+
+  it('goes back to today at midnight, when the day change resets the sticky date', async () => {
     await renderHome();
     await select('2026-12-05');
-    expect(screen.getByTestId('home.dateBanner')).toBeTruthy();
+    expect(resetShown()).toBe(true);
     setClock(() => new Date(2026, 11, 7, 0, 0, 1));
     await act(async () => {
       checkDayChange();
     });
     expect(useStickyDate.getState().date).toBe('2026-12-07');
-    expect(screen.queryByTestId('home.dateBanner')).toBeNull();
+    expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Hôm nay');
+    expect(resetShown()).toBe(false);
+  });
+});
+
+describe('swipeTarget', () => {
+  it('a drag right goes a day back, a drag left a day forward, never past today', () => {
+    expect(swipeTarget('2026-12-06', '2026-12-06', 60, 0)).toBe('2026-12-05');
+    expect(swipeTarget('2026-12-01', '2026-12-06', -60, 0)).toBe('2026-12-02');
+    expect(swipeTarget('2026-12-06', '2026-12-06', -60, 0)).toBeNull();
+  });
+
+  it('a short slow drag does nothing; a fast flick counts', () => {
+    expect(swipeTarget('2026-12-04', '2026-12-06', 20, 0.1)).toBeNull();
+    expect(swipeTarget('2026-12-04', '2026-12-06', 20, 0.8)).toBe('2026-12-03');
+    expect(swipeTarget('2026-12-04', '2026-12-06', 0, 0)).toBeNull();
+  });
+
+  it('crosses a month and a year', () => {
+    expect(swipeTarget('2026-01-01', '2026-12-06', 60, 0)).toBe('2025-12-31');
+  });
+});
+
+describe('followed', () => {
+  it('tracks the finger, with only a 0.15× rubber band towards the future at today', () => {
+    expect(followed(40, false)).toBe(40);
+    expect(followed(-40, false)).toBe(-40);
+    expect(followed(40, true)).toBe(40);
+    expect(followed(-40, true)).toBe(-6);
+  });
+});
+
+describe('dayParts', () => {
+  it('names the last three days, then the weekday with the date, adding the year when it differs', () => {
+    expect(dayParts('2026-12-06', '2026-12-06')).toEqual({
+      primary: { key: 'finance.entry.date.today' },
+      secondary: 'weekdayShort',
+    });
+    expect(dayParts('2026-12-04', '2026-12-06').primary).toEqual({ key: 'finance.entry.date.dayBefore' });
+    expect(dayParts('2026-12-03', '2026-12-06')).toEqual({ primary: { weekday: 4 }, secondary: 'short' });
+    expect(dayParts('2025-12-31', '2026-01-01')).toEqual({
+      primary: { key: 'finance.entry.date.yesterday' },
+      secondary: 'weekdayShort',
+    });
+    expect(dayParts('2025-12-29', '2026-01-01')).toEqual({ primary: { weekday: 1 }, secondary: 'shortYear' });
   });
 });

@@ -22,7 +22,7 @@ Run through this list for every new or changed string in `vi.json` and `en.json`
 ## Keys
 
 - [ ] The key is namespaced by its owning module: `core.*`, `finance.*` or `survey.*`.
-- [ ] Error codes returned by commands reuse the same namespace (`finance.walletBeforeStart`).
+- [ ] Error codes returned by commands reuse the same namespace (`finance.dateInFuture`).
 - [ ] Code calls `t('…')` with a literal key wherever possible, so `src/platform/i18n/keys.test.ts` can check it exists.
 - [ ] Plurals use `_one` and `_other` suffixes in **both** files, even though Vietnamese has one plural form, because i18next falls back to one/other rules when Hermes lacks `Intl.PluralRules`.
 - [ ] Interpolated values use `{{name}}` placeholders. Never build sentences by concatenating translated fragments.

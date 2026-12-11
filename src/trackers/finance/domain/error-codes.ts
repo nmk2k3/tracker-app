@@ -12,7 +12,6 @@ export const FINANCE_ERRORS = {
   dateInFuture: 'finance.dateInFuture',
   walletNotFound: 'finance.walletNotFound',
   walletArchived: 'finance.walletArchived',
-  walletBeforeStart: 'finance.walletBeforeStart',
   categoryNotFound: 'finance.categoryNotFound',
   categoryNameRequired: 'finance.categoryNameRequired',
   categoryNameTooLong: 'finance.categoryNameTooLong',

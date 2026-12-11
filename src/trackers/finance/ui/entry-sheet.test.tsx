@@ -24,7 +24,7 @@ import { seedFinance } from '../app/ensure-seeded';
 import { visibleCategories, visibleSlots } from './category-chips';
 import { iconOrder } from './category-creator';
 import { EntrySheet } from './entry-sheet';
-import { chipLabelFit, isSelectableDay, quickDays, sharedLabelScale } from './date-chips';
+import { chipLabelFit, quickDays, sharedLabelScale } from './date-chips';
 import { KEY_HEIGHT } from './numpad';
 import { useStickyDate } from './sticky-date';
 
@@ -765,35 +765,32 @@ describe('entry sheet date chips (CAP-2)', () => {
     expect(useStickyDate.getState().date).toBe(YESTERDAY);
   });
 
-  it('days before the wallet start are disabled in the chips and the picker; earlier months are out of reach', async () => {
+  it('every past day is open, before the wallet start too, and a save there is accepted (AD-6)', async () => {
     db.$client.prepare('UPDATE fin_wallet SET start_date = ?').run(TODAY);
     await renderSheet();
-    expect(disabled('entry.date.today')).toBe(false);
-    expect(disabled('entry.date.yesterday')).toBe(true);
-    expect(disabled('entry.date.dayBefore')).toBe(true);
-    expect(flat('entry.date.yesterday.chip')).toMatchObject({ backgroundColor: 'transparent' });
-    await press('entry.date.yesterday');
-    expect(dateChecked('today')).toBe(true);
+    expect(disabled('entry.date.yesterday')).toBe(false);
+    expect(disabled('entry.date.dayBefore')).toBe(false);
     await press('entry.date.calendar');
-    expect(disabled('entry.datePicker.day.2026-12-05')).toBe(true);
-    expect(disabled('entry.datePicker.prev')).toBe(true);
+    expect(disabled('entry.datePicker.prev')).toBe(false);
+    expect(disabled('entry.datePicker.day.2026-12-01')).toBe(false);
+    await press('entry.datePicker.day.2026-12-01');
+    await press('entry.numpad.5');
+    await press('entry.save');
+    const row = db.$client.prepare('SELECT occurred_on FROM entry').get() as { occurred_on: string };
+    expect(row.occurred_on).toBe('2026-12-01');
   });
 
-  it('the arrows walk back to the wallet start month and forward to this month', async () => {
-    db.$client.prepare('UPDATE fin_wallet SET start_date = ?').run('2026-10-15');
+  it('the arrows walk back into earlier years and forward only to this month', async () => {
     await renderSheet();
     await press('entry.date.calendar');
-    await press('entry.datePicker.prev');
-    expect(screen.getByTestId('entry.datePicker.month')).toHaveTextContent('Tháng 11, 2026');
-    await press('entry.datePicker.prev');
-    expect(screen.getByTestId('entry.datePicker.month')).toHaveTextContent('Tháng 10, 2026');
-    expect(disabled('entry.datePicker.prev')).toBe(true);
-    expect(disabled('entry.datePicker.day.2026-10-14')).toBe(true);
-    expect(disabled('entry.datePicker.day.2026-10-15')).toBe(false);
+    expect(disabled('entry.datePicker.next')).toBe(true);
+    for (let i = 0; i < 12; i += 1) await press('entry.datePicker.prev');
+    expect(screen.getByTestId('entry.datePicker.month')).toHaveTextContent('Tháng 12, 2025');
+    expect(disabled('entry.datePicker.prev')).toBe(false);
     await press('entry.datePicker.next');
-    await press('entry.datePicker.day.2026-11-22');
-    expect(calendarLabel()).toBe('22/11');
-    expect(useStickyDate.getState().date).toBe('2026-11-22');
+    await press('entry.datePicker.day.2026-01-22');
+    expect(calendarLabel()).toBe('22/1');
+    expect(useStickyDate.getState().date).toBe('2026-01-22');
   });
 
   it('switching sides keeps the date; a chip tap writes it at once', async () => {
@@ -852,20 +849,13 @@ describe('chipLabelFit', () => {
   });
 });
 
-describe('quickDays and isSelectableDay', () => {
+describe('quickDays', () => {
   it('names today, yesterday and the day before, across a month', () => {
     expect(quickDays('2026-03-01')).toEqual([
       { key: 'today', date: '2026-03-01' },
       { key: 'yesterday', date: '2026-02-28' },
       { key: 'dayBefore', date: '2026-02-27' },
     ]);
-  });
-
-  it('allows the wallet start through today, inclusive', () => {
-    expect(isSelectableDay('2026-12-01', '2026-12-01', '2026-12-06')).toBe(true);
-    expect(isSelectableDay('2026-12-06', '2026-12-01', '2026-12-06')).toBe(true);
-    expect(isSelectableDay('2026-11-30', '2026-12-01', '2026-12-06')).toBe(false);
-    expect(isSelectableDay('2026-12-07', '2026-12-01', '2026-12-06')).toBe(false);
   });
 });
 

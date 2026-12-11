@@ -5,11 +5,11 @@ import { currentLanguage, translate } from '../i18n/i18n';
 import type { Language } from '../i18n/device-language';
 
 /**
- * `short` `1/12` · `Dec 1`; `long` with the weekday and year; `weekdayShort` the weekday
+ * `short` `1/12` · `Dec 1`; `shortYear` with the year (`1/12/2025` · `Dec 1, 2025`); `long` with the weekday and year; `weekdayShort` the weekday
  * and day without the year (`Thứ Bảy 22/11` · `Sat, Nov 22`); `monthYear` a month header
  * (`Tháng 11, 2026` · `November 2026`); `day` the day of the month alone, for a grid cell.
  */
-export type DateVariant = 'short' | 'long' | 'weekdayShort' | 'monthYear' | 'day';
+export type DateVariant = 'short' | 'shortYear' | 'long' | 'weekdayShort' | 'monthYear' | 'day';
 
 /** `weekday` is 0 = Sunday, as `Date#getUTCDay`. */
 export type DateParts = { year: number; month: number; day: number; weekday: number };

@@ -198,10 +198,13 @@ components:
     background: '{colors.surface-raised}'
     rounded: '{rounded.lg}'
     amountColor: '{colors.transfer}'
-  date-banner:
-    background: '{colors.empty-day-fill}'
+  day-switcher:
+    height: 48px
+    rounded: '{rounded.full}'
+    background: '{colors.surface-raised}'
+    backgroundAwayFromToday: '{colors.empty-day-fill}'
     typography: '{typography.label}'
-    actionColor: '{colors.accent}'
+    resetColor: '{colors.accent}'
   wallet-selector:
     typography: '{typography.label}'
   month-switcher:
@@ -361,10 +364,10 @@ Visual references: [`mockups/key-home.html`](mockups/key-home.html) (Home, light
 | **entry-row** | 56px. Category icon (24px, `{colors.ink-secondary}`) · label in `{typography.body}` (category name, or note if present) · `{typography.meta}` wallet name under it · amount right-aligned in `{typography.amount}`, `{colors.income}` with `+` or `{colors.expense}` with `−`; transfers in `{colors.transfer}` with `→` between wallet names. Hairline divider. |
 | **day-group-header** | Date in `{typography.label}`, day total (expense only) right-aligned in `{typography.meta}`. Sits between entry-row groups. |
 | **add-button** | 56px circle, `{colors.accent}`, plus glyph in `{colors.on-accent}`. Bottom-right, above the tab bar `[ASSUMPTION]`. |
-| **date-banner** | Slim full-width strip under the Home header, `{colors.empty-day-fill}` with `{typography.label}` ink text and a `{colors.accent}` text-button "Về hôm nay". |
+| **day-switcher** | Replaces the date-banner (2026-12-10). A full-width 48px pill under the Home title: "‹" · the sticky day ("Hôm nay" in 600 weight with "Thứ Năm 10/12" in ink-secondary; a weekday further back; the year when it differs) · "›". Drag it sideways or use the arrows to move a day (never past today); tap the day for the month picker in a form sheet. On today it is `{colors.surface-raised}` with a hairline; on any other day it fills with `{colors.empty-day-fill}`, and a compact "↺ Hôm nay" pill in `{colors.accent}` appears at the end of the title row, in a slot that is always reserved. |
 | **survey-card** | Home teaser card, `{colors.surface-raised}` with hairline border: one-line question in `{typography.body}`, accent text-button "Bình chọn", close `×` in `{colors.ink-secondary}`. |
 | **empty-state** | Centered on paper: one line in `{typography.body}` / `{colors.ink-secondary}`, one text-button in `{colors.accent}`. No illustration `[ASSUMPTION]`. |
-| **entry-sheet** | Bottom sheet, `{colors.surface-raised}`, `{rounded.lg}` top corners. Top to bottom: amount in `{typography.amount-display}` · date-chip row · wallet selector · category-chip grid · optional note field · numpad-key grid · save-button. |
+| **entry-sheet** | Bottom sheet, `{colors.surface-raised}`, `{rounded.lg}` top corners. Top to bottom: amount in `{typography.amount-display}` · date-chip row · a `{colors.border-hairline}` rule at the margins (separates "when" from "what") · wallet selector · category-chip grid · optional note field · numpad-key grid · save-button. |
 | **transfer-sheet** | Same shell as entry-sheet. Amount in `{typography.amount-display}` / `{colors.transfer}`; From and To wallet rows joined by a `→` glyph; date-chip row; numpad-key grid; save-button. No category grid. |
 | **date-chip** | Pill, `{typography.label}`. Unselected: hairline border, ink text. Selected: `{colors.ink-primary}` fill, `{colors.surface-base}` text. When a past date is picked from the calendar, the chip shows that date as its label. |
 | **date-picker-inline** | Month grid that expands inside the entry-sheet under the date-chip row; same 7-column layout as day-cell but with 36px cells and no amounts. Selected day in ink fill; future days `{colors.ink-disabled}`. |

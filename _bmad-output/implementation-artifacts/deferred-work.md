@@ -53,10 +53,7 @@
   evidence: maybe-false, medium if true. Needs an iOS device or simulator run with VoiceOver (iOS captures are already deferred).
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-6-sticky-date.md`
   summary: Install the Maestro CLI and run `.maestro/sticky-date.yaml` (and `.maestro/log-entry.yaml`, which has never run either), in a CI emulator job or locally from WSL against the Windows emulator.
-  evidence: Neither the CLI nor an emulator runner exists in CI; setting one up is tooling outside Story 1.6. The sticky-date flow needs an install set up at least one day earlier (days before the cash wallet's start date are disabled), so a CI job must seed such a state or change the clock.
+  evidence: Neither the CLI nor an emulator runner exists in CI; setting one up is tooling outside Story 1.6.
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-6-sticky-date.md`
-  summary: Clamp the sticky date (and the inline picker's opening month) to the default wallet's start date when the default wallet or its start date changes.
-  evidence: maybe-false, medium if true. Unreachable while there is one wallet with a fixed start date; settle it in Epic 3 by switching the default wallet to one that starts after the sticky date, then opening the entry sheet.
-- source_spec: `_bmad-output/implementation-artifacts/spec-1-6-sticky-date.md`
-  summary: The Home date-banner relies on an Android live region; VoiceOver on iOS may not announce it when it appears.
-  evidence: maybe-false, medium if true. Needs an iOS run with VoiceOver, alongside the other deferred iOS checks.
+  summary: Check that a vertical scroll starting on the Home day switcher still scrolls Home once Home scrolls (Story 1.7 feed); the switcher's middle claims every touch (`onStartShouldSetPanResponder`).
+  evidence: maybe-false, low-to-medium if true. Home does not scroll in 1.6. Settle it in 1.7 by dragging vertically from the pill; if it sticks, claim only horizontal moves (`onMoveShouldSetPanResponder`) and keep the tap through a release check.

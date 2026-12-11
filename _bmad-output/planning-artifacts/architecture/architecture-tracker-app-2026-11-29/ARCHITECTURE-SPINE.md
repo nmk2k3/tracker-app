@@ -115,18 +115,18 @@ Tracker modules never import each other. Core never imports a module. `domain/` 
 
   | Figure | Definition |
   | --- | --- |
-  | Wallet balance | `opening_balance` + income − expense + transfers in − transfers out |
+  | Wallet balance | `opening_balance` + income − expense + transfers in − transfers out, counting only rows dated on or after `start_date` |
   | Money left | the sum of all wallet balances |
   | Spent this month | the sum of `expense` entries whose `occurred_on` is in the current month |
   | Logged day | a day with at least one entry or transfer |
   | Day total | the sum of `expense` entries with that `occurred_on`, over every entry of the day; income and transfers excluded |
-  | Trackable range | from the earliest `start_date` of a non-deleted wallet to `calendar.today()`; only days inside it can be unlogged |
+  | Trackable range | from the earlier of the earliest `start_date` of a non-deleted wallet and the earliest live entry or transfer, to `calendar.today()`; only days inside it can be unlogged |
 
   - No balance column exists anywhere.
-  - `start_date` is inclusive. Commands reject entries and transfers dated earlier.
+  - `start_date` is inclusive. `opening_balance` is the wallet's balance at the start of `start_date`, so rows dated earlier are already inside it: they are accepted, count in spending figures (Spent this month, Day total, Logged day) and never in the balance. Backfill is forgiving; no command rejects a past date for being before a wallet's start.
   - A wallet can be archived only when its balance is 0, and an archived wallet's balance stays 0: any command that would change it (create, edit, delete or restore of an entry or transfer touching it, or an opening-balance edit) is rejected with `finance.walletArchived`. The user unarchives first.
   - Money left and the Wallets total are the same domain function, summing all non-deleted wallets.
-  - `updateWallet` rejects a `start_date` later than the wallet's earliest live entry or transfer (`finance.startAfterEntries`).
+  - Moving a wallet's `start_date` only changes which rows its balance counts; it never rejects or rewrites them.
 
 ### AD-7 — Dates
 
@@ -137,7 +137,7 @@ Tracker modules never import each other. Core never imports a module. `domain/` 
   - `created_at`, `updated_at` and `deleted_at` are UTC ISO-8601 instants.
   - `core/domain/calendar.today()` is the only source of "today". Never derive it from `toISOString()`.
   - All day, week and month bucketing goes through `core/domain/calendar`. Weeks start on Monday. [ASSUMPTION]
-  - The sticky date (CAP-2) lives in one store, `finance/ui/sticky-date`, read by the entry sheet, the transfer sheet and the date-banner. Its writers are: a date-chip or inline-picker selection in create mode, a day-cell tap, Day detail "+", "Về hôm nay", and the reset. It is written on selection, not on save. Edit mode copies the row's date into its own draft and never reads or writes the store.
+  - The sticky date (CAP-2) lives in one store, `finance/ui/sticky-date`, read by the entry sheet, the transfer sheet and the Home day switcher. Its writers are: a date-chip or inline-picker selection in create mode, a day-switcher step, swipe or pick on Home, a day-cell tap, Day detail "+", "Về hôm nay", and the reset. It is written on selection, not on save. Edit mode copies the row's date into its own draft and never reads or writes the store.
   - It resets to today on cold start and whenever `calendar.onDayChange` fires. `core/domain/calendar` exposes `onDayChange` (foreground return on a new day, plus a midnight timer while open); every "current month" query subscribes to it.
   - Commands reject `occurred_on` later than `calendar.today()`.
   - The entry screen shows the selected date whenever it is not today.
@@ -200,7 +200,7 @@ Tracker modules never import each other. Core never imports a module. `domain/` 
 - **Rule:**
   - Every user-visible string is an i18next key namespaced by module (`core.*`, `finance.*`, `survey.*`).
   - `locales/vi.json` and `locales/en.json` have identical key sets, checked in CI.
-  - Error codes reuse the same namespace (`finance.walletBeforeStart`).
+  - Error codes reuse the same namespace (`finance.dateInFuture`).
   - Money and dates are formatted only through `platform/format`: `formatMoney(minor, {variant: 'full'|'compact'|'spoken', sign: 'none'|'income'|'expense'|'transfer'})` and `formatDate(date, variant)`, using `Intl`, the app currency and the active locale. Compact suffixes (`35k`, `1,2tr`) come from an explicit per-locale table, not `Intl` compact notation. The minus sign is U+2212. Chart labels and accessibility labels call these functions; unit tests pin the compact outputs per locale.
   - The initial language is Vietnamese if the device locale starts with `vi`, and English otherwise. The user can switch it in settings.
 

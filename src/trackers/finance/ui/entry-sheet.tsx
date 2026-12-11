@@ -1,6 +1,6 @@
 // DESIGN.md entry-sheet (CAP-1; UX-DR8, DR9, DR13–15, DR24, DR34): the three-tap path.
 // Top to bottom: the Chi/Thu toggle, the amount at display scale (screen-reader focus
-// starts here) in its side's colour, the date-chip row, the category chips of that side in at most two rows,
+// starts here) in its side's colour, the date-chip row, a hairline, the category chips of that side in at most two rows,
 // the `keys` numpad, and a footer with any message on the left and the "Lưu" pill on the
 // right (a compact action, not a full-width slab).
 // The side is chosen on the toggle and the chips follow it, so an entry's kind and its
@@ -92,8 +92,6 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
   const canSave = loaded && amount !== null && defaultWallet !== null;
   const kindLabel = t(`finance.entry.${kind}`);
   const day = today();
-  // Days before the wallet's start date would be rejected on save (AD-6), so they are not offered.
-  const minDate = defaultWallet?.startDate ?? day;
   const sideCategories = useMemo(() => categories.filter((category) => category.kind === kind), [categories, kind]);
   const { hidden } = useVisibleCategories(sideCategories, categoryId);
 
@@ -236,12 +234,23 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
         <DateChips
           date={date}
           today={day}
-          minDate={minDate}
           pickerOpen={mode === 'date'}
           onSelect={pickDate}
           onToggleCalendar={toggleCalendar}
         />
       </View>
+      {/* A hairline between "when" (the date chips) and "what" (the categories), two rows of
+          pills that would otherwise read as one group. Fixed, so the sheet never resizes. */}
+      <View
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          height: StyleSheet.hairlineWidth,
+          marginHorizontal: spacing.margin,
+          backgroundColor: colors.borderHairline,
+        }}
+        testID="entry.dateDivider"
+      />
       <View>
         <View {...away(mode === 'create' || mode === 'date')}>
           <View
@@ -276,7 +285,7 @@ export function EntrySheet({ onSaved }: { onSaved: () => void }) {
         {mode === 'date' ? (
           // In the block's place at its height: the block stays laid out underneath.
           <View style={StyleSheet.absoluteFill} testID="entry.datePicker.frame">
-            <DatePickerInline selected={date} today={day} minDate={minDate} onPick={pickDate} />
+            <DatePickerInline selected={date} today={day} onPick={pickDate} />
           </View>
         ) : null}
         {mode === 'create' ? (

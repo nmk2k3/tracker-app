@@ -54,4 +54,17 @@ describe('sticky date (CAP-2, AD-7)', () => {
     expect(calendar.checkDayChange()).toBe(false);
     expect(store.getState().date).toBe('2026-12-08');
   });
+
+  it('keeps the day a switcher slide is heading to apart from the date, until it lands', () => {
+    const { store } = coldStart();
+    expect(store.getState().landing).toBeNull();
+    store.getState().land('2026-12-09');
+    expect(store.getState().landing).toBe('2026-12-09');
+    expect(store.getState().date).toBe('2026-12-10');
+    store.getState().select('2026-12-09');
+    expect(store.getState()).toMatchObject({ date: '2026-12-09', landing: null });
+    store.getState().land('2026-12-08');
+    store.getState().resetToToday();
+    expect(store.getState()).toMatchObject({ date: '2026-12-10', landing: null });
+  });
 });

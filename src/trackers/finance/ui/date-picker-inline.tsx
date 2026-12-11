@@ -3,8 +3,9 @@
 // so the sheet never resizes. A month header with ‹ › arrows, weekday initials Monday
 // first, and seven columns of 36px day marks inside 48dp hit areas, on 8px side margins
 // so seven of them fit a 360dp phone (DESIGN.md Layout). The selected day fills with ink;
-// today carries a thin ink ring; days before the wallet's start date and after today are
-// ink-disabled and inert, and the arrows stop at those months. It opens on the sticky
+// today carries a thin ink ring; days after today are ink-disabled and inert (AD-7), and
+// the forward arrow stops at this month. Any past day can be picked: backfill before a
+// wallet's start date is allowed (AD-6). It opens on the sticky
 // date's month.
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -15,7 +16,6 @@ import { Icon } from '../../../ui/icons';
 import { TapTarget } from '../../../ui/tap-target';
 import { useTheme } from '../../../ui/theme';
 import { monthWeeks } from '../app/calendar';
-import { isSelectableDay } from './date-chips';
 
 export const DAY_MARK_SIZE = 36;
 /** Day numbers stay inside their fixed 36dp marks at any OS text size. */
@@ -34,24 +34,26 @@ const firstOf = ({ year, month }: Month) => `${String(year).padStart(4, '0')}-${
 export function DatePickerInline({
   selected,
   today,
-  minDate,
   onPick,
+  scroll = true,
 }: {
   selected: string;
   today: string;
-  minDate: string;
   onPick: (date: string) => void;
+  /** In the entry sheet it scrolls within the block's height; in its own sheet it sizes to its content. */
+  scroll?: boolean;
 }) {
   const t = useT();
   const { colors, radius, spacing, typography } = useTheme();
   const [shown, setShown] = useState(() => order(monthOf(selected)));
   const month = fromOrder(shown);
-  const canGoBack = shown > order(monthOf(minDate));
   const canGoForward = shown < order(monthOf(today));
   const weeks = monthWeeks(month.year, month.month);
+  const Frame = scroll ? ScrollView : View;
+  const inset = { paddingHorizontal: spacing[2], paddingBottom: spacing[2] };
 
   const arrow = (direction: 'previous' | 'next') => {
-    const enabled = direction === 'previous' ? canGoBack : canGoForward;
+    const enabled = direction === 'previous' || canGoForward;
     return (
       <TapTarget
         accessibilityRole="button"
@@ -72,9 +74,10 @@ export function DatePickerInline({
   };
 
   return (
-    <ScrollView
-      contentContainerStyle={{ paddingHorizontal: spacing[2], paddingBottom: spacing[2] }}
-      style={{ backgroundColor: colors.surfaceRaised }}
+    <Frame
+      {...(scroll
+        ? { contentContainerStyle: inset, style: { backgroundColor: colors.surfaceRaised } }
+        : { style: [inset, { backgroundColor: colors.surfaceRaised }] })}
       testID="entry.datePicker"
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -109,7 +112,7 @@ export function DatePickerInline({
           {week.map((day, column) => {
             if (day === null) return <View key={column} style={{ flex: 1 }} />;
             const isSelected = day === selected;
-            const enabled = isSelectableDay(day, minDate, today);
+            const enabled = day <= today;
             const isToday = day === today;
             return (
               <View key={column} style={{ flex: 1, alignItems: 'center' }}>
@@ -153,6 +156,6 @@ export function DatePickerInline({
           })}
         </View>
       ))}
-    </ScrollView>
+    </Frame>
   );
 }

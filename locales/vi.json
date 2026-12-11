@@ -35,6 +35,7 @@
     "format": {
       "date": {
         "short": "{{day}}/{{month}}",
+        "shortYear": "{{day}}/{{month}}/{{year}}",
         "long": "{{weekday}}, ngày {{day}} tháng {{month}} năm {{year}}",
         "weekdayShort": "{{weekday}} {{day}}/{{month}}",
         "monthYear": "Tháng {{month}}, {{year}}",
@@ -149,8 +150,14 @@
       "empty": "Ghi khoản đầu tiên",
       "emptyLine": "Trang này còn trống.",
       "add": "Ghi khoản mới",
-      "dateBanner": "Đang ghi cho {{date}}",
-      "backToToday": "Về hôm nay"
+      "backToToday": "Về hôm nay",
+      "day": {
+        "spoken": "Đang ghi cho {{day}}, {{date}}",
+        "open": "Chọn ngày khác trên lịch",
+        "previous": "Ngày trước",
+        "next": "Ngày sau",
+        "pickTitle": "Ghi cho ngày nào?"
+      }
     },
     "amountInvalid": "Số tiền này chưa hợp lệ.",
     "noteTooLong": "Ghi chú dài tối đa 100 ký tự.",
@@ -158,7 +165,6 @@
     "dateInFuture": "Hãy chọn hôm nay hoặc một ngày trước đó.",
     "walletNotFound": "Ví này không còn nữa.",
     "walletArchived": "Ví này đang được cất đi. Mở lại ví để ghi tiếp.",
-    "walletBeforeStart": "Ngày này trước ngày bắt đầu của ví.",
     "categoryNotFound": "Danh mục này không còn nữa.",
     "categoryNameRequired": "Đặt tên cho danh mục.",
     "categoryNameTooLong": "Tên dài tối đa 30 ký tự.",

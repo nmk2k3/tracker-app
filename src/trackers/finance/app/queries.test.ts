@@ -63,12 +63,7 @@ describe('finance query hooks', () => {
       labelKey: 'finance.category.food',
       label: null,
     });
-    expect(result.current.defaultWallet).toEqual({
-      id: cashId,
-      labelKey: 'finance.wallet.cash',
-      name: null,
-      startDate: '2026-12-01',
-    });
+    expect(result.current.defaultWallet).toEqual({ id: cashId, labelKey: 'finance.wallet.cash', name: null });
     expect(result.current.activeWalletCount).toBe(1);
   });
 
@@ -94,12 +89,7 @@ describe('finance query hooks', () => {
       'other',
       'other_income',
     ]);
-    expect(result.current.defaultWallet).toEqual({
-      id: bank.id,
-      labelKey: null,
-      name: 'Bank',
-      startDate: '2026-12-01',
-    });
+    expect(result.current.defaultWallet).toEqual({ id: bank.id, labelKey: null, name: 'Bank' });
   });
 
   it('drops an archived category from the chips once its table changes', async () => {

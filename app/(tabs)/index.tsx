@@ -4,7 +4,7 @@ import { StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useT } from '@/platform/i18n';
-import { DateBanner } from '@/trackers/finance/ui/date-banner';
+import { BackToToday, DaySwitcher } from '@/trackers/finance/ui/day-switcher';
 import { HomeEmptyState } from '@/trackers/finance/ui/home-empty-state';
 import { RoundButton } from '@/ui/buttons';
 import { DotGridCanvas } from '@/ui/dot-grid-canvas';
@@ -12,8 +12,9 @@ import { useTheme } from '@/ui/theme';
 
 // Home on the dot-grid paper (UX-DR4), composed from module widgets (AD-21). The add
 // button (56px accent circle, bottom right, in the thumb zone) opens the entry sheet; the
-// empty state shows until the first entry exists. While new entries go to a day other than
-// today, the date-banner sits under the title. Figures and the feed arrive in 1.7.
+// empty state shows until the first entry exists. The day switcher under the title shows
+// and changes the day new entries go to (the sticky date); tapping the day opens the month
+// picker sheet. Figures and the feed arrive in 1.7.
 export default function Home() {
   const t = useT();
   const router = useRouter();
@@ -26,6 +27,11 @@ export default function Home() {
       opening.current = false;
     }, []),
   );
+  const openDayPicker = () => {
+    if (opening.current) return;
+    opening.current = true;
+    router.push('/day-picker');
+  };
   const openEntry = () => {
     if (opening.current) return;
     opening.current = true;
@@ -36,13 +42,13 @@ export default function Home() {
       {/* Dark icons on paper, light on ink (DESIGN.md setup-step): Android's default is white on cream. */}
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <SafeAreaView edges={['top', 'left', 'right']} style={[styles.page, { paddingHorizontal: spacing.margin }]}>
-        <Text
-          accessibilityRole="header"
-          style={[typography.title, { color: colors.inkPrimary, paddingTop: spacing[4] }]}
-        >
-          {t('core.appName')}
-        </Text>
-        <DateBanner />
+        <View style={[styles.titleRow, { paddingTop: spacing[4] }]}>
+          <Text accessibilityRole="header" style={[typography.title, { color: colors.inkPrimary }]}>
+            {t('core.appName')}
+          </Text>
+          <BackToToday />
+        </View>
+        <DaySwitcher onOpenCalendar={openDayPicker} />
         <HomeEmptyState onAdd={openEntry} />
       </SafeAreaView>
       <View style={[styles.add, { right: spacing.margin, bottom: spacing[4] }]} testID="home.addSlot">
@@ -55,4 +61,5 @@ export default function Home() {
 const styles = StyleSheet.create({
   page: { flex: 1 },
   add: { position: 'absolute' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });
