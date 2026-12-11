@@ -126,6 +126,7 @@ Maestro: the CLI is not installed and CI has no emulator runner, and the 1.5 flo
     - The writers in AD-7 now include the day switcher.
   - The entry sheet has a hairline between the date chips and the categories, so "when" and "what" read as two groups.
   - KEEP: the four-chip date row that never reflows; the inline picker held at the block's height; the store, its writers and resets; every review fix above.
+- 2026-12-11 (2), user direction: the day switcher moves into the Home header and shrinks. It is a compact 40×208dp pill centred between the title and a round icon-only "↺" button; the sides share the spare width, so it stays centred down to about 340dp. The label drops the weekday for the last three days ("Hôm nay 11/12").
 
 ## Review Triage Log
 

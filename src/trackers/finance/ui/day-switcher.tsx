@@ -1,12 +1,12 @@
-// The Home day switcher (CAP-2, AD-7): the sticky date at the top of Home, the day new
-// entries go to. One 48dp pill: "‹" a day back, the day in the middle ("Hôm nay" with
-// "Thứ Năm 10/12" beside it; a weekday further back), "›" a day forward. The middle is a
+// The Home day switcher (CAP-2, AD-7): the sticky date, centred in the Home header, the
+// day new entries go to. One compact 40dp pill: "‹" a day back, the day in the middle
+// ("Hôm nay 11/12"; a weekday further back), "›" a day forward. The middle is a
 // swiper: a strip of three days that follows the finger, so the day before or after
 // slides in beside the current one; past 48dp (or a flick) it settles on that day, with a
 // rubber band at today (the future cannot be logged, AD-7). Tapping the day opens the
 // month picker. Away from today the pill takes the empty-day highlighter fill, and
-// `BackToToday` ("↺ Hôm nay") appears at the end of the title row; the pill always spans
-// the page, so nothing moves. Every change writes the sticky date as it lands (AD-7 writers).
+// `BackToToday` ("↺") appears at the end of the header in a reserved slot, so nothing
+// moves. Every change writes the sticky date as it lands (AD-7 writers).
 // Under Reduce Motion the day changes in place, without the slide.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Text, View, type PanResponderCallbacks } from 'react-native';
@@ -20,7 +20,10 @@ import { useReduceMotion } from '../../../ui/use-reduce-motion';
 import { addDays, today as calendarToday } from '../app/calendar';
 import { useStickyDate } from './sticky-date';
 
-export const DAY_SWITCHER_HEIGHT = 48;
+/** The pill as drawn: compact, for the Home header. The arrows keep 48dp targets. */
+export const DAY_SWITCHER_HEIGHT = 40;
+export const DAY_SWITCHER_WIDTH = 208;
+const ARROW_WIDTH = 44;
 /** How far a drag must go, or how fast, to move a day. */
 const SWIPE_DISTANCE = 48;
 const SWIPE_VELOCITY = 0.5;
@@ -33,10 +36,10 @@ const RELATIVE = ['today', 'yesterday', 'dayBefore'] as const;
 export function dayParts(
   date: string,
   today: string,
-): { primary: { key: string } | { weekday: number }; secondary: 'weekdayShort' | 'short' | 'shortYear' } {
+): { primary: { key: string } | { weekday: number }; secondary: 'short' | 'shortYear' } {
   const back = RELATIVE.findIndex((_, offset) => addDays(today, -offset) === date);
   const sameYear = parseLocalDate(date).year === parseLocalDate(today).year;
-  if (back >= 0) return { primary: { key: `finance.entry.date.${RELATIVE[back]}` }, secondary: 'weekdayShort' };
+  if (back >= 0) return { primary: { key: `finance.entry.date.${RELATIVE[back]}` }, secondary: 'short' };
   return { primary: { weekday: parseLocalDate(date).weekday }, secondary: sameYear ? 'short' : 'shortYear' };
 }
 
@@ -190,7 +193,7 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
         accessibilityLabel={t(direction === -1 ? 'finance.home.day.previous' : 'finance.home.day.next')}
         disabled={!enabled}
         onPress={() => commit(direction)}
-        style={{ width: DAY_SWITCHER_HEIGHT, alignItems: 'center', justifyContent: 'center' }}
+        style={{ width: ARROW_WIDTH, alignItems: 'center', justifyContent: 'center' }}
         testID={direction === -1 ? 'home.day.prev' : 'home.day.next'}
       >
         <Icon
@@ -203,11 +206,12 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
   };
 
   return (
-    <View style={{ marginTop: spacing[3] }} testID="home.day">
+    <View testID="home.day">
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
+          width: DAY_SWITCHER_WIDTH,
           height: DAY_SWITCHER_HEIGHT,
           borderRadius: radius.full,
           borderWidth: 1,
@@ -259,12 +263,13 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
 }
 
 /**
- * "↺ Hôm nay", for the end of the Home title row: shown while the sticky date is not today,
- * and puts it back. Its slot is always laid out, so the title row never changes height.
+ * "↺" (spoken "Về hôm nay"), a round icon button at the end of the Home header: shown while
+ * the sticky date is not today, and puts it back. Its slot is always laid out, so the
+ * header never moves.
  */
 export function BackToToday() {
   const t = useT();
-  const { colors, radius, spacing, typography } = useTheme();
+  const { colors, radius } = useTheme();
   const date = useStickyDate((state) => state.date);
   const landing = useStickyDate((state) => state.landing);
   const resetToToday = useStickyDate((state) => state.resetToToday);
@@ -282,22 +287,17 @@ export function BackToToday() {
       <TapTarget accessibilityRole="button" accessibilityLabel={label} onPress={resetToToday} testID="home.day.today">
         <View
           style={{
-            flexDirection: 'row',
+            width: DAY_SWITCHER_HEIGHT,
+            height: DAY_SWITCHER_HEIGHT,
             alignItems: 'center',
-            gap: spacing[1],
-            // Grows with large text instead of letting the label ride over its border.
-            minHeight: 36,
-            paddingVertical: spacing[1],
-            paddingLeft: spacing[3],
-            paddingRight: spacing[4],
+            justifyContent: 'center',
             borderRadius: radius.full,
             borderWidth: 1,
             borderColor: colors.borderHairline,
             backgroundColor: colors.surfaceRaised,
           }}
         >
-          <Icon name="arrow-counter-clockwise" color={colors.accent} size={16} />
-          <Text style={[typography.label, { color: colors.accent }]}>{t('finance.entry.date.today')}</Text>
+          <Icon name="arrow-counter-clockwise" color={colors.accent} size={18} />
         </View>
       </TapTarget>
     </View>

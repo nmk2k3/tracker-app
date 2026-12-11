@@ -42,13 +42,25 @@ export default function Home() {
       {/* Dark icons on paper, light on ink (DESIGN.md setup-step): Android's default is white on cream. */}
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <SafeAreaView edges={['top', 'left', 'right']} style={[styles.page, { paddingHorizontal: spacing.margin }]}>
-        <View style={[styles.titleRow, { paddingTop: spacing[4] }]}>
-          <Text accessibilityRole="header" style={[typography.title, { color: colors.inkPrimary }]}>
-            {t('core.appName')}
-          </Text>
-          <BackToToday />
+        {/* The header: the title, the day switcher centred, and "↺" at the end. The two
+            sides share the spare width equally, so the switcher stays in the middle. */}
+        <View style={[styles.header, { paddingTop: spacing[4], gap: spacing[2] }]} testID="home.header">
+          <View style={styles.side}>
+            <Text
+              accessibilityRole="header"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={[typography.title, { color: colors.inkPrimary }]}
+            >
+              {t('core.appName')}
+            </Text>
+          </View>
+          <DaySwitcher onOpenCalendar={openDayPicker} />
+          <View style={[styles.side, styles.end]}>
+            <BackToToday />
+          </View>
         </View>
-        <DaySwitcher onOpenCalendar={openDayPicker} />
         <HomeEmptyState onAdd={openEntry} />
       </SafeAreaView>
       <View style={[styles.add, { right: spacing.margin, bottom: spacing[4] }]} testID="home.addSlot">
@@ -61,5 +73,7 @@ export default function Home() {
 const styles = StyleSheet.create({
   page: { flex: 1 },
   add: { position: 'absolute' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  header: { flexDirection: 'row', alignItems: 'center' },
+  side: { flex: 1, flexBasis: 0 },
+  end: { alignItems: 'flex-end' },
 });

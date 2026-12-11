@@ -199,7 +199,8 @@ components:
     rounded: '{rounded.lg}'
     amountColor: '{colors.transfer}'
   day-switcher:
-    height: 48px
+    height: 40px
+    width: 208px
     rounded: '{rounded.full}'
     background: '{colors.surface-raised}'
     backgroundAwayFromToday: '{colors.empty-day-fill}'
@@ -364,7 +365,7 @@ Visual references: [`mockups/key-home.html`](mockups/key-home.html) (Home, light
 | **entry-row** | 56px. Category icon (24px, `{colors.ink-secondary}`) · label in `{typography.body}` (category name, or note if present) · `{typography.meta}` wallet name under it · amount right-aligned in `{typography.amount}`, `{colors.income}` with `+` or `{colors.expense}` with `−`; transfers in `{colors.transfer}` with `→` between wallet names. Hairline divider. |
 | **day-group-header** | Date in `{typography.label}`, day total (expense only) right-aligned in `{typography.meta}`. Sits between entry-row groups. |
 | **add-button** | 56px circle, `{colors.accent}`, plus glyph in `{colors.on-accent}`. Bottom-right, above the tab bar `[ASSUMPTION]`. |
-| **day-switcher** | Replaces the date-banner (2026-12-10). A full-width 48px pill under the Home title: "‹" · the sticky day ("Hôm nay" in 600 weight with "Thứ Năm 10/12" in ink-secondary; a weekday further back; the year when it differs) · "›". Drag it sideways or use the arrows to move a day (never past today); tap the day for the month picker in a form sheet. On today it is `{colors.surface-raised}` with a hairline; on any other day it fills with `{colors.empty-day-fill}`, and a compact "↺ Hôm nay" pill in `{colors.accent}` appears at the end of the title row, in a slot that is always reserved. |
+| **day-switcher** | Replaces the date-banner (2026-12-10). A compact 40×208px pill centred in the Home header, between the title (left) and a round "↺" button (right); the two sides share the spare width, so it stays centred. Inside: "‹" · the sticky day ("Hôm nay" in 600 weight with "11/12" in ink-secondary; a weekday further back; the year when it differs) · "›" (48dp targets). The middle is a swiper: drag sideways or use the arrows to move a day (never past today); tap the day for the month picker in a form sheet. On today it is `{colors.surface-raised}` with a hairline; on any other day it fills with `{colors.empty-day-fill}`, and the 40px round "↺" icon button (`{colors.accent}`, spoken "Về hôm nay") appears at the end of the header, in a slot that is always reserved. |
 | **survey-card** | Home teaser card, `{colors.surface-raised}` with hairline border: one-line question in `{typography.body}`, accent text-button "Bình chọn", close `×` in `{colors.ink-secondary}`. |
 | **empty-state** | Centered on paper: one line in `{typography.body}` / `{colors.ink-secondary}`, one text-button in `{colors.accent}`. No illustration `[ASSUMPTION]`. |
 | **entry-sheet** | Bottom sheet, `{colors.surface-raised}`, `{rounded.lg}` top corners. Top to bottom: amount in `{typography.amount-display}` · date-chip row · a `{colors.border-hairline}` rule at the margins (separates "when" from "what") · wallet selector · category-chip grid · optional note field · numpad-key grid · save-button. |

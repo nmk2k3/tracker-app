@@ -238,12 +238,12 @@ describe('Home day switcher (CAP-2)', () => {
       .opacity === 1;
   const disabled = (testID: string) => screen.getByTestId(testID).props.accessibilityState?.disabled === true;
 
-  it('shows today under the title on the plain pill, with the reset hidden and the day after out of reach', async () => {
+  it('shows today in the header on the plain compact pill, with the reset hidden and the day after out of reach', async () => {
     await renderHome();
     expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Hôm nay');
-    expect(screen.getByTestId('home.day.secondary')).toHaveTextContent('Chủ nhật 6/12');
+    expect(screen.getByTestId('home.day.secondary')).toHaveTextContent('6/12');
     expect(screen.getByTestId('home.day.open').props.accessibilityLabel).toBe('Đang ghi cho Hôm nay, Chủ nhật 6/12');
-    expect(pill()).toMatchObject({ height: 48, backgroundColor: colors.light.surfaceRaised });
+    expect(pill()).toMatchObject({ height: 40, width: 208, backgroundColor: colors.light.surfaceRaised });
     expect(resetShown()).toBe(false);
     expect(screen.getByTestId('home.day.resetSlot', { includeHiddenElements: true }).props.pointerEvents).toBe('none');
     expect(disabled('home.day.next')).toBe(true);
@@ -276,11 +276,11 @@ describe('Home day switcher (CAP-2)', () => {
         .map((node) => node.props.children)
         .flat()
         .join(' ');
-    expect(shown()).toContain('Thứ Bảy 5/12');
+    expect(shown()).toContain('Hôm qua 5/12');
     expect(shown()).not.toContain('7/12');
     await select('2026-12-04');
     expect(shown()).toContain('3/12');
-    expect(shown()).toContain('Thứ Bảy 5/12');
+    expect(shown()).toContain('Hôm qua 5/12');
   });
 
   it('the reset button puts the sticky date back on today', async () => {
@@ -349,13 +349,13 @@ describe('dayParts', () => {
   it('names the last three days, then the weekday with the date, adding the year when it differs', () => {
     expect(dayParts('2026-12-06', '2026-12-06')).toEqual({
       primary: { key: 'finance.entry.date.today' },
-      secondary: 'weekdayShort',
+      secondary: 'short',
     });
     expect(dayParts('2026-12-04', '2026-12-06').primary).toEqual({ key: 'finance.entry.date.dayBefore' });
     expect(dayParts('2026-12-03', '2026-12-06')).toEqual({ primary: { weekday: 4 }, secondary: 'short' });
     expect(dayParts('2025-12-31', '2026-01-01')).toEqual({
       primary: { key: 'finance.entry.date.yesterday' },
-      secondary: 'weekdayShort',
+      secondary: 'short',
     });
     expect(dayParts('2025-12-29', '2026-01-01')).toEqual({ primary: { weekday: 1 }, secondary: 'shortYear' });
   });
