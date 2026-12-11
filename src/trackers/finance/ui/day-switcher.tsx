@@ -4,8 +4,10 @@
 // swiper: a strip of three days that follows the finger, so the day before or after
 // slides in beside the current one; past 48dp (or a flick) it settles on that day, with a
 // rubber band at today (the future cannot be logged, AD-7). Tapping the day opens the
-// month picker. Away from today the pill takes the empty-day highlighter fill, and
-// `BackToToday` ("↺") appears at the end of the header in a reserved slot, so nothing
+// month picker. No fill and no outline: the day sits on the page like the title, its
+// slot only as wide as the longest day label, with the arrows hugging the words (their 48dp
+// targets reach outwards).
+// Away from today "↺" appears at the end of the header in a reserved slot, so nothing
 // moves. Every change writes the sticky date as it lands (AD-7 writers).
 // Under Reduce Motion the day changes in place, without the slide.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -22,8 +24,12 @@ import { useStickyDate } from './sticky-date';
 
 /** The pill as drawn: compact, for the Home header. The arrows keep 48dp targets. */
 export const DAY_SWITCHER_HEIGHT = 40;
-export const DAY_SWITCHER_WIDTH = 208;
-const ARROW_WIDTH = 44;
+const ARROW_WIDTH = 48;
+/** The day's slot before the labels are measured, and its cap with large text (the label then scales down). */
+const LABEL_FALLBACK = 112;
+const LABEL_MAX = 168;
+/** A day of the month and a month with two digits each, the widest the date can be. */
+const WIDEST_DAY = '12-28';
 /** How far a drag must go, or how fast, to move a day. */
 const SWIPE_DISTANCE = 48;
 const SWIPE_VELOCITY = 0.5;
@@ -58,7 +64,7 @@ export function swipeTarget(date: string, today: string, dx: number, vx: number)
 
 export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) {
   const t = useT();
-  const { colors, radius, spacing } = useTheme();
+  const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
   const date = useStickyDate((state) => state.date);
   const landing = useStickyDate((state) => state.landing);
@@ -68,8 +74,6 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
   const isToday = date === today;
   // The › arrow, like the fill, follows the day being slid to.
   const canGoForward = (landing ?? date) < today;
-  // The fill follows the day being slid to, so it changes with the motion.
-  const plain = (landing ?? date) === today;
 
   // One strip position per day: the strip is remounted for each day (below) with a fresh
   // value at 0, in the same render that changes the day, so no frame ever shows the new
@@ -78,6 +82,9 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a fresh value for each day, on purpose
   const x = useMemo(() => new Animated.Value(0), [date]);
   const [slot, setSlot] = useState(0);
+  // The widest label any day of this year could show, measured off screen: the day's slot
+  // takes that width, so the arrows hug the words and never move as the days change.
+  const [labelWidth, setLabelWidth] = useState(0);
   // 1 from the start of a slide until the new day has been drawn: input in that window is
   // queued, never dropped. Held in an Animated value so a handler reads it at once, not
   // as of its last render. `pending` holds that one queued step (±1, else 0).
@@ -184,6 +191,12 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
   const spoken = t('finance.home.day.spoken', { day: current.primary, date: formatDate(date, 'weekdayShort') });
   const ink = colors.inkPrimary;
   const days = [addDays(date, -1), date, addDays(date, 1)];
+  const widest = formatDate(`${parseLocalDate(date).year}-${WIDEST_DAY}`, dayParts(date, today).secondary);
+  const samples = [
+    ...RELATIVE.map((word) => t(`finance.entry.date.${word}`)),
+    ...[0, 1, 2, 3, 4, 5, 6].map((weekday) => t(`core.format.weekday.${weekday}`)),
+  ];
+  const middle = labelWidth > 0 ? Math.min(Math.ceil(labelWidth) + 8, LABEL_MAX) : LABEL_FALLBACK;
 
   const arrow = (direction: -1 | 1) => {
     const enabled = direction === -1 || canGoForward;
@@ -193,7 +206,12 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
         accessibilityLabel={t(direction === -1 ? 'finance.home.day.previous' : 'finance.home.day.next')}
         disabled={!enabled}
         onPress={() => commit(direction)}
-        style={{ width: ARROW_WIDTH, alignItems: 'center', justifyContent: 'center' }}
+        // The caret sits at the inner edge of its target, next to the day.
+        style={{
+          width: ARROW_WIDTH,
+          alignItems: direction === -1 ? 'flex-end' : 'flex-start',
+          justifyContent: 'center',
+        }}
         testID={direction === -1 ? 'home.day.prev' : 'home.day.next'}
       >
         <Icon
@@ -207,16 +225,29 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
 
   return (
     <View testID="home.day">
+      {/* The measuring column: never seen, never read out. Wide enough that no label wraps. */}
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ position: 'absolute', left: 0, top: 0, width: 1000, opacity: 0 }}
+      >
+        <View
+          onLayout={(event) => setLabelWidth(event.nativeEvent.layout.width)}
+          style={{ alignSelf: 'flex-start' }}
+          testID="home.day.measure"
+        >
+          {samples.map((word) => (
+            <DayLabel key={word} primary={word} secondary={widest} measure />
+          ))}
+        </View>
+      </View>
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          width: DAY_SWITCHER_WIDTH,
+          width: middle + 2 * ARROW_WIDTH,
           height: DAY_SWITCHER_HEIGHT,
-          borderRadius: radius.full,
-          borderWidth: 1,
-          borderColor: plain ? colors.borderHairline : colors.emptyDayFill,
-          backgroundColor: plain ? colors.surfaceRaised : colors.emptyDayFill,
         }}
         testID="home.day.pill"
       >
@@ -247,7 +278,6 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
                     left: (index - 1) * slot,
                     width: slot,
                     justifyContent: 'center',
-                    paddingHorizontal: spacing[1],
                   }}
                 >
                   <DayLabel {...(index === 1 ? current : label(day))} live={index === 1} />
@@ -309,12 +339,23 @@ export function BackToToday() {
  * large text the whole line scales down to fit the pill's fixed height rather than cutting
  * the date off.
  */
-function DayLabel({ primary, secondary, live = false }: { primary: string; secondary: string; live?: boolean }) {
+function DayLabel({
+  primary,
+  secondary,
+  live = false,
+  measure = false,
+}: {
+  primary: string;
+  secondary: string;
+  live?: boolean;
+  /** Drawn at full size for the measuring column. */
+  measure?: boolean;
+}) {
   const { colors, typography } = useTheme();
   return (
     <Text
       numberOfLines={1}
-      adjustsFontSizeToFit
+      adjustsFontSizeToFit={!measure}
       minimumFontScale={0.6}
       style={[typography.label, { color: colors.inkPrimary, textAlign: 'center' }]}
     >

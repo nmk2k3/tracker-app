@@ -127,6 +127,7 @@ Maestro: the CLI is not installed and CI has no emulator runner, and the 1.5 flo
   - The entry sheet has a hairline between the date chips and the categories, so "when" and "what" read as two groups.
   - KEEP: the four-chip date row that never reflows; the inline picker held at the block's height; the store, its writers and resets; every review fix above.
 - 2026-12-11 (2), user direction: the day switcher moves into the Home header and shrinks. It is a compact 40×208dp pill centred between the title and a round icon-only "↺" button; the sides share the spare width, so it stays centred down to about 340dp. The label drops the weekday for the last three days ("Hôm nay 11/12").
+- 2026-12-12, user direction: the day switcher drops its fill and outline (it no longer turns `empty-day-fill` away from today; "↺" alone marks a past day) and sits on the page. The day's slot is sized to the longest label the year can show, measured off screen, so the carets hug the words without moving between days.
 
 ## Review Triage Log
 

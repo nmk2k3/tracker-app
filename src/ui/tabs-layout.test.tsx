@@ -238,24 +238,26 @@ describe('Home day switcher (CAP-2)', () => {
       .opacity === 1;
   const disabled = (testID: string) => screen.getByTestId(testID).props.accessibilityState?.disabled === true;
 
-  it('shows today in the header on the plain compact pill, with the reset hidden and the day after out of reach', async () => {
+  it('shows today in the header on the page, with no fill, with the reset hidden and the day after out of reach', async () => {
     await renderHome();
     expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Hôm nay');
     expect(screen.getByTestId('home.day.secondary')).toHaveTextContent('6/12');
     expect(screen.getByTestId('home.day.open').props.accessibilityLabel).toBe('Đang ghi cho Hôm nay, Chủ nhật 6/12');
-    expect(pill()).toMatchObject({ height: 40, width: 208, backgroundColor: colors.light.surfaceRaised });
+    expect(pill()).toMatchObject({ height: 40 });
+    expect(pill().backgroundColor).toBeUndefined();
+    expect(pill().borderWidth).toBeUndefined();
     expect(resetShown()).toBe(false);
     expect(screen.getByTestId('home.day.resetSlot', { includeHiddenElements: true }).props.pointerEvents).toBe('none');
     expect(disabled('home.day.next')).toBe(true);
     expect(disabled('home.day.prev')).toBe(false);
   });
 
-  it('the arrows step a day at a time and write the sticky date; away from today it highlights and offers the reset', async () => {
+  it('the arrows step a day at a time and write the sticky date; away from today it offers the reset', async () => {
     await renderHome();
     await act(async () => fireEvent.press(screen.getByTestId('home.day.prev')));
     expect(useStickyDate.getState().date).toBe('2026-12-05');
     expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Hôm qua');
-    expect(pill()).toMatchObject({ backgroundColor: colors.light.emptyDayFill });
+    expect(pill().backgroundColor).toBeUndefined();
     expect(resetShown()).toBe(true);
     await act(async () => fireEvent.press(screen.getByTestId('home.day.prev')));
     await act(async () => fireEvent.press(screen.getByTestId('home.day.prev')));
@@ -266,6 +268,15 @@ describe('Home day switcher (CAP-2)', () => {
     expect(useStickyDate.getState().date).toBe('2026-12-04');
     await act(async () => setLanguage('en'));
     expect(screen.getByTestId('home.day.primary')).toHaveTextContent('2 days ago');
+  });
+
+  it('the switcher is as wide as the longest day label plus the two arrows, capped for large text', async () => {
+    await renderHome();
+    const measure = screen.getByTestId('home.day.measure', { includeHiddenElements: true });
+    await act(async () => fireEvent(measure, 'layout', { nativeEvent: { layout: { width: 99.4, height: 20 } } }));
+    expect(pill()).toMatchObject({ width: 100 + 8 + 2 * 48 });
+    await act(async () => fireEvent(measure, 'layout', { nativeEvent: { layout: { width: 400, height: 20 } } }));
+    expect(pill()).toMatchObject({ width: 168 + 2 * 48 });
   });
 
   it('the strip holds the day before beside today, and no day after it; a past day has both', async () => {
