@@ -7,7 +7,7 @@ const TODAY = '2026-12-06';
 const input: NewEntryInput = { amount: 25000, occurredOn: TODAY, note: null };
 const context: NewEntryContext = {
   today: TODAY,
-  wallet: { archivedAt: null, deletedAt: null, startDate: '2026-12-01' },
+  wallet: { archivedAt: null, deletedAt: null },
   category: { archivedAt: null, deletedAt: null },
 };
 
@@ -43,9 +43,11 @@ describe('normalizeNote', () => {
 });
 
 describe('validateNewEntry', () => {
-  it('accepts a valid entry, on the wallet start date too, with a 100-character note', () => {
+  it('accepts a valid entry, on any past day (before a wallet starts too), with a 100-character note', () => {
     expect(validateNewEntry(input, context)).toBeNull();
     expect(validateNewEntry({ ...input, occurredOn: '2026-12-01' }, context)).toBeNull();
+    // AD-6: backfill is forgiving; the opening balance already covers earlier days.
+    expect(validateNewEntry({ ...input, occurredOn: '2020-02-29' }, context)).toBeNull();
     expect(validateNewEntry({ ...input, note: 'a'.repeat(NOTE_MAX_CHARS) }, context)).toBeNull();
     // Characters, not UTF-16 units: 100 emoji fit.
     expect(validateNewEntry({ ...input, note: '🍜'.repeat(NOTE_MAX_CHARS) }, context)).toBeNull();
@@ -68,7 +70,6 @@ describe('validateNewEntry', () => {
     ['no wallet', {}, { wallet: null }, FINANCE_ERRORS.walletNotFound],
     ['deleted wallet', {}, { wallet: { ...context.wallet!, deletedAt: 'x' } }, FINANCE_ERRORS.walletNotFound],
     ['archived wallet', {}, { wallet: { ...context.wallet!, archivedAt: 'x' } }, FINANCE_ERRORS.walletArchived],
-    ['before the wallet start', { occurredOn: '2026-11-30' }, {}, FINANCE_ERRORS.walletBeforeStart],
     ['no category', {}, { category: null }, FINANCE_ERRORS.categoryNotFound],
     ['deleted category', {}, { category: { archivedAt: null, deletedAt: 'x' } }, FINANCE_ERRORS.categoryNotFound],
     ['archived category', {}, { category: { archivedAt: 'x', deletedAt: null } }, FINANCE_ERRORS.categoryNotFound],
@@ -99,12 +100,6 @@ describe('validateNewEntry', () => {
         { ...everythingWrong, wallet: { ...context.wallet!, archivedAt: 'x' } },
       ),
     ).toBe(FINANCE_ERRORS.walletArchived);
-    expect(
-      validateNewEntry(
-        { amount: 1, note: null, occurredOn: '2026-11-01' },
-        { ...everythingWrong, wallet: context.wallet },
-      ),
-    ).toBe(FINANCE_ERRORS.walletBeforeStart);
     expect(validateNewEntry(input, { ...everythingWrong, wallet: context.wallet })).toBe(
       FINANCE_ERRORS.categoryNotFound,
     );

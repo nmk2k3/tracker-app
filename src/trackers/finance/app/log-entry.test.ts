@@ -173,12 +173,11 @@ describe('logEntry', () => {
     expectNothingWritten();
   });
 
-  it('rejects a day before the wallet start date', () => {
-    expect(logEntry({ amount: 1000, walletId: cashId, occurredOn: '2026-11-30' })).toEqual({
-      ok: false,
-      code: 'finance.walletBeforeStart',
-    });
-    expectNothingWritten();
+  it('accepts a day before the wallet start date: backfill is forgiving (AD-6)', () => {
+    const result = logEntry({ amount: 1000, walletId: cashId, occurredOn: '2026-11-30' });
+    expect(result.ok).toBe(true);
+    const row = db.$client.prepare('SELECT occurred_on FROM entry').get() as { occurred_on: string };
+    expect(row.occurred_on).toBe('2026-11-30');
   });
 
   it('rejects an archived wallet', () => {

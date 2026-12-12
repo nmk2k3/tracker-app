@@ -2,7 +2,7 @@
 // database gate, and the gate must finish migrations and module seeding (AD-18) first.
 // Lives here, not in app/, so expo-router does not treat it as a route.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
 
 // eslint-disable-next-line import/no-restricted-paths -- the test of the root route itself
 import RootLayout from '../../app/_layout';
@@ -14,6 +14,8 @@ import { openMigratedTestDatabase, type NodeDatabase } from '../platform/db/node
 import { appCurrencyCode, configureFormat } from '../platform/format';
 import { currentLanguage, i18n } from '../platform/i18n';
 import { resetSetupStatus } from '../core/app/app-settings';
+import { checkDayChange, setClock, today } from '../core/domain/calendar';
+import { useStickyDate } from '../trackers/finance/ui/sticky-date';
 import { sheetOptions } from './sheet-options';
 import { resetToasts, showToast } from './toast';
 import { getThemePreference, setThemePreference, themeFor } from './theme';
@@ -250,6 +252,33 @@ describe('RootLayout', () => {
     await act(async () => showToast('Đã lưu'));
     expect(screen.getByTestId('toast.message')).toHaveTextContent('Đã lưu');
     await act(async () => resetToasts());
+  });
+
+  it('after setup, a foreground return on a new day resets the sticky date (useDayWatch)', async () => {
+    let now = new Date(2026, 11, 6, 22, 0);
+    setClock(() => now);
+    checkDayChange();
+    // jest-expo mocks AppState; its calls hold the handlers the app registered.
+    const handlers = () =>
+      jest
+        .mocked(AppState.addEventListener)
+        .mock.calls.filter(([type]) => type === 'change')
+        .map(([, listener]) => listener as (state: AppStateStatus) => void);
+    try {
+      storeSetting('core.setupDoneAt', '2026-12-03T02:00:00.000Z');
+      startAppDatabase.mockResolvedValueOnce(db);
+      await render(<RootLayout />);
+      await act(async () => {});
+      await act(async () => useStickyDate.getState().select('2026-12-05'));
+      now = new Date(2026, 11, 7, 8, 0);
+      await act(async () => {
+        for (const handler of handlers()) handler('active');
+      });
+      expect(useStickyDate.getState().date).toBe(today());
+      expect(today()).toBe('2026-12-07');
+    } finally {
+      setClock(null);
+    }
   });
 
   it('keeps the entry sheet unreachable before setup', async () => {

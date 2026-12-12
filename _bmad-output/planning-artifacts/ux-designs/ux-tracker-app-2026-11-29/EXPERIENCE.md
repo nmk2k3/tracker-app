@@ -87,7 +87,7 @@ Behavioral. Visual specs live in `DESIGN.md.Components`.
 | **entry-row** | Tap → Entry sheet in edit mode (a transfer row opens transfer-sheet in edit mode). Swipe left → delete with Undo toast (no confirm dialog), for entries and transfers alike. Long-press: none. |
 | **day-group-header** | Not interactive. Category entries uses the same grouping. |
 | **add-button** | Opens Entry sheet with the sticky date (see State Patterns), last-used wallet, numpad active. Visible on Home and Calendar; hidden on Overview, Wallets, and Settings. |
-| **date-banner** | Shown on Home and Calendar only while the sticky date is not today. "Về hôm nay" resets the sticky date to today. |
+| **day-switcher** | Replaces the date-banner (2026-12-10). Always on Home (and Calendar), centred in the header: the sticky date, with "‹ ›" and a sideways swipe to move a day (never past today), and a tap on the day for the month picker. While the sticky date is not today, a round "↺" button ("Về hôm nay") resets it. |
 | **survey-card** | Home teaser, shown once, 14 days after install (`core.installedOn`). "Bình chọn" → Vote surface. `×` dismisses it for good; Vote stays reachable from Settings. Disappears after a vote is sent. |
 | **empty-state** | One message + one action that resolves it (for example, "Ghi khoản đầu tiên" → Entry sheet). |
 | **entry-sheet** | Opens with amount focused on the numpad. Only amount is required; Save stays disabled until amount > 0. Category defaults to none: saving without one files as "Khác / Other" (expense). Income vs expense comes from the category. Tapping Save closes the sheet and shows the "Saved" toast. Swiping down with unsaved input asks "Bỏ khoản này?" (discard). Edit mode adds Delete. |
@@ -124,7 +124,7 @@ Behavioral. Visual specs live in `DESIGN.md.Components`.
 | Empty (no entries ever) | Home | Headline figures show 0; list area shows empty-state "Ghi khoản đầu tiên". |
 | Empty month | Overview, Category entries | "Chưa có khoản nào trong tháng này." Charts hidden, not drawn empty. |
 | Empty days | Calendar | Past days, or today, with no entries or transfers show the empty-day marker. Summary line above grid: "3 ngày chưa ghi trong tuần này" `[ASSUMPTION]`. Never framed as failure. |
-| Sticky date active (not today) | Entry sheet, Home, Calendar | The selected chip shows the past date; see date-banner (copy: "Đang ghi cho Thứ Bảy 22/11 · Về hôm nay") `[ASSUMPTION]`. |
+| Sticky date active (not today) | Entry sheet, Home, Calendar | The selected chip shows the past date; the day-switcher shows it, with "↺ Hôm nay". |
 | Negative wallet balance | Wallets, Home | Shown with `−`, no alert. Balances are honest, not policed. |
 | Validation | Entry sheet, Transfer sheet | See entry-sheet and transfer-sheet. No error popups. |
 | Unsaved input dismissed | Entry sheet, Transfer sheet | See entry-sheet and confirm-dialog. |
@@ -201,7 +201,7 @@ Failure path: Minh forgets the sticky date is still Thursday the next morning �
 5. Taps Lưu (tap 3).
 6. **Climax:** back on Home, "Đã chi tháng này" ticks up by 25.000 ₫ and the entry tops today's group, in seconds and three taps (add-button → category → Save; amount keystrokes are not counted).
 
-Failure path: the sticky date is still a past day from an earlier backfill → the date-banner on Home and the selected chip show it; Lan taps "Hôm nay" (one extra tap) before saving.
+Failure path: the sticky date is still a past day from an earlier backfill → the day-switcher and "↺" on Home and the selected chip show it; Lan taps "Hôm nay" (one extra tap) before saving.
 
 Variant: the category does not exist → Lan taps "+ Mới", types "Học phí", picks Expense; the new category is saved, selected, and appears in future chip grids.
 

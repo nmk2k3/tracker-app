@@ -1,0 +1,65 @@
+# Story 1.6 (CAP-2, TEA P1-019): five entries on yesterday take one date selection. The
+# chosen date stays selected across the following sheets, and the Home day switcher shows
+# it until its "Về hôm nay" button puts it back on today. Any past day can be logged, so
+# a fresh install works (AD-6).
+appId: app.trabit
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: 'setup.next'
+- tapOn:
+    id: 'setup.skip'
+- assertVisible:
+    id: 'home.add'
+# Cold start: the sticky date is today, so the day switcher reads "Hôm nay".
+- assertVisible:
+    id: 'home.day.primary'
+    text: 'Hôm nay'
+# Entry 1: the only date selection.
+- tapOn:
+    id: 'home.add'
+- tapOn:
+    id: 'entry.date.yesterday'
+- assertVisible:
+    id: 'entry.date.yesterday'
+    checked: true
+- tapOn:
+    id: 'entry.numpad.1'
+- tapOn:
+    id: 'entry.numpad.000'
+- tapOn:
+    id: 'entry.save'
+- assertNotVisible:
+    id: 'entry.sheet'
+- assertVisible:
+    id: 'home.day.primary'
+    text: 'Hôm qua'
+# Entries 2 to 5: the sheet opens on yesterday; no date tap.
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: 'home.add'
+      - assertVisible:
+          id: 'entry.date.yesterday'
+          checked: true
+      - tapOn:
+          id: 'entry.numpad.2'
+      - tapOn:
+          id: 'entry.numpad.000'
+      - tapOn:
+          id: 'entry.save'
+      - assertNotVisible:
+          id: 'entry.sheet'
+# The reset button puts the day back on today, and the next sheet opens on today.
+- tapOn:
+    id: 'home.day.today'
+- assertVisible:
+    id: 'home.day.primary'
+    text: 'Hôm nay'
+- tapOn:
+    id: 'home.add'
+- assertVisible:
+    id: 'entry.date.today'
+    checked: true

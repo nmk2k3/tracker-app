@@ -5,6 +5,7 @@ import { Stack } from 'expo-router';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { applyStoredCurrency, refreshSetupStatus, useSetupDone } from '@/core/app/app-settings';
+import { useDayWatch } from '@/core/app/day-watch';
 import { getSetting } from '@/core/app/setting-commands';
 import { deviceLanguage, initI18n, resolveLanguage, setLanguage } from '@/platform/i18n';
 import { seedFinance } from '@/trackers/finance/app/ensure-seeded';
@@ -34,9 +35,12 @@ function seedModules() {
 
 // First launch shows iff `core.setupDoneAt` is absent (AD-18): only one of the two
 // branches is reachable, and when the guard flips expo-router redirects to the other.
-// The entry sheet is a form sheet over Home (UX-DR34) that does not slide under Reduce
-// Motion. The toast host sits above every route, so "Đã lưu" outlives the closed sheet.
+// The entry sheet and the day switcher's month picker are form sheets over Home (UX-DR34)
+// that do not slide under Reduce Motion. The toast host sits above every route, so
+// "Đã lưu" outlives the closed sheet.
+// A foreground return checks whether the day moved on (AD-7 `onDayChange`).
 function Routes() {
+  useDayWatch();
   const theme = useTheme();
   const setupDone = useSetupDone();
   const reduceMotion = useReduceMotion();
@@ -47,6 +51,10 @@ function Routes() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen
             name="entry"
+            options={{ ...sheetOptions(theme), ...(reduceMotion ? { animation: 'none' } : {}) }}
+          />
+          <Stack.Screen
+            name="day-picker"
             options={{ ...sheetOptions(theme), ...(reduceMotion ? { animation: 'none' } : {}) }}
           />
         </Stack.Protected>

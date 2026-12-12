@@ -51,3 +51,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-5-log-entry.md`
   summary: Entry-sheet amount changes, the inline error and the "Đã lưu" toast rely on Android live regions; VoiceOver on iOS may announce none of them.
   evidence: maybe-false, medium if true. Needs an iOS device or simulator run with VoiceOver (iOS captures are already deferred).
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-6-sticky-date.md`
+  summary: Install the Maestro CLI and run `.maestro/sticky-date.yaml` (and `.maestro/log-entry.yaml`, which has never run either), in a CI emulator job or locally from WSL against the Windows emulator.
+  evidence: Neither the CLI nor an emulator runner exists in CI; setting one up is tooling outside Story 1.6.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-6-sticky-date.md`
+  summary: Check that a vertical scroll starting on the Home day switcher still scrolls Home once Home scrolls (Story 1.7 feed); the switcher's middle claims every touch (`onStartShouldSetPanResponder`).
+  evidence: maybe-false, low-to-medium if true. Home does not scroll in 1.6. Settle it in 1.7 by dragging vertically from the pill; if it sticks, claim only horizontal moves (`onMoveShouldSetPanResponder`) and keep the tap through a release check.

@@ -24,7 +24,9 @@ import { seedFinance } from '../app/ensure-seeded';
 import { visibleCategories, visibleSlots } from './category-chips';
 import { iconOrder } from './category-creator';
 import { EntrySheet } from './entry-sheet';
+import { chipLabelFit, quickDays, sharedLabelScale } from './date-chips';
 import { KEY_HEIGHT } from './numpad';
+import { useStickyDate } from './sticky-date';
 
 jest.mock('expo-sqlite', () => jest.requireActual('../../../platform/db/expo-sqlite-mock'));
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'vi-VN' }] }));
@@ -80,6 +82,8 @@ beforeEach(() => {
   windowOf(411);
   db = createTestDatabase();
   setClock(() => new Date(2026, 11, 6, 19, 30));
+  // A cold start: the sticky date starts on today.
+  useStickyDate.getState().resetToToday();
   seedFinance();
   const setup = completeSetup({ language: 'vi', currency: 'VND', cashOpeningBalance: 0, cashStartDate: '2026-12-01' });
   if (!setup.ok) throw new Error(setup.code);
@@ -571,6 +575,287 @@ describe('entry sheet', () => {
     expect(amount()).toBe(`12,5${NBSP}US$`);
     await press('entry.save');
     expect(rows('entry')).toEqual([expect.objectContaining({ value: 1250 })]);
+  });
+});
+
+describe('entry sheet date chips (CAP-2)', () => {
+  const YESTERDAY = '2026-12-05';
+  const dateChecked = (key: string) => checked(`entry.date.${key}`);
+  const disabled = (testID: string) => screen.getByTestId(testID).props.accessibilityState.disabled;
+  const calendarLabel = () => screen.getByTestId('entry.date.calendar.label').props.children;
+  const pickerOpen = () => screen.queryByTestId('entry.datePicker') !== null;
+
+  it('opens on "Hôm nay", with the four chips sharing one row and the selected one in ink', async () => {
+    await renderSheet();
+    expect(dateChecked('today')).toBe(true);
+    expect(dateChecked('yesterday')).toBe(false);
+    expect(screen.getByTestId('entry.date.yesterday').props.accessibilityLabel).toBe('Hôm qua, Thứ Bảy 5/12');
+    expect(calendarLabel()).toBe('Lịch');
+    expect(flat('entry.date')).toMatchObject({ flexDirection: 'row' });
+    for (const key of ['today', 'yesterday', 'dayBefore', 'calendar']) {
+      expect(flat(`entry.date.${key}`)).toMatchObject({ flex: 1, flexBasis: 0 });
+      expect(flat(`entry.date.${key}.chip`)).toMatchObject({ minHeight: 32, borderRadius: 9999 });
+    }
+    expect(flat('entry.date.today.chip')).toMatchObject({ backgroundColor: colors.light.inkPrimary });
+    expect(flat('entry.date.yesterday.chip')).toMatchObject({ backgroundColor: colors.light.surfaceRaised });
+  });
+
+  it('batch backfill: "Hôm qua" once, then five saves are all dated yesterday, with one store write', async () => {
+    const writes = jest.fn();
+    const unsubscribe = useStickyDate.subscribe(writes);
+    const first = await renderSheet();
+    await press('entry.date.yesterday');
+    expect(dateChecked('yesterday')).toBe(true);
+    await pressKeys('1', '000');
+    await press('entry.save');
+    expect(first).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 4; i += 1) {
+      await act(async () => screen.unmount());
+      await renderSheet();
+      // Each new sheet opens on the sticky date.
+      expect(dateChecked('yesterday')).toBe(true);
+      await pressKeys('2', '000');
+      await press('entry.save');
+    }
+    unsubscribe();
+    expect(rows('entry').map((row) => row.occurred_on)).toEqual(Array(5).fill(YESTERDAY));
+    expect(writes).toHaveBeenCalledTimes(1);
+    expect(logEntry).toHaveBeenLastCalledWith(expect.objectContaining({ occurredOn: YESTERDAY }));
+  });
+
+  it('a sheet on yesterday has the same row and block as one on today', async () => {
+    await renderSheet();
+    const shape = () => ({
+      row: flat('entry.date'),
+      chips: ['today', 'yesterday', 'dayBefore', 'calendar'].map((key) => {
+        const { backgroundColor: _b, borderColor: _c, ...rest } = flat(`entry.date.${key}.chip`);
+        return rest;
+      }),
+      block: flat('entry.block'),
+    });
+    const onToday = shape();
+    await press('entry.date.yesterday');
+    expect(shape()).toEqual(onToday);
+    expect(flat('entry.date.yesterday.chip')).toMatchObject({ backgroundColor: colors.light.inkPrimary });
+  });
+
+  it('"Lịch" opens the picker on the sticky date\'s month in the block\'s place; a pick selects, closes and labels it', async () => {
+    await renderSheet();
+    await press('entry.date.calendar');
+    expect(pickerOpen()).toBe(true);
+    expect(screen.getByTestId('entry.date.calendar').props.accessibilityState).toMatchObject({ expanded: true });
+    // Open but not selected: an ink outline marks the opener, at the same 1px width.
+    expect(flat('entry.date.calendar.chip')).toMatchObject({
+      borderColor: colors.light.inkPrimary,
+      borderWidth: 1,
+      backgroundColor: colors.light.surfaceRaised,
+    });
+    expect(screen.getByTestId('entry.datePicker.month')).toHaveTextContent('Tháng 12, 2026');
+    // The block stays laid out underneath, out of sight and reach, so the sheet keeps its size.
+    const block = screen.getByTestId('entry.block', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(block.props.style)?.height).toBeUndefined();
+    expect(screen.queryByTestId('entry.numpad.5')).toBeNull();
+    // The picker fills the block's frame.
+    expect(flat('entry.datePicker.frame')).toMatchObject({ position: 'absolute', top: 0, bottom: 0 });
+
+    await press('entry.datePicker.day.2026-12-02');
+    expect(pickerOpen()).toBe(false);
+    expect(screen.getByTestId('entry.numpad.5')).toBeTruthy();
+    expect(calendarLabel()).toBe('2/12');
+    expect(screen.getByTestId('entry.date.calendar').props.accessibilityState).toMatchObject({ checked: true });
+    expect(flat('entry.date.calendar.chip')).toMatchObject({ backgroundColor: colors.light.inkPrimary });
+    expect(dateChecked('today')).toBe(false);
+    expect(useStickyDate.getState().date).toBe('2026-12-02');
+
+    // Reopened on the picked day, which is filled with ink.
+    await press('entry.date.calendar');
+    expect(StyleSheet.flatten(screen.getByTestId('entry.datePicker.day.2026-12-02.mark').props.style)).toMatchObject({
+      backgroundColor: colors.light.inkPrimary,
+      width: 36,
+      height: 36,
+    });
+    // A second "Lịch" tap closes it, keeping the date.
+    await press('entry.date.calendar');
+    expect(pickerOpen()).toBe(false);
+    expect(calendarLabel()).toBe('2/12');
+
+    await pressKeys('5', '000');
+    await press('entry.save');
+    expect(rows('entry')).toEqual([expect.objectContaining({ occurred_on: '2026-12-02', value: 5000 })]);
+  });
+
+  it('the date row is inert while the category creator is open, so its draft is kept', async () => {
+    await renderSheet();
+    await press('entry.categories.more');
+    await press('entry.panel.new');
+    await act(async () => fireEvent.changeText(screen.getByTestId('entry.create.name'), 'Thưởng'));
+    // Out of the screen reader's reach, and a tap does nothing.
+    expect(screen.queryByTestId('entry.date.calendar')).toBeNull();
+    expect(screen.getByTestId('entry.dateRow', { includeHiddenElements: true }).props.pointerEvents).toBe('none');
+    await act(async () => fireEvent.press(screen.getByTestId('entry.date.calendar', { includeHiddenElements: true })));
+    expect(pickerOpen()).toBe(false);
+    expect(screen.getByTestId('entry.create.name').props.value).toBe('Thưởng');
+  });
+
+  it('a picker opened from the "Thêm" panel returns to the panel on pick, a second "Lịch" tap and Back', async () => {
+    const listeners: (() => boolean)[] = [];
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      listeners.push(handler as () => boolean);
+      return { remove: () => listeners.splice(listeners.indexOf(handler as () => boolean), 1) };
+    });
+    await renderSheet();
+    const panelOpen = () => screen.queryByTestId('entry.panel.new') !== null;
+
+    await press('entry.categories.more');
+    await press('entry.date.calendar');
+    expect(panelOpen()).toBe(false);
+    await press('entry.datePicker.day.2026-12-03');
+    expect(pickerOpen()).toBe(false);
+    expect(panelOpen()).toBe(true);
+
+    await press('entry.date.calendar');
+    await press('entry.date.calendar');
+    expect(panelOpen()).toBe(true);
+
+    await press('entry.date.calendar');
+    await act(async () => {
+      listeners.at(-1)!();
+    });
+    expect(pickerOpen()).toBe(false);
+    expect(panelOpen()).toBe(true);
+  });
+
+  it('Android Back closes the picker before the sheet', async () => {
+    const listeners: (() => boolean)[] = [];
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      listeners.push(handler as () => boolean);
+      return { remove: () => listeners.splice(listeners.indexOf(handler as () => boolean), 1) };
+    });
+    await renderSheet();
+    await press('entry.date.calendar');
+    expect(listeners).toHaveLength(1);
+    await act(async () => {
+      expect(listeners[0]()).toBe(true);
+    });
+    expect(pickerOpen()).toBe(false);
+    expect(listeners).toHaveLength(0);
+    expect(dateChecked('today')).toBe(true);
+  });
+
+  it('future days and the next month are disabled; days in reach are labelled tap targets', async () => {
+    await renderSheet();
+    await press('entry.date.yesterday');
+    await press('entry.date.calendar');
+    expect(disabled('entry.datePicker.day.2026-12-07')).toBe(true);
+    expect(disabled('entry.datePicker.day.2026-12-31')).toBe(true);
+    expect(disabled('entry.datePicker.day.2026-12-06')).toBe(false);
+    expect(disabled('entry.datePicker.next')).toBe(true);
+    const future = screen.getByTestId('entry.datePicker.day.2026-12-07');
+    expect(within(future).getByText('7')).toHaveStyle({ color: colors.light.inkDisabled });
+    const day = screen.getByTestId('entry.datePicker.day.2026-12-03');
+    expect(day.props.accessibilityLabel).toBe('Thứ Năm, ngày 3 tháng 12 năm 2026');
+    expect(flat('entry.datePicker.day.2026-12-03')).toMatchObject({ minHeight: 48, minWidth: 48 });
+    // Today carries a thin ring; the selected day is filled.
+    const mark = (date: string) =>
+      StyleSheet.flatten(screen.getByTestId(`entry.datePicker.day.${date}.mark`).props.style);
+    expect(mark(TODAY)).toMatchObject({ borderWidth: 1.5, backgroundColor: 'transparent' });
+    expect(mark(YESTERDAY)).toMatchObject({ borderWidth: 0, backgroundColor: colors.light.inkPrimary });
+    await press('entry.datePicker.day.2026-12-07');
+    expect(pickerOpen()).toBe(true);
+    expect(useStickyDate.getState().date).toBe(YESTERDAY);
+  });
+
+  it('every past day is open, before the wallet start too, and a save there is accepted (AD-6)', async () => {
+    db.$client.prepare('UPDATE fin_wallet SET start_date = ?').run(TODAY);
+    await renderSheet();
+    expect(disabled('entry.date.yesterday')).toBe(false);
+    expect(disabled('entry.date.dayBefore')).toBe(false);
+    await press('entry.date.calendar');
+    expect(disabled('entry.datePicker.prev')).toBe(false);
+    expect(disabled('entry.datePicker.day.2026-12-01')).toBe(false);
+    await press('entry.datePicker.day.2026-12-01');
+    await press('entry.numpad.5');
+    await press('entry.save');
+    const row = db.$client.prepare('SELECT occurred_on FROM entry').get() as { occurred_on: string };
+    expect(row.occurred_on).toBe('2026-12-01');
+  });
+
+  it('the arrows walk back into earlier years and forward only to this month', async () => {
+    await renderSheet();
+    await press('entry.date.calendar');
+    expect(disabled('entry.datePicker.next')).toBe(true);
+    for (let i = 0; i < 12; i += 1) await press('entry.datePicker.prev');
+    expect(screen.getByTestId('entry.datePicker.month')).toHaveTextContent('Tháng 12, 2025');
+    expect(disabled('entry.datePicker.prev')).toBe(false);
+    await press('entry.datePicker.next');
+    await press('entry.datePicker.day.2026-01-22');
+    expect(calendarLabel()).toBe('22/1');
+    expect(useStickyDate.getState().date).toBe('2026-01-22');
+  });
+
+  it('switching sides keeps the date; a chip tap writes it at once', async () => {
+    await renderSheet();
+    await press('entry.date.dayBefore');
+    expect(useStickyDate.getState().date).toBe('2026-12-04');
+    await press('entry.kind.income');
+    expect(dateChecked('dayBefore')).toBe(true);
+    await press('entry.date.today');
+    expect(useStickyDate.getState().date).toBe(TODAY);
+  });
+
+  it('when a label does not fit, every chip label shrinks by the same factor', async () => {
+    await renderSheet();
+    const labelSize = (key: string) =>
+      StyleSheet.flatten(within(screen.getByTestId(`entry.date.${key}.chip`)).getByText(/./).props.style).fontSize;
+    expect(labelSize('today')).toBe(14);
+    const measure = screen.getByTestId('entry.date.measure', { includeHiddenElements: true });
+    // Chips 80dp wide: 70dp of text room, 50dp beside the calendar icon.
+    await act(async () => {
+      fireEvent(screen.getByTestId('entry.date.today'), 'layout', { nativeEvent: { layout: { width: 80 } } });
+      for (const node of within(measure).getAllByText(/./, { includeHiddenElements: true })) {
+        const width = node.props.children === 'Hôm qua' ? 140 : 40;
+        fireEvent(node, 'layout', { nativeEvent: { layout: { width } } });
+      }
+    });
+    // "Hôm qua" needs 140 for 70: everything is drawn at half size.
+    for (const key of ['today', 'yesterday', 'dayBefore']) expect(labelSize(key)).toBe(7);
+    expect(StyleSheet.flatten(screen.getByTestId('entry.date.calendar.label').props.style).fontSize).toBe(7);
+  });
+
+  it('every date chip is a labelled tap target of at least 48dp', async () => {
+    await renderSheet();
+    for (const key of ['today', 'yesterday', 'dayBefore', 'calendar']) {
+      const id = `entry.date.${key}`;
+      expect(screen.getByTestId(id).props.accessibilityLabel.length).toBeGreaterThan(0);
+      expect(flat(id).minHeight).toBeGreaterThanOrEqual(48);
+    }
+  });
+});
+
+describe('sharedLabelScale', () => {
+  it('is the smallest room-to-width ratio, never above 1, ignoring unmeasured labels', () => {
+    expect(sharedLabelScale([60, 60], [30, 40])).toBe(1);
+    expect(sharedLabelScale([60, 40], [120, 50])).toBe(0.5);
+    expect(sharedLabelScale([60, 60], [0, 90])).toBeCloseTo(2 / 3);
+    expect(sharedLabelScale([0, 0], [90, 90])).toBe(1);
+  });
+});
+
+describe('chipLabelFit', () => {
+  it('shrinks on one line, but with large text never below the default size: two lines instead', () => {
+    expect(chipLabelFit(0.8, 1)).toEqual({ scale: 0.8, lines: 1 });
+    expect(chipLabelFit(0.9, 1.3)).toEqual({ scale: 0.9, lines: 1 });
+    expect(chipLabelFit(0.6, 1.3)).toEqual({ scale: 1 / 1.3, lines: 2 });
+  });
+});
+
+describe('quickDays', () => {
+  it('names today, yesterday and the day before, across a month', () => {
+    expect(quickDays('2026-03-01')).toEqual([
+      { key: 'today', date: '2026-03-01' },
+      { key: 'yesterday', date: '2026-02-28' },
+      { key: 'dayBefore', date: '2026-02-27' },
+    ]);
   });
 });
 
