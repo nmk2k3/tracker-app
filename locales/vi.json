@@ -157,6 +157,25 @@
         "previous": "Ngày trước",
         "next": "Ngày sau",
         "pickTitle": "Ghi cho ngày nào?"
+      },
+      "figures": {
+        "left": "Còn lại",
+        "spent": "Đã chi tháng này",
+        "spoken": "{{label}}: {{amount}}"
+      },
+      "feed": {
+        "day": {
+          "spoken": "{{day}}, {{date}}",
+          "spokenTotal": "{{day}}, {{date}}, đã chi {{total}}"
+        },
+        "row": {
+          "spoken": "{{label}}, {{wallet}}, {{amount}}"
+        },
+        "transfer": {
+          "label": "{{from}} → {{to}}",
+          "spoken": "Chuyển {{amount}} từ {{from}} sang {{to}}",
+          "meta": "Chuyển tiền"
+        }
       }
     },
     "amountInvalid": "Số tiền này chưa hợp lệ.",

@@ -157,6 +157,25 @@
         "previous": "Previous day",
         "next": "Next day",
         "pickTitle": "Which day are you logging?"
+      },
+      "figures": {
+        "left": "Money left",
+        "spent": "Spent this month",
+        "spoken": "{{label}}: {{amount}}"
+      },
+      "feed": {
+        "day": {
+          "spoken": "{{day}}, {{date}}",
+          "spokenTotal": "{{day}}, {{date}}, spent {{total}}"
+        },
+        "row": {
+          "spoken": "{{label}}, {{wallet}}, {{amount}}"
+        },
+        "transfer": {
+          "label": "{{from}} → {{to}}",
+          "spoken": "Transfer of {{amount}} from {{from}} to {{to}}",
+          "meta": "Transfer"
+        }
       }
     },
     "amountInvalid": "That amount isn't valid.",

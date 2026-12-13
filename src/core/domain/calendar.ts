@@ -82,6 +82,12 @@ export function addDays(isoDate: string, days: number): string {
   return fromUtcFields(date);
 }
 
+/** The month a `YYYY-MM-DD` date falls in, as `YYYY-MM`: the one key months are bucketed by. */
+export function monthKey(isoDate: string): string {
+  if (!isLocalDate(isoDate)) throw new RangeError(`calendar: expected a YYYY-MM-DD calendar date, got ${isoDate}`);
+  return isoDate.slice(0, 7);
+}
+
 /** Days from Monday (0) to Sunday (6). */
 function mondayIndex(date: Date): number {
   return (date.getUTCDay() + 6) % 7;

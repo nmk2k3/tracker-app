@@ -4,6 +4,7 @@ import {
   daysInMonth,
   fixedOffset,
   isLocalDate,
+  monthKey,
   monthWeeks,
   onDayChange,
   setClock,
@@ -273,5 +274,17 @@ describe('onDayChange', () => {
     expect(second).toHaveBeenCalledWith('2026-12-11');
     stopSecond();
     expect(jest.getTimerCount()).toBe(0);
+  });
+});
+
+describe('monthKey', () => {
+  it('buckets a date by its month, across month and year edges', () => {
+    expect(monthKey('2026-11-30')).toBe('2026-11');
+    expect(monthKey('2026-12-01')).toBe('2026-12');
+    expect(monthKey('2027-01-01')).toBe('2027-01');
+  });
+
+  it('rejects a date that is not a calendar day', () => {
+    expect(() => monthKey('2026-02-30')).toThrow(RangeError);
   });
 });

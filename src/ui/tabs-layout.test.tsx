@@ -1,8 +1,11 @@
 // UX-DR31 wiring of app/(tabs): the native tab bar with the Home tab, and Home on the
-// dot-grid canvas with the add-button and the empty state (Story 1.5). Lives here, not in
-// app/, so expo-router does not treat it as a route.
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+// dot-grid canvas with the add-button and the empty state (Story 1.5); the headline
+// figures and the recent feed, live after a save, on a page that scrolls header included
+// (Story 1.7); and the day switcher (Story 1.6), whose tap and sideways swipe yield a
+// vertical drag to the page (Story 1.7). Lives here, not in app/, so expo-router does not
+// treat it as a route.
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Animated, StyleSheet } from 'react-native';
 
 // eslint-disable-next-line import/no-restricted-paths -- the test of the tab routes themselves
 import TabsLayout from '../../app/(tabs)/_layout';
@@ -12,17 +15,20 @@ import { checkDayChange, setClock } from '../core/domain/calendar';
 import { setDatabase } from '../platform/db/database';
 import { emitDatabaseChange } from '../platform/db/expo-sqlite-mock';
 import { createTestDatabase, type NodeDatabase } from '../platform/db/node';
+import { MINUS, NBSP } from '../platform/format';
 import { initI18n, setLanguage } from '../platform/i18n';
 import { completeSetup } from '../trackers/finance/app/complete-setup';
 import { seedFinance } from '../trackers/finance/app/ensure-seeded';
 import { logEntry } from '../trackers/finance/app/log-entry';
-import { dayParts, followed, swipeTarget } from '../trackers/finance/ui/day-switcher';
+import { claimsSwipe, dayParts, followed, swipeTarget } from '../trackers/finance/ui/day-switcher';
 import { useStickyDate } from '../trackers/finance/ui/sticky-date';
 import { ROUND_BUTTON_SIZE } from './buttons';
 import { colors, ThemeProvider } from './theme';
 
-// The day switcher changes days without its slide, so the tests need no animation frames.
-jest.mock('./use-reduce-motion', () => ({ useReduceMotion: () => true }));
+// The day switcher changes days without its slide, so the tests need no animation frames;
+// a test that needs the slide turns `mockReduceMotion` off.
+let mockReduceMotion = true;
+jest.mock('./use-reduce-motion', () => ({ useReduceMotion: () => mockReduceMotion }));
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'vi-VN' }] }));
 jest.mock('expo-sqlite', () => jest.requireActual('../platform/db/expo-sqlite-mock'));
 const mockPush = jest.fn();
@@ -104,6 +110,7 @@ describe('Home', () => {
     // A cold start on Dec 6: the calendar has seen today and the sticky date is on it.
     checkDayChange();
     useStickyDate.getState().resetToToday();
+    setLanguage('vi');
     seedFinance();
     const setup = completeSetup({
       language: 'vi',
@@ -198,6 +205,49 @@ describe('Home', () => {
     seen.push(screen.queryByTestId('home.empty') !== null);
     expect(seen).toEqual([false, false]);
   });
+
+  const amount = (testID: string) => ([] as unknown[]).concat(screen.getByTestId(testID).props.children).join('');
+
+  it('shows the figures under the header from the first frame, at 0 before any entry, with the empty state', async () => {
+    await renderHome();
+    expect(amount('home.figure.left.amount')).toBe(`0${NBSP}₫`);
+    expect(amount('home.figure.spent.amount')).toBe(`0${NBSP}₫`);
+    expect(screen.getByTestId('home.empty')).toBeTruthy();
+    expect(screen.queryByTestId('home.feed')).toBeNull();
+  });
+
+  it("a save updates the figures and today's group without a restart", async () => {
+    expect(logEntry({ amount: 40_000, walletId: cashId, occurredOn: '2026-12-02' }).ok).toBe(true);
+    await renderHome();
+    expect(amount('home.figure.spent.amount')).toBe(`40.000${NBSP}₫`);
+    expect(screen.queryByTestId('home.feed.day.2026-12-06')).toBeNull();
+
+    const saved = logEntry({ amount: 25_000, walletId: cashId });
+    if (!saved.ok) throw new Error(saved.code);
+    await act(async () => emitDatabaseChange('entry', 'fin_entry', 'setting'));
+    expect(amount('home.figure.left.amount')).toBe(`${MINUS}65.000${NBSP}₫`);
+    expect(amount('home.figure.spent.amount')).toBe(`65.000${NBSP}₫`);
+    expect(screen.getByTestId('home.feed.day.2026-12-06').props.accessibilityLabel).toBe(
+      'Hôm nay, 6/12, đã chi 25.000 đồng',
+    );
+    expect(screen.getByTestId(`home.feed.row.${saved.value.id}`)).toBeTruthy();
+    expect(screen.getByTestId('home.feed.day.2026-12-02')).toBeTruthy();
+  });
+
+  it('the whole page scrolls, header included, while the add button stays outside it', async () => {
+    expect(logEntry({ amount: 25_000, walletId: cashId }).ok).toBe(true);
+    await renderHome();
+    const scroll = screen.getByTestId('home.scroll');
+    // The dotted paper is inside the scroll, so its dots move with the rows.
+    for (const testID of ['home.paper', 'home.header', 'home.day', 'home.figures', 'home.feed']) {
+      expect(within(scroll).getByTestId(testID)).toBeTruthy();
+    }
+    expect(within(scroll).queryByTestId('home.add')).toBeNull();
+    // The last row clears the 56px add button and its 16px margin.
+    expect(StyleSheet.flatten(screen.getByTestId('home.paper').props.style).paddingBottom).toBeGreaterThanOrEqual(
+      56 + 16,
+    );
+  });
 });
 
 describe('Home day switcher (CAP-2)', () => {
@@ -224,6 +274,7 @@ describe('Home day switcher (CAP-2)', () => {
     setClock(null);
     db.$client.close();
     setDatabase(null);
+    mockPush.mockClear();
   });
 
   const renderHome = async () => {
@@ -308,6 +359,100 @@ describe('Home day switcher (CAP-2)', () => {
     expect(mockPush).toHaveBeenCalledWith('/day-picker');
   });
 
+  it('a tap on the day goes through a press and opens the month picker', async () => {
+    await renderHome();
+    await act(async () => fireEvent.press(screen.getByTestId('home.day.open')));
+    expect(mockPush).toHaveBeenCalledWith('/day-picker');
+  });
+
+  // A one-finger touch that went from (100, 100) by (dx, dy), as the responder system reports it.
+  let stamp = 0;
+  const touch = (fromX: number, fromY: number, toX: number, toY: number) => {
+    stamp += 1;
+    return {
+      nativeEvent: { touches: [{}], changedTouches: [{}], timestamp: stamp },
+      touchHistory: {
+        mostRecentTimeStamp: stamp,
+        numberActiveTouches: 1,
+        indexOfSingleActiveTouch: 0,
+        touchBank: [
+          {
+            touchActive: true,
+            startPageX: 100,
+            startPageY: 100,
+            startTimeStamp: 0,
+            previousPageX: fromX,
+            previousPageY: fromY,
+            previousTimeStamp: stamp - 1,
+            currentPageX: toX,
+            currentPageY: toY,
+            currentTimeStamp: stamp,
+          },
+        ],
+      },
+    };
+  };
+  const swiper = () => screen.getByTestId('home.day.swipe').props;
+  /** Starts a touch and moves it; returns whether the swiper claimed it. */
+  const drag = (dx: number, dy: number) => {
+    const start = touch(100, 100, 100, 100);
+    swiper().onStartShouldSetResponderCapture(start);
+    const claimedAtStart = swiper().onStartShouldSetResponder(start);
+    // The responder system offers each move to the capture handler, then to the bubbling one.
+    const move = touch(100, 100, 100 + dx, 100 + dy);
+    swiper().onMoveShouldSetResponderCapture(move);
+    return { claimedAtStart, claimedOnMove: swiper().onMoveShouldSetResponder(move) };
+  };
+
+  it('a vertical drag that starts on the day is left to the page: the swiper never claims it', async () => {
+    await renderHome();
+    expect(drag(3, 40)).toEqual({ claimedAtStart: false, claimedOnMove: false });
+    expect(drag(-20, -40)).toEqual({ claimedAtStart: false, claimedOnMove: false });
+    // A wobble inside the tap slop stays a tap.
+    expect(drag(6, 2)).toEqual({ claimedAtStart: false, claimedOnMove: false });
+    expect(useStickyDate.getState().date).toBe('2026-12-06');
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('a sideways drag claims the touch and still steps the day', async () => {
+    await renderHome();
+    expect(drag(30, 4)).toEqual({ claimedAtStart: false, claimedOnMove: true });
+    await act(async () => {
+      swiper().onResponderGrant(touch(100, 100, 130, 104));
+      swiper().onResponderMove(touch(100, 100, 160, 104));
+      swiper().onResponderRelease(touch(160, 104, 160, 104));
+    });
+    expect(useStickyDate.getState().date).toBe('2026-12-05');
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('a tap on the day during a slide does not open the month picker', async () => {
+    mockReduceMotion = false;
+    let timing: jest.SpyInstance | undefined;
+    try {
+      await renderHome();
+      // Called directly: the swiper never claims a touch at start, so fireEvent treats it as disabled.
+      await act(async () =>
+        screen
+          .getByTestId('home.day.swipe')
+          .props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 120, height: 40 } } }),
+      );
+      // The slide starts and never lands: Jest's Animated would finish it at once.
+      timing = jest.spyOn(Animated, 'timing').mockReturnValue({
+        start: () => {},
+        stop: () => {},
+        reset: () => {},
+      } as unknown as Animated.CompositeAnimation);
+      await act(async () => fireEvent.press(screen.getByTestId('home.day.prev')));
+      expect(useStickyDate.getState().landing).toBe('2026-12-05');
+      await act(async () => fireEvent.press(screen.getByTestId('home.day.open')));
+      expect(mockPush).not.toHaveBeenCalledWith('/day-picker');
+    } finally {
+      timing?.mockRestore();
+      mockReduceMotion = true;
+    }
+  });
+
   it('a day in another year shows its year', async () => {
     await renderHome();
     await select('2025-12-31');
@@ -344,6 +489,16 @@ describe('swipeTarget', () => {
 
   it('crosses a month and a year', () => {
     expect(swipeTarget('2026-01-01', '2026-12-06', 60, 0)).toBe('2025-12-31');
+  });
+});
+
+describe('claimsSwipe', () => {
+  it('claims a move only past the tap slop and more sideways than vertical', () => {
+    expect(claimsSwipe(9, 0)).toBe(true);
+    expect(claimsSwipe(-30, 20)).toBe(true);
+    expect(claimsSwipe(8, 0)).toBe(false);
+    expect(claimsSwipe(20, 20)).toBe(false);
+    expect(claimsSwipe(3, 60)).toBe(false);
   });
 });
 
