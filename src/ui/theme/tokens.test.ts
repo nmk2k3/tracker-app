@@ -29,6 +29,10 @@ describe('theme tokens (DESIGN.md)', () => {
     emptyDayFill: ['#FBEFD9', '#3A2E1A'],
     focusRing: ['#2F5D8A', '#8DB4DB'],
     danger: ['#A8402F', '#EE9585'],
+    accentFill: ['#E1EAF3', '#22303D'],
+    incomeFill: ['#DEEFE4', '#1D3328'],
+    expenseFill: ['#F7E1DC', '#3B2420'],
+    highlight: ['#F9E08B', '#3E4F63'],
   } as const;
 
   it('matches every DESIGN.md color in light and dark', () => {

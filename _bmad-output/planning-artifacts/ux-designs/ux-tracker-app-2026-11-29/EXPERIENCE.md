@@ -48,7 +48,7 @@ Labels are identical in both spines and in the UI.
 | Surface | Reached from | Purpose | CAP |
 |---|---|---|---|
 | **First launch** | Cold open, first time only | Pick language and currency (default VND); optionally set opening balance and start date for the default "Tiền mặt" (Cash) wallet. Skippable. | CAP-4 |
-| **Home** | Tab 1; default on open | Headline figures (money left, money spent this month), add-button, recent entries grouped by day. | CAP-1, CAP-7 |
+| **Home** | Tab 1; default on open | The month as the page title, headline figures (money left, money spent this month), the week strip, add-button, recent entries grouped by day. The 2-second glance: how the month is going and whether this week is logged (2026-12-13). | CAP-1, CAP-7 |
 | **Entry sheet** | add-button; empty day-cell; "+" on Day detail; edit an entry-row | Create or edit an income/expense entry. | CAP-1, CAP-2 |
 | **Calendar** | Tab 2 | Week or month grid; empty days marked; tap day → Day detail or Entry sheet. | CAP-3 |
 | **Day detail** | Tap a day-cell that has entries | Entries for that date, day total, "+" preset to that date. | CAP-3 |
@@ -86,8 +86,10 @@ Behavioral. Visual specs live in `DESIGN.md.Components`.
 | **headline-figure** | Values per Glossary. Tap "Còn lại" → Wallets tab; tap "Đã chi tháng này" → Overview for the current month `[ASSUMPTION]`. |
 | **entry-row** | Tap → Entry sheet in edit mode (a transfer row opens transfer-sheet in edit mode). Swipe left → delete with Undo toast (no confirm dialog), for entries and transfers alike. Long-press: none. |
 | **day-group-header** | Not interactive. Category entries uses the same grouping. |
+| **week-strip** | Home (2026-12-13): this week, Monday to Sunday, as bujo marks under bare day numbers: a filled ink bullet for a logged day, the amber empty-day dot for an open past day, a ring around today, later days faint and inert. Tap a day up to today → the sticky date moves to it and the Entry sheet opens. Spoken per day: "Thứ Năm 3/12, chưa ghi". |
+| **open-day slot** | Home feed (2026-12-13): each run of days before this week (this week is the week-strip's) with nothing logged between the logged days shown, and from the newest one up to the week's Monday (today is never one), is one line: "9/12 – 12/12 · Chưa ghi" (one day: "Hôm qua 12/12 · Chưa ghi") with "Ghi bù". Tap → the sticky date moves to the run's first day and the Entry sheet opens; after a save the add-button keeps logging on that day (sticky) until the user picks another chip. Never framed as failure. |
 | **add-button** | Opens Entry sheet with the sticky date (see State Patterns), last-used wallet, numpad active. Visible on Home and Calendar; hidden on Overview, Wallets, and Settings. |
-| **day-switcher** | Replaces the date-banner (2026-12-10). Always on Home (and Calendar), centred in the header: the sticky date, with "‹ ›" and a sideways swipe to move a day (never past today), and a tap on the day for the month picker. While the sticky date is not today, a round "↺" button ("Về hôm nay") resets it. |
+| **day-switcher** | Replaces the date-banner (2026-12-10). Not on Home (user decision 2026-12-13): Home is the glance across days, and the switcher changed nothing on it. It belongs to a one-day view (Day detail, Calendar), centred in that view's header: the sticky date, with "‹ ›" and a sideways swipe to move a day (never past today), and a tap on the day for the month picker. While the sticky date is not today, a round "↺" button ("Về hôm nay") resets it. |
 | **survey-card** | Home teaser, shown once, 14 days after install (`core.installedOn`). "Bình chọn" → Vote surface. `×` dismisses it for good; Vote stays reachable from Settings. Disappears after a vote is sent. |
 | **empty-state** | One message + one action that resolves it (for example, "Ghi khoản đầu tiên" → Entry sheet). |
 | **entry-sheet** | Opens with amount focused on the numpad. Only amount is required; Save stays disabled until amount > 0. Category defaults to none: saving without one files as "Khác / Other" (expense). Income vs expense comes from the category. Tapping Save closes the sheet and shows the "Saved" toast. Swiping down with unsaved input asks "Bỏ khoản này?" (discard). Edit mode adds Delete. |
@@ -124,7 +126,7 @@ Behavioral. Visual specs live in `DESIGN.md.Components`.
 | Empty (no entries ever) | Home | Headline figures show 0; list area shows empty-state "Ghi khoản đầu tiên". |
 | Empty month | Overview, Category entries | "Chưa có khoản nào trong tháng này." Charts hidden, not drawn empty. |
 | Empty days | Calendar | Past days, or today, with no entries or transfers show the empty-day marker. Summary line above grid: "3 ngày chưa ghi trong tuần này" `[ASSUMPTION]`. Never framed as failure. |
-| Sticky date active (not today) | Entry sheet, Home, Calendar | The selected chip shows the past date; the day-switcher shows it, with "↺ Hôm nay". |
+| Sticky date active (not today) | Entry sheet, Calendar | The selected chip shows the past date; on a one-day view the day-switcher shows it, with "↺ Hôm nay". Home does not show it (2026-12-13). |
 | Negative wallet balance | Wallets, Home | Shown with `−`, no alert. Balances are honest, not policed. |
 | Validation | Entry sheet, Transfer sheet | See entry-sheet and transfer-sheet. No error popups. |
 | Unsaved input dismissed | Entry sheet, Transfer sheet | See entry-sheet and confirm-dialog. |
@@ -188,7 +190,7 @@ Protagonist names are illustrative `[ASSUMPTION]`.
 6. Taps Wednesday's empty cell; date switches to Wednesday and becomes sticky. Repeats for Wednesday and Thursday.
 7. **Climax:** the week grid has no empty markers left; Minh switches to Overview and sees the month's ranking updated; the whole backfill took under 5 minutes.
 
-Failure path: Minh forgets the sticky date is still Thursday the next morning → the date resets to today when the app returns on a new calendar day, and the Home banner shows the active past date whenever it is not today.
+Failure path: Minh forgets the sticky date is still Thursday the next morning → the date resets to today when the app returns on a new calendar day, and the entry sheet's selected chip shows the active past date whenever it is not today.
 
 ### Flow 2 — Logging on the spot (CAP-1, CAP-6)
 
@@ -201,7 +203,7 @@ Failure path: Minh forgets the sticky date is still Thursday the next morning �
 5. Taps Lưu (tap 3).
 6. **Climax:** back on Home, "Đã chi tháng này" ticks up by 25.000 ₫ and the entry tops today's group, in seconds and three taps (add-button → category → Save; amount keystrokes are not counted).
 
-Failure path: the sticky date is still a past day from an earlier backfill → the day-switcher and "↺" on Home and the selected chip show it; Lan taps "Hôm nay" (one extra tap) before saving.
+Failure path: the sticky date is still a past day from an earlier backfill → the selected chip in the entry sheet shows it; Lan taps "Hôm nay" (one extra tap) before saving.
 
 Variant: the category does not exist → Lan taps "+ Mới", types "Học phí", picks Expense; the new category is saved, selected, and appears in future chip grids.
 

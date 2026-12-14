@@ -1,11 +1,10 @@
 // UX-DR31 wiring of app/(tabs): the native tab bar with the Home tab, and Home on the
 // dot-grid canvas with the add-button and the empty state (Story 1.5); the headline
 // figures and the recent feed, live after a save, on a page that scrolls header included
-// (Story 1.7); and the day switcher (Story 1.6), whose tap and sideways swipe yield a
-// vertical drag to the page (Story 1.7). Lives here, not in app/, so expo-router does not
+// (Story 1.7), with no day switcher: Home is the glance across days. Lives here, not in app/, so expo-router does not
 // treat it as a route.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Animated, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 // eslint-disable-next-line import/no-restricted-paths -- the test of the tab routes themselves
 import TabsLayout from '../../app/(tabs)/_layout';
@@ -20,15 +19,11 @@ import { initI18n, setLanguage } from '../platform/i18n';
 import { completeSetup } from '../trackers/finance/app/complete-setup';
 import { seedFinance } from '../trackers/finance/app/ensure-seeded';
 import { logEntry } from '../trackers/finance/app/log-entry';
-import { claimsSwipe, dayParts, followed, swipeTarget } from '../trackers/finance/ui/day-switcher';
 import { useStickyDate } from '../trackers/finance/ui/sticky-date';
 import { ROUND_BUTTON_SIZE } from './buttons';
 import { colors, ThemeProvider } from './theme';
 
-// The day switcher changes days without its slide, so the tests need no animation frames;
-// a test that needs the slide turns `mockReduceMotion` off.
-let mockReduceMotion = true;
-jest.mock('./use-reduce-motion', () => ({ useReduceMotion: () => mockReduceMotion }));
+jest.mock('./use-reduce-motion', () => ({ useReduceMotion: () => true }));
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'vi-VN' }] }));
 jest.mock('expo-sqlite', () => jest.requireActual('../platform/db/expo-sqlite-mock'));
 const mockPush = jest.fn();
@@ -137,7 +132,10 @@ describe('Home', () => {
   it('draws on the dot-grid canvas', async () => {
     await renderHome();
     expect(screen.getByTestId('dot-grid', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByRole('header', { name: 'Trabit' })).toBeTruthy();
+    // The page is headed by the month, large, with the year beside it.
+    expect(screen.getByRole('header', { name: 'Tháng 12, 2026' })).toBeTruthy();
+    expect(screen.getByTestId('home.month')).toHaveTextContent('Tháng 12');
+    expect(screen.getByTestId('home.year')).toHaveTextContent('2026');
   });
 
   it.each([
@@ -206,7 +204,16 @@ describe('Home', () => {
     expect(seen).toEqual([false, false]);
   });
 
-  const amount = (testID: string) => ([] as unknown[]).concat(screen.getByTestId(testID).props.children).join('');
+  // The figure's text, its smaller currency symbol included.
+  const deep = (node: unknown): string =>
+    typeof node === 'string' || typeof node === 'number'
+      ? String(node)
+      : Array.isArray(node)
+        ? node.map(deep).join('')
+        : node && typeof node === 'object' && 'props' in node
+          ? deep((node as { props: { children?: unknown } }).props.children)
+          : '';
+  const amount = (testID: string) => deep(screen.getByTestId(testID).props.children);
 
   it('shows the figures under the header from the first frame, at 0 before any entry, with the empty state', async () => {
     await renderHome();
@@ -234,12 +241,59 @@ describe('Home', () => {
     expect(screen.getByTestId('home.feed.day.2026-12-02')).toBeTruthy();
   });
 
+  it('Home has no day switcher; the week strip marks this week and a tap on a day starts logging on it', async () => {
+    expect(logEntry({ amount: 40_000, walletId: cashId, occurredOn: '2026-12-02' }).ok).toBe(true);
+    await renderHome();
+    expect(screen.queryByTestId('home.day')).toBeNull();
+    // Sunday 6 Dec: the week runs Mon 30 Nov to Sun 6 Dec.
+    expect(screen.getByTestId('home.week.2026-11-30')).toBeTruthy();
+    // A logged day sits on an accent-tinted disc over an accent bullet; an empty past day in a
+    // dashed amber ring over the amber open dot.
+    const style = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
+    expect(style('home.week.2026-12-02.number').backgroundColor).toBe(colors.light.accentFill);
+    expect(style('home.week.2026-12-02.done').backgroundColor).toBe(colors.light.accent);
+    expect(style('home.week.2026-12-03.number')).toMatchObject({
+      borderStyle: 'dashed',
+      borderColor: colors.light.emptyDay,
+    });
+    expect(style('home.week.2026-12-03.open').backgroundColor).toBe(colors.light.emptyDay);
+    // Today is the strip's one solid accent pill and, still open, has no mark.
+    expect(style('home.week.2026-12-06.pill').backgroundColor).toBe(colors.light.accent);
+    expect(style('home.week.2026-12-02.pill').backgroundColor).toBeUndefined();
+    expect(screen.queryByTestId('home.week.2026-12-06.open')).toBeNull();
+    expect(screen.getByTestId('home.week.2026-12-03').props.accessibilityLabel).toBe('Thứ Năm 3/12, chưa ghi');
+    expect(screen.getByTestId('home.week.2026-12-06').props.accessibilityLabel).toBe('Hôm nay, Chủ nhật 6/12');
+    // The strip shows this week's open days, so the feed repeats none of them.
+    expect(screen.queryByTestId('home.feed.gap.2026-12-03')).toBeNull();
+    await act(async () => fireEvent.press(screen.getByTestId('home.week.2026-12-03')));
+    expect(useStickyDate.getState().date).toBe('2026-12-03');
+    expect(mockPush).toHaveBeenCalledWith('/entry');
+  });
+
+  it('a run of unlogged days before this week shows in the feed and starts a backfill on its first day', async () => {
+    expect(logEntry({ amount: 40_000, walletId: cashId, occurredOn: '2026-12-01' }).ok).toBe(true);
+    setClock(() => new Date(2026, 11, 9, 9, 0));
+    checkDayChange();
+    expect(logEntry({ amount: 10_000, walletId: cashId, occurredOn: '2026-12-08' }).ok).toBe(true);
+    await renderHome();
+    // Wednesday 9 Dec: the strip starts Monday 7; 2–6 Dec is the feed's to show.
+    expect(screen.getByTestId('home.feed.gap.2026-12-02')).toBeTruthy();
+    expect(screen.queryByTestId('home.feed.gap.2026-12-07')).toBeNull();
+    // The days after today cannot be logged yet, and carry no mark.
+    expect(screen.getByTestId('home.week.2026-12-10').props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.queryByTestId('home.week.2026-12-10.open')).toBeNull();
+    expect(screen.getByTestId('home.week.2026-12-10').props.accessibilityLabel).toBe('Thứ Năm 10/12, chưa tới');
+    await act(async () => fireEvent.press(screen.getByTestId('home.feed.gap.2026-12-02')));
+    expect(useStickyDate.getState().date).toBe('2026-12-02');
+    expect(mockPush).toHaveBeenCalledWith('/entry');
+  });
+
   it('the whole page scrolls, header included, while the add button stays outside it', async () => {
     expect(logEntry({ amount: 25_000, walletId: cashId }).ok).toBe(true);
     await renderHome();
     const scroll = screen.getByTestId('home.scroll');
     // The dotted paper is inside the scroll, so its dots move with the rows.
-    for (const testID of ['home.paper', 'home.header', 'home.day', 'home.figures', 'home.feed']) {
+    for (const testID of ['home.paper', 'home.header', 'home.figures', 'home.feed']) {
       expect(within(scroll).getByTestId(testID)).toBeTruthy();
     }
     expect(within(scroll).queryByTestId('home.add')).toBeNull();
@@ -247,282 +301,5 @@ describe('Home', () => {
     expect(StyleSheet.flatten(screen.getByTestId('home.paper').props.style).paddingBottom).toBeGreaterThanOrEqual(
       56 + 16,
     );
-  });
-});
-
-describe('Home day switcher (CAP-2)', () => {
-  let db: NodeDatabase;
-
-  beforeEach(() => {
-    db = createTestDatabase();
-    setClock(() => new Date(2026, 11, 6, 9, 0));
-    checkDayChange();
-    setLanguage('vi');
-    useStickyDate.getState().resetToToday();
-    seedFinance();
-    const setup = completeSetup({
-      language: 'vi',
-      currency: 'VND',
-      cashOpeningBalance: 0,
-      cashStartDate: '2026-12-01',
-    });
-    if (!setup.ok) throw new Error(setup.code);
-  });
-
-  afterEach(async () => {
-    await act(async () => setLanguage('vi'));
-    setClock(null);
-    db.$client.close();
-    setDatabase(null);
-    mockPush.mockClear();
-  });
-
-  const renderHome = async () => {
-    await render(<Home />);
-    await act(async () => {});
-  };
-  const select = (date: string) => act(async () => useStickyDate.getState().select(date));
-
-  const pill = () => StyleSheet.flatten(screen.getByTestId('home.day.pill').props.style);
-  const resetShown = () =>
-    StyleSheet.flatten(screen.getByTestId('home.day.resetSlot', { includeHiddenElements: true }).props.style)
-      .opacity === 1;
-  const disabled = (testID: string) => screen.getByTestId(testID).props.accessibilityState?.disabled === true;
-
-  it('shows today in the header on the page, with no fill, with the reset hidden and the day after out of reach', async () => {
-    await renderHome();
-    expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Hôm nay');
-    expect(screen.getByTestId('home.day.secondary')).toHaveTextContent('6/12');
-    expect(screen.getByTestId('home.day.open').props.accessibilityLabel).toBe('Đang ghi cho Hôm nay, Chủ nhật 6/12');
-    expect(pill()).toMatchObject({ height: 40 });
-    expect(pill().backgroundColor).toBeUndefined();
-    expect(pill().borderWidth).toBeUndefined();
-    expect(resetShown()).toBe(false);
-    expect(screen.getByTestId('home.day.resetSlot', { includeHiddenElements: true }).props.pointerEvents).toBe('none');
-    expect(disabled('home.day.next')).toBe(true);
-    expect(disabled('home.day.prev')).toBe(false);
-  });
-
-  it('the arrows step a day at a time and write the sticky date; away from today it offers the reset', async () => {
-    await renderHome();
-    await act(async () => fireEvent.press(screen.getByTestId('home.day.prev')));
-    expect(useStickyDate.getState().date).toBe('2026-12-05');
-    expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Hôm qua');
-    expect(pill().backgroundColor).toBeUndefined();
-    expect(resetShown()).toBe(true);
-    await act(async () => fireEvent.press(screen.getByTestId('home.day.prev')));
-    await act(async () => fireEvent.press(screen.getByTestId('home.day.prev')));
-    // Past the three relative days: the weekday, then the date.
-    expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Thứ Năm');
-    expect(screen.getByTestId('home.day.secondary')).toHaveTextContent('3/12');
-    await act(async () => fireEvent.press(screen.getByTestId('home.day.next')));
-    expect(useStickyDate.getState().date).toBe('2026-12-04');
-    await act(async () => setLanguage('en'));
-    expect(screen.getByTestId('home.day.primary')).toHaveTextContent('2 days ago');
-  });
-
-  it('the switcher is as wide as the longest day label plus the two arrows, capped for large text', async () => {
-    await renderHome();
-    const measure = screen.getByTestId('home.day.measure', { includeHiddenElements: true });
-    await act(async () => fireEvent(measure, 'layout', { nativeEvent: { layout: { width: 99.4, height: 20 } } }));
-    expect(pill()).toMatchObject({ width: 100 + 8 + 2 * 48 });
-    await act(async () => fireEvent(measure, 'layout', { nativeEvent: { layout: { width: 400, height: 20 } } }));
-    expect(pill()).toMatchObject({ width: 168 + 2 * 48 });
-  });
-
-  it('the strip holds the day before beside today, and no day after it; a past day has both', async () => {
-    await renderHome();
-    const shown = () =>
-      screen
-        .getAllByText(/./, { includeHiddenElements: true })
-        .map((node) => node.props.children)
-        .flat()
-        .join(' ');
-    expect(shown()).toContain('Hôm qua 5/12');
-    expect(shown()).not.toContain('7/12');
-    await select('2026-12-04');
-    expect(shown()).toContain('3/12');
-    expect(shown()).toContain('Hôm qua 5/12');
-  });
-
-  it('the reset button puts the sticky date back on today', async () => {
-    await renderHome();
-    await select('2026-11-28');
-    await act(async () => fireEvent.press(screen.getByTestId('home.day.today')));
-    expect(useStickyDate.getState().date).toBe('2026-12-06');
-    expect(resetShown()).toBe(false);
-  });
-
-  it('tapping the day opens the month picker sheet', async () => {
-    await renderHome();
-    await act(async () => fireEvent(screen.getByTestId('home.day.open'), 'accessibilityTap'));
-    expect(mockPush).toHaveBeenCalledWith('/day-picker');
-  });
-
-  it('a tap on the day goes through a press and opens the month picker', async () => {
-    await renderHome();
-    await act(async () => fireEvent.press(screen.getByTestId('home.day.open')));
-    expect(mockPush).toHaveBeenCalledWith('/day-picker');
-  });
-
-  // A one-finger touch that went from (100, 100) by (dx, dy), as the responder system reports it.
-  let stamp = 0;
-  const touch = (fromX: number, fromY: number, toX: number, toY: number) => {
-    stamp += 1;
-    return {
-      nativeEvent: { touches: [{}], changedTouches: [{}], timestamp: stamp },
-      touchHistory: {
-        mostRecentTimeStamp: stamp,
-        numberActiveTouches: 1,
-        indexOfSingleActiveTouch: 0,
-        touchBank: [
-          {
-            touchActive: true,
-            startPageX: 100,
-            startPageY: 100,
-            startTimeStamp: 0,
-            previousPageX: fromX,
-            previousPageY: fromY,
-            previousTimeStamp: stamp - 1,
-            currentPageX: toX,
-            currentPageY: toY,
-            currentTimeStamp: stamp,
-          },
-        ],
-      },
-    };
-  };
-  const swiper = () => screen.getByTestId('home.day.swipe').props;
-  /** Starts a touch and moves it; returns whether the swiper claimed it. */
-  const drag = (dx: number, dy: number) => {
-    const start = touch(100, 100, 100, 100);
-    swiper().onStartShouldSetResponderCapture(start);
-    const claimedAtStart = swiper().onStartShouldSetResponder(start);
-    // The responder system offers each move to the capture handler, then to the bubbling one.
-    const move = touch(100, 100, 100 + dx, 100 + dy);
-    swiper().onMoveShouldSetResponderCapture(move);
-    return { claimedAtStart, claimedOnMove: swiper().onMoveShouldSetResponder(move) };
-  };
-
-  it('a vertical drag that starts on the day is left to the page: the swiper never claims it', async () => {
-    await renderHome();
-    expect(drag(3, 40)).toEqual({ claimedAtStart: false, claimedOnMove: false });
-    expect(drag(-20, -40)).toEqual({ claimedAtStart: false, claimedOnMove: false });
-    // A wobble inside the tap slop stays a tap.
-    expect(drag(6, 2)).toEqual({ claimedAtStart: false, claimedOnMove: false });
-    expect(useStickyDate.getState().date).toBe('2026-12-06');
-    expect(mockPush).not.toHaveBeenCalled();
-  });
-
-  it('a sideways drag claims the touch and still steps the day', async () => {
-    await renderHome();
-    expect(drag(30, 4)).toEqual({ claimedAtStart: false, claimedOnMove: true });
-    await act(async () => {
-      swiper().onResponderGrant(touch(100, 100, 130, 104));
-      swiper().onResponderMove(touch(100, 100, 160, 104));
-      swiper().onResponderRelease(touch(160, 104, 160, 104));
-    });
-    expect(useStickyDate.getState().date).toBe('2026-12-05');
-    expect(mockPush).not.toHaveBeenCalled();
-  });
-
-  it('a tap on the day during a slide does not open the month picker', async () => {
-    mockReduceMotion = false;
-    let timing: jest.SpyInstance | undefined;
-    try {
-      await renderHome();
-      // Called directly: the swiper never claims a touch at start, so fireEvent treats it as disabled.
-      await act(async () =>
-        screen
-          .getByTestId('home.day.swipe')
-          .props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 120, height: 40 } } }),
-      );
-      // The slide starts and never lands: Jest's Animated would finish it at once.
-      timing = jest.spyOn(Animated, 'timing').mockReturnValue({
-        start: () => {},
-        stop: () => {},
-        reset: () => {},
-      } as unknown as Animated.CompositeAnimation);
-      await act(async () => fireEvent.press(screen.getByTestId('home.day.prev')));
-      expect(useStickyDate.getState().landing).toBe('2026-12-05');
-      await act(async () => fireEvent.press(screen.getByTestId('home.day.open')));
-      expect(mockPush).not.toHaveBeenCalledWith('/day-picker');
-    } finally {
-      timing?.mockRestore();
-      mockReduceMotion = true;
-    }
-  });
-
-  it('a day in another year shows its year', async () => {
-    await renderHome();
-    await select('2025-12-31');
-    expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Thứ Tư');
-    expect(screen.getByTestId('home.day.secondary')).toHaveTextContent('31/12/2025');
-  });
-
-  it('goes back to today at midnight, when the day change resets the sticky date', async () => {
-    await renderHome();
-    await select('2026-12-05');
-    expect(resetShown()).toBe(true);
-    setClock(() => new Date(2026, 11, 7, 0, 0, 1));
-    await act(async () => {
-      checkDayChange();
-    });
-    expect(useStickyDate.getState().date).toBe('2026-12-07');
-    expect(screen.getByTestId('home.day.primary')).toHaveTextContent('Hôm nay');
-    expect(resetShown()).toBe(false);
-  });
-});
-
-describe('swipeTarget', () => {
-  it('a drag right goes a day back, a drag left a day forward, never past today', () => {
-    expect(swipeTarget('2026-12-06', '2026-12-06', 60, 0)).toBe('2026-12-05');
-    expect(swipeTarget('2026-12-01', '2026-12-06', -60, 0)).toBe('2026-12-02');
-    expect(swipeTarget('2026-12-06', '2026-12-06', -60, 0)).toBeNull();
-  });
-
-  it('a short slow drag does nothing; a fast flick counts', () => {
-    expect(swipeTarget('2026-12-04', '2026-12-06', 20, 0.1)).toBeNull();
-    expect(swipeTarget('2026-12-04', '2026-12-06', 20, 0.8)).toBe('2026-12-03');
-    expect(swipeTarget('2026-12-04', '2026-12-06', 0, 0)).toBeNull();
-  });
-
-  it('crosses a month and a year', () => {
-    expect(swipeTarget('2026-01-01', '2026-12-06', 60, 0)).toBe('2025-12-31');
-  });
-});
-
-describe('claimsSwipe', () => {
-  it('claims a move only past the tap slop and more sideways than vertical', () => {
-    expect(claimsSwipe(9, 0)).toBe(true);
-    expect(claimsSwipe(-30, 20)).toBe(true);
-    expect(claimsSwipe(8, 0)).toBe(false);
-    expect(claimsSwipe(20, 20)).toBe(false);
-    expect(claimsSwipe(3, 60)).toBe(false);
-  });
-});
-
-describe('followed', () => {
-  it('tracks the finger, with only a 0.15× rubber band towards the future at today', () => {
-    expect(followed(40, false)).toBe(40);
-    expect(followed(-40, false)).toBe(-40);
-    expect(followed(40, true)).toBe(40);
-    expect(followed(-40, true)).toBe(-6);
-  });
-});
-
-describe('dayParts', () => {
-  it('names the last three days, then the weekday with the date, adding the year when it differs', () => {
-    expect(dayParts('2026-12-06', '2026-12-06')).toEqual({
-      primary: { key: 'finance.entry.date.today' },
-      secondary: 'short',
-    });
-    expect(dayParts('2026-12-04', '2026-12-06').primary).toEqual({ key: 'finance.entry.date.dayBefore' });
-    expect(dayParts('2026-12-03', '2026-12-06')).toEqual({ primary: { weekday: 4 }, secondary: 'short' });
-    expect(dayParts('2025-12-31', '2026-01-01')).toEqual({
-      primary: { key: 'finance.entry.date.yesterday' },
-      secondary: 'short',
-    });
-    expect(dayParts('2025-12-29', '2026-01-01')).toEqual({ primary: { weekday: 1 }, secondary: 'shortYear' });
   });
 });

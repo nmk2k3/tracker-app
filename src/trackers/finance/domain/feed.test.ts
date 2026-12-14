@@ -1,6 +1,6 @@
 // The feed contract (AD-21): grouping, ordering, the 7-logged-day window, and day totals
 // over fixtures with transfers, which never count.
-import { groupByDay, recentDays, type FeedEntry, type FeedRow, type FeedTransfer } from './feed';
+import { groupByDay, recentDays, weekStrip, withGaps, type FeedEntry, type FeedRow, type FeedTransfer } from './feed';
 
 let seq = 0;
 const stamp = (time: string) => `2026-12-12T${time}:00.000Z`;
@@ -81,5 +81,82 @@ describe('recentDays', () => {
     const rows = [entry('2026-12-01', 'expense', 1), entry('2026-12-02', 'expense', 1)];
     expect(recentDays(rows, 7)).toEqual(rows);
     expect(recentDays(rows, 0)).toEqual([]);
+  });
+});
+
+describe('withGaps', () => {
+  const day = (date: string) => ({ date, total: 0, rows: [] });
+  const shape = (slots: ReturnType<typeof withGaps>) =>
+    slots.map((slot) => (slot.type === 'day' ? slot.day.date : `${slot.gap.from}..${slot.gap.to}`));
+
+  it.each([
+    ['nothing logged: no slots', [], []],
+    ['logged today: no gap', ['2026-12-13'], ['2026-12-13']],
+    ['logged yesterday: today is never a gap', ['2026-12-12'], ['2026-12-12']],
+    ['one unlogged day before today', ['2026-12-11'], ['2026-12-12..2026-12-12', '2026-12-11']],
+    [
+      'runs between logged days and up to yesterday, none before the oldest',
+      ['2026-12-08', '2026-12-06', '2026-12-05'],
+      ['2026-12-09..2026-12-12', '2026-12-08', '2026-12-07..2026-12-07', '2026-12-06', '2026-12-05'],
+    ],
+    [
+      'across a month and a year',
+      ['2027-01-02', '2026-12-30'],
+      ['2027-01-03..2027-01-12', '2027-01-02', '2026-12-31..2027-01-01', '2026-12-30'],
+    ],
+  ])('%s', (_, dates, expected) => {
+    const now = dates[0]?.startsWith('2027') ? '2027-01-13' : '2026-12-13';
+    expect(shape(withGaps(dates.map(day), now))).toEqual(expected);
+  });
+
+  it('with the week strip shown from a day, no run reaches into it', () => {
+    const days = [day('2026-12-08'), day('2026-12-02')];
+    // The strip shows Mon 7 to Sun 13: 9–12 and the run after 8 are its job.
+    expect(shape(withGaps(days, '2026-12-13', '2026-12-07'))).toEqual([
+      '2026-12-08',
+      '2026-12-03..2026-12-06',
+      '2026-12-02',
+    ]);
+    // A run that crosses into the strip is cut at its edge.
+    expect(shape(withGaps([day('2026-12-03')], '2026-12-13', '2026-12-07'))).toEqual([
+      '2026-12-04..2026-12-06',
+      '2026-12-03',
+    ]);
+  });
+
+  it('a day after today (a clock set back) makes no gap', () => {
+    expect(shape(withGaps([day('2026-12-15'), day('2026-12-10')], '2026-12-13'))).toEqual([
+      '2026-12-15',
+      '2026-12-11..2026-12-12',
+      '2026-12-10',
+    ]);
+  });
+});
+
+describe('weekStrip', () => {
+  const day = (date: string) => ({ date, total: 0, rows: [] });
+
+  it('is the week holding today, Monday first, marking logged days, today and the days after it', () => {
+    // Sunday 13 Dec 2026: the week runs Mon 7 to Sun 13.
+    const week = weekStrip([day('2026-12-13'), day('2026-12-08'), day('2026-12-06')], '2026-12-13');
+    expect(week.map((d) => d.date)).toEqual([
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+      '2026-12-12',
+      '2026-12-13',
+    ]);
+    expect(week.filter((d) => d.logged).map((d) => d.date)).toEqual(['2026-12-08', '2026-12-13']);
+    expect(week.filter((d) => d.isToday).map((d) => d.date)).toEqual(['2026-12-13']);
+    expect(week.some((d) => d.future)).toBe(false);
+  });
+
+  it('on a Wednesday the rest of the week is still to come; across a year end', () => {
+    const week = weekStrip([], '2026-12-30');
+    expect(week[0].date).toBe('2026-12-28');
+    expect(week[6].date).toBe('2027-01-03');
+    expect(week.map((d) => d.future)).toEqual([false, false, false, true, true, true, true]);
   });
 });

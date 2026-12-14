@@ -1,6 +1,8 @@
 // The feed contract (AD-21): one row union for every list of entries and transfers (Home,
 // Day detail, Category entries, Wallet detail) and one way to group it by day. A day's
-// total follows AD-6 (its expenses only), always over every row of that day.
+// total follows AD-6 (its expenses only), always over every row of that day. Between the
+// logged days sit the gaps: runs of days with nothing logged, open slots to fill in.
+import { addDays, weekStart } from '../../../core/domain/calendar';
 import type { CategoryKind } from './category';
 import { dayTotal } from './figures';
 
@@ -76,4 +78,54 @@ export function recentDays<T extends FeedRow>(rows: readonly T[], count: number)
   const days = [...new Set(rows.map((row) => row.occurredOn))].sort().reverse().slice(0, Math.max(0, count));
   const kept = new Set(days);
   return rows.filter((row) => kept.has(row.occurredOn));
+}
+
+/** A run of days with nothing logged, `from` to `to` inclusive (local `YYYY-MM-DD`, `from` ≤ `to`). */
+export type FeedGap = { from: string; to: string };
+
+/** A feed's days with the gaps between them, newest first. */
+export type FeedSlot<T extends FeedRow = FeedRow> = { type: 'day'; day: FeedDay<T> } | { type: 'gap'; gap: FeedGap };
+
+/**
+ * `days` (newest first, as `groupByDay` returns them) with every run of unlogged days
+ * between them, and the run from the newest logged day to yesterday. Today is never a
+ * gap: it is still being lived. Nothing comes before the oldest day shown. With `shownFrom`
+ * (Home's week strip shows those days), a run stops the day before it.
+ */
+export function withGaps<T extends FeedRow>(
+  days: readonly FeedDay<T>[],
+  today: string,
+  shownFrom?: string,
+): FeedSlot<T>[] {
+  const slots: FeedSlot<T>[] = [];
+  let newer = shownFrom !== undefined && shownFrom < today ? shownFrom : today;
+  for (const day of days) {
+    const from = addDays(day.date, 1);
+    const to = addDays(newer, -1);
+    if (from <= to) slots.push({ type: 'gap', gap: { from, to } });
+    slots.push({ type: 'day', day });
+    newer = day.date < newer ? day.date : newer;
+  }
+  return slots;
+}
+
+/** A day of Home's week strip. */
+export type WeekDay = {
+  /** Local `YYYY-MM-DD`. */
+  date: string;
+  /** At least one entry or transfer that day. */
+  logged: boolean;
+  isToday: boolean;
+  /** After today: it cannot be logged yet (AD-7). */
+  future: boolean;
+};
+
+/** The week holding `today`, Monday to Sunday (AD-7), each day marked from the feed's days. */
+export function weekStrip(days: readonly FeedDay[], today: string): WeekDay[] {
+  const logged = new Set(days.map((day) => day.date));
+  const monday = weekStart(today);
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = addDays(monday, index);
+    return { date, logged: logged.has(date), isToday: date === today, future: date > today };
+  });
 }

@@ -19,7 +19,19 @@ import {
 } from '../infra/read-queries';
 
 // The feed contract (AD-21): every list of entries and transfers uses these.
-export { groupByDay, recentDays, type FeedDay, type FeedEntry, type FeedRow, type FeedTransfer } from '../domain/feed';
+export {
+  groupByDay,
+  recentDays,
+  weekStrip,
+  withGaps,
+  type FeedDay,
+  type FeedEntry,
+  type FeedGap,
+  type FeedRow,
+  type FeedSlot,
+  type FeedTransfer,
+  type WeekDay,
+} from '../domain/feed';
 
 /** A category chip: its label is the i18n key when `labelKey` is set, else `label`. */
 export type CategoryOption = {

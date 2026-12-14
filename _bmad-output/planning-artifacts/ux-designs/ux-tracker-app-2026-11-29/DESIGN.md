@@ -2,7 +2,7 @@
 name: Trabit
 description: Fast, forgiving personal finance notebook for mobile. Clean bullet-journal layout, readable type, honest numbers. Light and dark.
 status: final
-updated: 2026-12-05
+updated: 2026-12-14
 sources:
   - ../../briefs/brief-tracker-app-2026-11-29/brief.md
   - ../../briefs/brief-tracker-app-2026-11-29/addendum.md
@@ -27,6 +27,10 @@ colors:
   empty-day-fill: '#FBEFD9'
   focus-ring: '#2F5D8A'
   danger: '#A8402F'
+  accent-fill: '#E1EAF3'
+  income-fill: '#DEEFE4'
+  expense-fill: '#F7E1DC'
+  highlight: '#F9E08B'
   # Dark (ink)
   surface-base-dark: '#1A1917'
   surface-raised-dark: '#24221F'
@@ -45,6 +49,10 @@ colors:
   empty-day-fill-dark: '#3A2E1A'
   focus-ring-dark: '#8DB4DB'
   danger-dark: '#EE9585'
+  accent-fill-dark: '#22303D'
+  income-fill-dark: '#1D3328'
+  expense-fill-dark: '#3B2420'
+  highlight-dark: '#3E4F63'
 typography:
   amount-display:
     fontFamily: 'Inter'
@@ -271,7 +279,7 @@ The posture is calm, honest, and quick. Big numbers first, details on tap (borro
 
 Light mode is warm paper; dark mode is deep ink on the same structure. Both are first-class and follow the system setting by default.
 
-Icons come from one outline family, **Phosphor (regular weight)** `[ASSUMPTION]`, drawn in ink colors: category, wallet-type, tab-bar, and settings icons alike. No filled or multicolor icons.
+Icons come from one outline family, **Phosphor (regular weight)** `[ASSUMPTION]`, drawn in ink colors: category, wallet-type, tab-bar, and settings icons alike; on Home's feed a category icon takes its row's income or expense colour (2026-12-14). No filled or multicolor icons.
 
 ## Colors
 
@@ -288,6 +296,7 @@ The palette is paper, ink, and three working colors. All hex values are `[ASSUMP
 - **Income (`{colors.income}`) and Expense (`{colors.expense}`)**: used only on amounts and chart marks. Amounts also carry a sign (`+` / `−`), so color is never the only signal.
 - **Transfer (`{colors.transfer}`)**: neutral ink; transfers are neither income nor spending and must not look like either.
 - **Empty day (`{colors.empty-day}` on `{colors.empty-day-fill}`)**: amber marker for days with no entries in the calendar grid. Inviting, not alarming: this is not an error color. The same amber, at low opacity, is the single wash colour of the setup sketches (see Illustration).
+- **Fills and highlight (2026-12-14, user decision: Home needed colour and highlights, not only type):** `{colors.accent-fill}`, `{colors.income-fill}` and `{colors.expense-fill}` are faint tints of their colour, used only as small shapes on Home: the disc behind a feed row's icon (income or expense tint, sunken for transfers, the icon in the kind's colour), the day's spending tag, the "Ghi bù" pill and a logged day's disc in the week strip. `{colors.highlight}` is the marker-pen stroke behind the page title (marker yellow on paper, ink blue-grey on dark). Never a full-width slab or a card behind the figures. Text on a fill keeps its colour's 4.5:1 (accent on accent-fill 5.5:1 light / 6.2:1 dark; expense on expense-fill 5.2:1 / 6.5:1).
 - **Danger (`{colors.danger}`)**: destructive actions only (the Delete button in entry-sheet / transfer-sheet edit mode, and deleting a wallet or category that has no entries). Shares the expense hue; the context (a confirm dialog) disambiguates.
 
 Contrast targets (WCAG AA): `ink-primary`, `ink-secondary`, `income`, `expense`, `accent` on `surface-base` and `surface-raised` ≥ 4.5:1 in both modes; `empty-day` marker ≥ 3:1 against `empty-day-fill` (non-text). Measured on the drafted values: light text pairs 5.3–16.8:1, dark text pairs 6.0–14.7:1, `on-accent` on `accent` 6.9:1 (light) / 7.6:1 (dark), empty-day marker 3.2:1 (light) / 6.6:1 (dark). Re-check if any hex changes.
@@ -359,11 +368,14 @@ Visual references: [`mockups/key-home.html`](mockups/key-home.html) (Home, light
 
 | Component | Visual spec |
 |---|---|
-| **headline-figure** | Label in `{typography.label}` / `{colors.ink-secondary}` ("Còn lại", "Đã chi tháng này"), figure below in `{typography.amount-display}` / `{colors.ink-primary}`. Two side by side on Home, on paper with the dot grid. No card behind them. |
-| **entry-row** | 56px. Category icon (24px, `{colors.ink-secondary}`) · label in `{typography.body}` (category name, or note if present) · `{typography.meta}` wallet name under it · amount right-aligned in `{typography.amount}`, `{colors.income}` with `+` or `{colors.expense}` with `−`; transfers in `{colors.transfer}` with `→` between wallet names. Hairline divider. |
-| **day-group-header** | Date in `{typography.label}`, day total (expense only) right-aligned in `{typography.meta}`. Sits between entry-row groups. |
+| **headline-figure** | Redrawn 2026-12-14 (user decision: the heavy figures read too blunt). Two side by side, equal weight, on Home, on paper with the dot grid, 12dp under the page-title. No card behind them. Each: an 8dp key dot (`{colors.income}` for "Còn lại", `{colors.expense}` for "Đã chi tháng này") and the label in `{typography.meta}` / `{colors.ink-secondary}`, then the figure in Inter 500, 24/30px, tabular, `{colors.ink-primary}`; the currency symbol (and the space before a trailing one) at 0.6 of the figure's size in `{colors.ink-secondary}`. Under the pair, full width and 12dp below, a 6dp split bar on a `{colors.surface-sunken}` track: an `{colors.income}` segment for what is left and an `{colors.expense}` segment for the month's spending, in proportion (a negative balance counts as nothing left), 3dp apart, both fully rounded; a non-zero spending share is never thinner than 12dp. Decorative (the figures carry the numbers and are spoken). The week-strip follows 32dp below. |
+| **entry-row** | 56px. Category icon (20px, in the amount's colour) on a 36dp disc tinted `{colors.expense-fill}` / `{colors.income-fill}` (`{colors.surface-sunken}` for transfers) (2026-12-14) · label in `{typography.body}` (category name, or note if present) · `{typography.meta}` wallet name under it · amount right-aligned in `{typography.amount}`, `{colors.income}` with `+` or `{colors.expense}` with `−`; transfers in `{colors.transfer}` with `→` between wallet names. Hairline divider. |
+| **day-group-header** | Date in `{typography.label}`, day total (expense only) right-aligned as a tag: `{typography.meta}` 600 in `{colors.expense}` on an `{colors.expense-fill}` pill (2026-12-14). Sits between entry-row groups. |
+| **page-title** | Home's head (2026-12-13, replacing the app name): the current month ("Tháng 12" · "December") in Inter 600, 40/48px, -0.8px tracking, `{colors.ink-primary}`, the page's one display moment, like the head of a bullet-journal monthly spread; the year beside it on the same baseline in `{typography.title}` at 400 / `{colors.ink-secondary}`. Read as one header ("Tháng 12, 2026"). Moves on at midnight with today. A `{colors.highlight}` marker stroke, tilted -1.5°, runs behind the lower half of the month word (2026-12-14). |
+| **week-strip** | Home, under the headline figures, once an entry exists (2026-12-13; coloured 2026-12-14). The week holding today, Monday to Sunday: seven equal columns that reach 8dp into the page margins (seven 48dp targets on 360dp, as the Calendar grid), each 80dp tall. Each column: the weekday initial in `{typography.meta}` / `{colors.ink-secondary}`, the day number in `{typography.label}` in a 34dp slot, and under it a 6dp mark in a slot that is always kept. Today: a 40dp-wide `{colors.accent}` pill around its initial and number, both in `{colors.on-accent}` 600, the strip's one solid shape. Logged: the number in `{colors.accent}` 600 on an `{colors.accent-fill}` disc, over a `{colors.accent}` bullet. Past with nothing logged: a dashed 1.5dp `{colors.empty-day}` ring around the `{colors.ink-secondary}` number, over the `{colors.empty-day}` dot (open, never a warning). After today: `{colors.ink-disabled}` number, no mark, not tappable. Tap → the sticky date moves to that day and the entry sheet opens. Spacing groups the page in two units: the month (page-title, then the figures 16dp under it) and its days (the strip 32dp under the figures, the feed straight under the strip). |
+| **open-day slot** | Home feed, between day groups (2026-12-13; coloured 2026-12-14); only for days before this week, which the week-strip already shows. A 48dp line, no divider: in the 36dp icon column a dashed 1.5dp `{colors.empty-day}` ring with the 8px empty-day dot inside, the run ("9/12 – 12/12", or "Hôm qua 12/12" for one day) in `{typography.label}` / `{colors.ink-secondary}` with " · Chưa ghi" in regular weight, and "Ghi bù" at the end as a small pill sized to its word: `{typography.label}` 600 `{colors.accent}` on `{colors.accent-fill}`. The whole line is the tap target. |
 | **add-button** | 56px circle, `{colors.accent}`, plus glyph in `{colors.on-accent}`. Bottom-right, above the tab bar `[ASSUMPTION]`. |
-| **day-switcher** | Replaces the date-banner (2026-12-10). A compact 40px row centred in the Home header, with no fill and no outline: it sits on the page like the title, between the title (left) and a round "↺" button (right); the two sides share the spare width, so it stays centred. Inside: "‹" · the sticky day ("Hôm nay" in 600 weight with "11/12" in ink-secondary; a weekday further back; the year when it differs) · "›". The day's slot is as wide as the longest label the year can show (measured), so the carets hug the words and never move; their 48dp targets reach outwards. The middle is a swiper: drag sideways or use the arrows to move a day (never past today); tap the day for the month picker in a form sheet. Its colours never change with the day; away from today the 40px round "↺" icon button (`{colors.accent}`, spoken "Về hôm nay") appears at the end of the header, in a slot that is always reserved. |
+| **day-switcher** | Replaces the date-banner (2026-12-10). Removed from Home (2026-12-13), whose header is the title alone; kept for a one-day view's header. A compact 40px row centred in the header, with no fill and no outline: it sits on the page like the title, between the title (left) and a round "↺" button (right); the two sides share the spare width, so it stays centred. Inside: "‹" · the sticky day ("Hôm nay" in 600 weight with "11/12" in ink-secondary; a weekday further back; the year when it differs) · "›". The day's slot is as wide as the longest label the year can show (measured), so the carets hug the words and never move; their 48dp targets reach outwards. The middle is a swiper: drag sideways or use the arrows to move a day (never past today); tap the day for the month picker in a form sheet. Its colours never change with the day; away from today the 40px round "↺" icon button (`{colors.accent}`, spoken "Về hôm nay") appears at the end of the header, in a slot that is always reserved. |
 | **survey-card** | Home teaser card, `{colors.surface-raised}` with hairline border: one-line question in `{typography.body}`, accent text-button "Bình chọn", close `×` in `{colors.ink-secondary}`. |
 | **empty-state** | Centered on paper: one line in `{typography.body}` / `{colors.ink-secondary}`, one text-button in `{colors.accent}`. No illustration `[ASSUMPTION]`. |
 | **entry-sheet** | Bottom sheet, `{colors.surface-raised}`, `{rounded.lg}` top corners. Top to bottom: amount in `{typography.amount-display}` · date-chip row · a `{colors.border-hairline}` rule at the margins (separates "when" from "what") · wallet selector · category-chip grid · optional note field · numpad-key grid · save-button. |
@@ -402,9 +414,9 @@ Visual references: [`mockups/key-home.html`](mockups/key-home.html) (Home, light
 |---|---|
 | Notebook feel through dot grid, ruled rows, bujo signifiers | Handwriting or script fonts |
 | Tabular, right-aligned amounts with a sign | Color as the only income/expense signal |
-| One accent, reserved for the primary action | Accent on charts, categories, or decoration |
+| One accent hue for actions and today; its faint fill for small tags and the logged days | Accent on charts or categories; full-width accent slabs |
 | 2–3 simple chart types, labeled values | Pies with many slices, stacked or 3D charts |
-| Tone and paper carry hierarchy | Gradients, colored backgrounds behind totals |
-| Neutral category icons in ink | Saturated category rainbows; red as a general "warning" fill |
+| Tone, paper and small tinted shapes carry hierarchy | Gradients, cards or colored slabs behind totals |
+| Category icons in their kind's colour on a faint disc | Saturated category rainbows; red as a general "warning" fill |
 | Empty days marked as open, inviting slots | Red "missed" or warning styling on empty days |
 | Light and dark with identical structure | Ads, promo banners, badge counts |

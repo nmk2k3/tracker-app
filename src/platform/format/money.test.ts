@@ -1,5 +1,15 @@
 import { initI18n, setLanguage } from '../i18n';
-import { appCurrencyCode, configureFormat, formatMoney, formatMoneyFor, MINUS, NBSP } from './index';
+import {
+  appCurrencyCode,
+  configureFormat,
+  formatMoney,
+  formatMoneyFor,
+  formatMoneyParts,
+  formatMoneyPartsFor,
+  MINUS,
+  NBSP,
+  type MoneySign,
+} from './index';
 
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'vi-VN' }] }));
 
@@ -151,5 +161,45 @@ describe('formatMoney (active language, app currency)', () => {
     expect(appCurrencyCode()).toBe('VND');
     expect(() => formatMoney(12.5)).toThrow(RangeError);
     expect(() => formatMoney(Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe('formatMoneyPartsFor', () => {
+  const join = ({ sign, amount, symbol, placement }: ReturnType<typeof formatMoneyPartsFor>) =>
+    placement === 'prefix' ? `${sign}${symbol}${amount}` : `${sign}${amount}${NBSP}${symbol}`;
+
+  it.each([
+    [1_250_000, 'none', vi],
+    [-25_000, 'none', vi],
+    [25_000, 'expense', vi],
+    [25_000, 'income', en],
+    [1250, 'transfer', enUsd],
+    [0, 'expense', viUsd],
+  ] as const)('%d (%s) joins back to the full format', (minor, sign, context) => {
+    expect(join(formatMoneyPartsFor(minor, sign as MoneySign, context))).toBe(
+      formatMoneyFor(minor, { sign: sign as MoneySign }, context),
+    );
+  });
+
+  it('sets the symbol apart from the digits', () => {
+    expect(formatMoneyPartsFor(-4_975_000, 'none', vi)).toEqual({
+      sign: MINUS,
+      amount: '4.975.000',
+      symbol: '₫',
+      placement: 'suffix',
+    });
+    expect(formatMoneyPartsFor(1250, 'none', enUsd)).toEqual({
+      sign: '',
+      amount: '12.50',
+      symbol: '$',
+      placement: 'prefix',
+    });
+  });
+
+  it('rejects a non-integer, and uses the active language and app currency', () => {
+    expect(() => formatMoneyPartsFor(1.5, 'none', vi)).toThrow(RangeError);
+    expect(formatMoneyParts(25_000).amount).toBe(
+      formatMoneyFor(25_000, {}, { language: 'vi', currency: appCurrencyCode() }).split(NBSP)[0],
+    );
   });
 });
