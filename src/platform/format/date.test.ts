@@ -46,6 +46,8 @@ describe('formatDateFor', () => {
     ['2026-11-01', 'monthYear', 'vi', 'Tháng 11, 2026'],
     ['2026-11-30', 'monthYear', 'en', 'November 2026'],
     ['2027-01-15', 'monthYear', 'vi', 'Tháng 1, 2027'],
+    ['2026-12-13', 'month', 'vi', 'Tháng 12'],
+    ['2026-12-13', 'month', 'en', 'December'],
     ['2027-01-05', 'day', 'vi', '5'],
     ['2027-01-25', 'day', 'en', '25'],
   ] as const)('%s %s %s → %s', (iso, variant, language, expected) => {

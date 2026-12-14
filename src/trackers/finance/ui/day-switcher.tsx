@@ -10,8 +10,11 @@
 // Away from today "↺" appears at the end of the header in a reserved slot, so nothing
 // moves. Every change writes the sticky date as it lands (AD-7 writers).
 // Under Reduce Motion the day changes in place, without the slide.
+// Home scrolls, so the swiper claims a touch only once it moves sideways: a vertical drag
+// that starts on the day scrolls the page, and a tap goes through a press handler that
+// never blocks the native scroll.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Text, View, type PanResponderCallbacks } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, Text, View, type PanResponderCallbacks } from 'react-native';
 
 import { formatDate, parseLocalDate } from '../../../platform/format';
 import { useT } from '../../../platform/i18n';
@@ -47,6 +50,11 @@ export function dayParts(
   const sameYear = parseLocalDate(date).year === parseLocalDate(today).year;
   if (back >= 0) return { primary: { key: `finance.entry.date.${RELATIVE[back]}` }, secondary: 'short' };
   return { primary: { weekday: parseLocalDate(date).weekday }, secondary: sameYear ? 'short' : 'shortYear' };
+}
+
+/** Whether a move claims the swipe: past the tap slop and more sideways than up or down. */
+export function claimsSwipe(dx: number, dy: number): boolean {
+  return Math.abs(dx) > TAP_SLOP && Math.abs(dx) > Math.abs(dy);
 }
 
 /** Where the strip sits under a drag: with the finger, but only a 0.15× rubber band towards the future at today. */
@@ -142,9 +150,9 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
   const springBack = () => Animated.spring(x, { toValue: 0, speed: 20, bounciness: 4, useNativeDriver: true }).start();
   // The gesture's handlers, rebuilt each render so they see the current day.
   const gesture: PanResponderCallbacks = {
-    // The day claims every touch on it: a tap opens the month picker, a sideways drag
-    // moves the strip. No press highlight, so a swipe never flashes one.
-    onStartShouldSetPanResponder: () => true,
+    // Only a sideways move claims the touch (from the press handler underneath, which
+    // gives it up); a vertical one is left to the page's scroll.
+    onMoveShouldSetPanResponder: (_, g) => claimsSwipe(g.dx, g.dy),
     onPanResponderMove: (_, g) => {
       if (reduceMotion || isSliding()) return;
       x.setValue(followed(g.dx, isToday));
@@ -153,10 +161,6 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
       const far = Math.abs(g.dx) >= SWIPE_DISTANCE || Math.abs(g.vx) >= SWIPE_VELOCITY;
       if (isSliding()) {
         if (far) commit(g.dx > 0 ? -1 : 1);
-        return;
-      }
-      if (Math.abs(g.dx) < TAP_SLOP && Math.abs(g.dy) < TAP_SLOP) {
-        onOpenCalendar();
         return;
       }
       if (swipeTarget(date, today, g.dx, g.vx)) commit(g.dx > 0 ? -1 : 1);
@@ -175,7 +179,9 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
   // eslint-disable-next-line react-hooks/refs -- the handlers read `latest` only when a gesture fires, never while rendering
   const [responder] = useState(() =>
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (event, state) =>
+        latest.current.onMoveShouldSetPanResponder?.(event, state) ?? false,
       onPanResponderMove: (event, state) => latest.current.onPanResponderMove?.(event, state),
       onPanResponderRelease: (event, state) => latest.current.onPanResponderRelease?.(event, state),
       onPanResponderTerminate: (event, state) => latest.current.onPanResponderTerminate?.(event, state),
@@ -254,37 +260,47 @@ export function DaySwitcher({ onOpenCalendar }: { onOpenCalendar: () => void }) 
         {arrow(-1)}
         <View
           {...responder.panHandlers}
-          accessible
-          accessibilityRole="button"
-          accessibilityLabel={spoken}
-          accessibilityHint={t('finance.home.day.open')}
-          onAccessibilityTap={onOpenCalendar}
           onLayout={(event) => setSlot(event.nativeEvent.layout.width)}
           // Clipped, so the days never slide over the arrows.
           style={{ flex: 1, alignSelf: 'stretch', overflow: 'hidden' }}
-          testID="home.day.open"
+          testID="home.day.swipe"
         >
-          <Animated.View key={date} style={{ flex: 1, transform: [{ translateX: x }] }}>
-            {days.map((day, index) =>
-              index === 2 && day > today ? null : (
-                <View
-                  key={day}
-                  accessibilityElementsHidden={index !== 1}
-                  importantForAccessibility={index === 1 ? 'auto' : 'no-hide-descendants'}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    bottom: 0,
-                    left: (index - 1) * slot,
-                    width: slot,
-                    justifyContent: 'center',
-                  }}
-                >
-                  <DayLabel {...(index === 1 ? current : label(day))} live={index === 1} />
-                </View>
-              ),
-            )}
-          </Animated.View>
+          {/* The tap: a plain press with no highlight, so a swipe never flashes one. It
+              yields to the swipe above and, on Android, to the page's native scroll. */}
+          <Pressable
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel={spoken}
+            accessibilityHint={t('finance.home.day.open')}
+            onAccessibilityTap={onOpenCalendar}
+            onPress={() => {
+              if (!isSliding()) onOpenCalendar();
+            }}
+            style={{ flex: 1 }}
+            testID="home.day.open"
+          >
+            <Animated.View key={date} style={{ flex: 1, transform: [{ translateX: x }] }}>
+              {days.map((day, index) =>
+                index === 2 && day > today ? null : (
+                  <View
+                    key={day}
+                    accessibilityElementsHidden={index !== 1}
+                    importantForAccessibility={index === 1 ? 'auto' : 'no-hide-descendants'}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      bottom: 0,
+                      left: (index - 1) * slot,
+                      width: slot,
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <DayLabel {...(index === 1 ? current : label(day))} live={index === 1} />
+                  </View>
+                ),
+              )}
+            </Animated.View>
+          </Pressable>
         </View>
         {arrow(1)}
       </View>

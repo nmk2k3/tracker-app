@@ -7,7 +7,7 @@ import { and, asc, count, eq, isNull } from 'drizzle-orm';
 import { entry, tracker } from '../../../core/infra/schema';
 import type { AppDatabase } from '../../../platform/db';
 import { FINANCE_MODULE_KEY } from '../domain/module';
-import { finCategory, finWallet } from './schema';
+import { finCategory, finEntry, finWallet } from './schema';
 
 /** Live categories (archived ones included; the domain decides what to offer). */
 export function categoriesQuery(db: AppDatabase) {
@@ -47,4 +47,28 @@ export function anyEntryQuery(db: AppDatabase) {
     .innerJoin(tracker, eq(entry.trackerId, tracker.id))
     .where(liveFinanceEntry)
     .limit(1);
+}
+
+/**
+ * Every live finance entry with its wallet and category, for Home's figures and feed
+ * (AD-6, AD-14). It follows `entry` only (its FROM table): `fin_entry` is joined, and a
+ * change to it alone would not re-run the query. So every command that changes an entry's
+ * finance row (Story 1.8 edits included) must also write its `entry` row (`updated_at`).
+ */
+export function homeEntriesQuery(db: AppDatabase) {
+  return db
+    .select({
+      id: entry.id,
+      occurredOn: entry.occurredOn,
+      value: entry.value,
+      kind: entry.kind,
+      note: entry.note,
+      createdAt: entry.createdAt,
+      walletId: finEntry.walletId,
+      categoryId: finEntry.categoryId,
+    })
+    .from(entry)
+    .innerJoin(tracker, eq(entry.trackerId, tracker.id))
+    .innerJoin(finEntry, eq(finEntry.entryId, entry.id))
+    .where(liveFinanceEntry);
 }

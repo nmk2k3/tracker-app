@@ -22,6 +22,10 @@ export type ColorTokens = {
   emptyDayFill: string;
   focusRing: string;
   danger: string;
+  accentFill: string;
+  incomeFill: string;
+  expenseFill: string;
+  highlight: string;
 };
 
 /** Light is paper, dark is ink on the same structure; every token has both values. */
@@ -44,6 +48,10 @@ export const colors: Record<ColorScheme, ColorTokens> = {
     emptyDayFill: '#FBEFD9',
     focusRing: '#2F5D8A',
     danger: '#A8402F',
+    accentFill: '#E1EAF3',
+    incomeFill: '#DEEFE4',
+    expenseFill: '#F7E1DC',
+    highlight: '#F9E08B',
   },
   dark: {
     surfaceBase: '#1A1917',
@@ -63,6 +71,10 @@ export const colors: Record<ColorScheme, ColorTokens> = {
     emptyDayFill: '#3A2E1A',
     focusRing: '#8DB4DB',
     danger: '#EE9585',
+    accentFill: '#22303D',
+    incomeFill: '#1D3328',
+    expenseFill: '#3B2420',
+    highlight: '#3E4F63',
   },
 };
 

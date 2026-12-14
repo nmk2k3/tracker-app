@@ -39,6 +39,7 @@
         "long": "{{weekday}}, ngày {{day}} tháng {{month}} năm {{year}}",
         "weekdayShort": "{{weekday}} {{day}}/{{month}}",
         "monthYear": "Tháng {{month}}, {{year}}",
+        "month": "Tháng {{month}}",
         "day": "{{day}}"
       },
       "month": {
@@ -157,6 +158,40 @@
         "previous": "Ngày trước",
         "next": "Ngày sau",
         "pickTitle": "Ghi cho ngày nào?"
+      },
+      "figures": {
+        "left": "Còn lại",
+        "spent": "Đã chi tháng này",
+        "spoken": "{{label}}: {{amount}}"
+      },
+      "feed": {
+        "day": {
+          "spoken": "{{day}}, {{date}}",
+          "spokenTotal": "{{day}}, {{date}}, đã chi {{total}}"
+        },
+        "row": {
+          "spoken": "{{label}}, {{wallet}}, {{amount}}"
+        },
+        "transfer": {
+          "label": "{{from}} → {{to}}",
+          "spoken": "Chuyển {{amount}} từ {{from}} sang {{to}}",
+          "meta": "Chuyển tiền"
+        },
+        "gap": {
+          "label": "Chưa ghi",
+          "action": "Ghi bù",
+          "range": "{{from}} – {{to}}",
+          "spokenRange": "{{from}} đến {{to}}",
+          "spoken": "{{range}}: chưa ghi. Ghi bù"
+        }
+      },
+      "week": {
+        "label": "Tuần này",
+        "logged": "{{day}}, đã ghi",
+        "open": "{{day}}, chưa ghi",
+        "today": "Hôm nay, {{day}}",
+        "todayLogged": "Hôm nay, {{day}}, đã ghi",
+        "future": "{{day}}, chưa tới"
       }
     },
     "amountInvalid": "Số tiền này chưa hợp lệ.",

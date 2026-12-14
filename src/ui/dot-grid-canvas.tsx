@@ -7,14 +7,22 @@ import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 
 import { useTheme } from './theme';
 
-export function DotGridCanvas({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function DotGridCanvas({
+  children,
+  style,
+  testID,
+}: {
+  children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
   const { colors, spacing } = useTheme();
   // useId output contains ':' which breaks `url(#…)` references.
   const patternId = `dot-grid-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const pitch = spacing.dotGridPitch;
 
   return (
-    <View style={[styles.canvas, { backgroundColor: colors.surfaceBase }, style]}>
+    <View style={[styles.canvas, { backgroundColor: colors.surfaceBase }, style]} testID={testID}>
       <View
         style={StyleSheet.absoluteFill}
         pointerEvents="none"

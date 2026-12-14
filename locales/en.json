@@ -39,6 +39,7 @@
         "long": "{{weekday}}, {{monthLong}} {{day}}, {{year}}",
         "weekdayShort": "{{weekdayShort}}, {{monthShort}} {{day}}",
         "monthYear": "{{monthLong}} {{year}}",
+        "month": "{{monthLong}}",
         "day": "{{day}}"
       },
       "month": {
@@ -157,6 +158,40 @@
         "previous": "Previous day",
         "next": "Next day",
         "pickTitle": "Which day are you logging?"
+      },
+      "figures": {
+        "left": "Money left",
+        "spent": "Spent this month",
+        "spoken": "{{label}}: {{amount}}"
+      },
+      "feed": {
+        "day": {
+          "spoken": "{{day}}, {{date}}",
+          "spokenTotal": "{{day}}, {{date}}, spent {{total}}"
+        },
+        "row": {
+          "spoken": "{{label}}, {{wallet}}, {{amount}}"
+        },
+        "transfer": {
+          "label": "{{from}} → {{to}}",
+          "spoken": "Transfer of {{amount}} from {{from}} to {{to}}",
+          "meta": "Transfer"
+        },
+        "gap": {
+          "label": "Nothing logged",
+          "action": "Fill in",
+          "range": "{{from}} – {{to}}",
+          "spokenRange": "{{from}} to {{to}}",
+          "spoken": "{{range}}: nothing logged. Fill in"
+        }
+      },
+      "week": {
+        "label": "This week",
+        "logged": "{{day}}, logged",
+        "open": "{{day}}, nothing logged",
+        "today": "Today, {{day}}",
+        "todayLogged": "Today, {{day}}, logged",
+        "future": "{{day}}, not yet"
       }
     },
     "amountInvalid": "That amount isn't valid.",

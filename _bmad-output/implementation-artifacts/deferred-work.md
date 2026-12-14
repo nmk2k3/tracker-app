@@ -54,6 +54,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-6-sticky-date.md`
   summary: Install the Maestro CLI and run `.maestro/sticky-date.yaml` (and `.maestro/log-entry.yaml`, which has never run either), in a CI emulator job or locally from WSL against the Windows emulator.
   evidence: Neither the CLI nor an emulator runner exists in CI; setting one up is tooling outside Story 1.6.
-- source_spec: `_bmad-output/implementation-artifacts/spec-1-6-sticky-date.md`
-  summary: Check that a vertical scroll starting on the Home day switcher still scrolls Home once Home scrolls (Story 1.7 feed); the switcher's middle claims every touch (`onStartShouldSetPanResponder`).
-  evidence: maybe-false, low-to-medium if true. Home does not scroll in 1.6. Settle it in 1.7 by dragging vertically from the pill; if it sticks, claim only horizontal moves (`onMoveShouldSetPanResponder`) and keep the tap through a release check.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-7-home-feed.md`
+  summary: Measure NFR2 (Home interactive in < 1 s): on a release build on the named low-end Android reference phone, seed ~1,000 entries, cold-start 5 times with `adb shell am start -W` (force-stop between runs), time each until `home.figures` is drawn, and record the median and the device in the release checklist.
+  evidence: Needs a release (EAS) build, which is the user's to run, and a physical low-end phone; only the emulator is available, and an emulator figure would not meet the AC. Story 1.7 keeps AD-14's levers: one `useHomeData()` hook on the query builder, no network, no chart code on the Home route.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-7-home-feed.md`
+  summary: Verify that a sideways swipe on the Home day switcher never opens the month picker (the `Pressable` must yield to the swipe's `PanResponder`), with a regression check that drives the real touch hand-off.
+  evidence: maybe-false, medium if real. Unit tests call the swiper's handlers directly and cannot fail on this. On the emulator 8 of 9 swipes stepped the day; one swipe right after a System UI ANR opened the picker. Settle with repeated swipes on a healthy device, or a Maestro swipe flow once Maestro runs.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-7-home-feed.md`
+  summary: Check how `useHomeData()` scales: `homeEntriesQuery` reads every live entry and the domain recomputes the figures and the feed on each save.
+  evidence: maybe-false, medium if real. Unmeasured; settle with the NFR2 run at ~1,000 and ~10,000 entries (time to interactive and time from Save to the updated Home), then bound the feed read or aggregate the figures if needed.

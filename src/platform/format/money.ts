@@ -3,7 +3,7 @@
 // keys, so the output is identical on every device.
 import { currentLanguage, translate } from '../i18n/i18n';
 import type { Language } from '../i18n/device-language';
-import { CURRENCIES, DEFAULT_CURRENCY, isCurrencyCode, type CurrencyCode } from './currencies';
+import { CURRENCIES, DEFAULT_CURRENCY, isCurrencyCode, type CurrencyCode, type SymbolPlacement } from './currencies';
 import { LOCALE_TABLES, MINUS, NBSP, PLUS, type LocaleTable } from './locale-tables';
 
 export type MoneyVariant = 'full' | 'compact' | 'spoken';
@@ -86,11 +86,27 @@ export function formatMoneyFor(minor: number, options: MoneyOptions, context: Mo
     const { text, zero } = compact(absMinor, currency.exponent, table);
     return `${signFor(direction(minor, sign, !zero))}${text}`;
   }
-  const signText = signFor(dir);
-
-  const amount = digits(absMinor, currency.exponent, table);
-  const { symbol, placement } = currency.display[language];
+  const { sign: signText, amount, symbol, placement } = fullParts(absMinor, dir, context);
   return placement === 'prefix' ? `${signText}${symbol}${amount}` : `${signText}${amount}${NBSP}${symbol}`;
+}
+
+/** The pieces of a `full` amount, so a display can set the symbol apart from the digits. */
+export type MoneyParts = { sign: string; amount: string; symbol: string; placement: SymbolPlacement };
+
+function fullParts(absMinor: number, dir: Direction, context: MoneyContext): MoneyParts {
+  const currency = CURRENCIES[context.currency];
+  const { symbol, placement } = currency.display[context.language];
+  const sign = dir === 'plus' ? PLUS : dir === 'minus' ? MINUS : '';
+  return { sign, amount: digits(absMinor, currency.exponent, LOCALE_TABLES[context.language]), symbol, placement };
+}
+
+/**
+ * The `full` form of `formatMoneyFor` in pieces: joined as `sign symbol amount` (prefix)
+ * or `sign amount NBSP symbol` (suffix), they are exactly its output.
+ */
+export function formatMoneyPartsFor(minor: number, sign: MoneySign, context: MoneyContext): MoneyParts {
+  if (!Number.isSafeInteger(minor)) throw new RangeError(`formatMoney: minor units must be an integer, got ${minor}`);
+  return fullParts(Math.abs(minor), direction(minor, sign), context);
 }
 
 let appCurrency: CurrencyCode = DEFAULT_CURRENCY;
@@ -103,6 +119,11 @@ export function configureFormat({ currency }: { currency: string }): void {
 
 export function appCurrencyCode(): CurrencyCode {
   return appCurrency;
+}
+
+/** `formatMoneyPartsFor` in the active language and the app currency. */
+export function formatMoneyParts(minor: number, sign: MoneySign = 'none'): MoneyParts {
+  return formatMoneyPartsFor(minor, sign, { language: currentLanguage(), currency: appCurrency });
 }
 
 /** Formats in the active language and the app currency. */
